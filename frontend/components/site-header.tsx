@@ -1,0 +1,50 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "./theme-provider";
+
+const navLinks = [
+  { href: "/", label: "Posts" },
+  { href: "/projects", label: "Projects" },
+  { href: "/about", label: "About" },
+  { href: "/admin", label: "Admin" },
+] as const;
+
+export function SiteHeader() {
+  const { theme, toggle } = useTheme();
+  const pathname = usePathname();
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 sm:px-6">
+        <Link href="/" className="font-mono text-sm font-medium tracking-tight text-foreground transition-opacity hover:opacity-70">
+          ~/blog
+        </Link>
+
+        <nav className="flex items-center gap-0 sm:gap-1">
+          {navLinks.map((l) => {
+            const isActive = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                className={`rounded-md px-2 py-1.5 font-mono text-xs sm:px-3 sm:text-sm transition-colors hover:text-foreground ${
+                  isActive ? "text-foreground" : "text-muted-foreground"
+                }`}>
+                {l.label}
+              </Link>
+            );
+          })}
+          <button
+            onClick={toggle}
+            aria-label="Toggle theme"
+            className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+            {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
+        </nav>
+      </div>
+    </header>
+  );
+}
