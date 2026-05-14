@@ -30,6 +30,7 @@ export type Post = {
   reading_time: string;
   date: string; // ISO date string
   author_id: number | null;
+  status: "draft" | "published";
   tags: Tag[];
   created_at: string;
   updated_at: string;
@@ -151,6 +152,13 @@ export async function getPosts(page = 1, limit = 10, tag?: string): Promise<Page
   return serverFetch<PagedResponse<Post>>(`/api/posts?${params}`);
 }
 
+export async function getAdminPosts(page = 1, limit = 200, tag?: string, status?: string): Promise<PagedResponse<Post>> {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (tag) params.set("tag", tag);
+  if (status) params.set("status", status);
+  return serverFetch<PagedResponse<Post>>(`/api/posts/admin?${params}`);
+}
+
 export async function getPost(slug: string): Promise<Post> {
   const res = await serverFetch<ApiResponse<Post>>(`/api/posts/${slug}`);
   return res.data;
@@ -164,6 +172,7 @@ export type CreatePostPayload = {
   reading_time: string;
   date: string;
   tags: string[];
+  status?: "draft" | "published";
 };
 
 export async function createPost(payload: CreatePostPayload): Promise<Post> {

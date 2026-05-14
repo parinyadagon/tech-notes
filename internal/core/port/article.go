@@ -8,7 +8,7 @@ import (
 
 // ArticleService is the input port for post management.
 type ArticleService interface {
-	List(ctx context.Context, page, limit int, tag string) ([]*domain.Post, int, error)
+	List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Post, int, error)
 	GetBySlug(ctx context.Context, slug string) (*domain.Post, error)
 	Create(ctx context.Context, input domain.CreateArticleInput) (*domain.Post, error)
 	Update(ctx context.Context, slug string, input domain.UpdateArticleInput, callerID uint, callerRole domain.Role) (*domain.Post, error)
@@ -17,7 +17,7 @@ type ArticleService interface {
 
 // ArticleRepository is the output port for post persistence.
 type ArticleRepository interface {
-	List(ctx context.Context, page, limit int, tag string) ([]*domain.Post, int, error)
+	List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Post, int, error)
 	FindBySlug(ctx context.Context, slug string) (*domain.Post, error)
 	Create(ctx context.Context, post *domain.Post) error
 	Update(ctx context.Context, post *domain.Post) error

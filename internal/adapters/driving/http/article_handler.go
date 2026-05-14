@@ -22,7 +22,18 @@ func NewArticleHandler(articleSvc port.ArticleService) *ArticleHandler {
 func (h *ArticleHandler) List(c echo.Context) error {
 	page, limit := httphelper.ParsePagination(c)
 	tag := c.QueryParam("tag")
-	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag)
+	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag, string(domain.PostStatusPublished))
+	if err != nil {
+		return httphelper.MapError(err)
+	}
+	return httphelper.Paged(c, articles, total, page, limit)
+}
+
+func (h *ArticleHandler) ListAdmin(c echo.Context) error {
+	page, limit := httphelper.ParsePagination(c)
+	tag := c.QueryParam("tag")
+	status := c.QueryParam("status") // "draft", "published", or "" for all
+	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag, status)
 	if err != nil {
 		return httphelper.MapError(err)
 	}
@@ -45,6 +56,7 @@ type createArticleRequest struct {
 	ReadingTime string   `json:"reading_time"`
 	Date        string   `json:"date"`
 	Tags        []string `json:"tags"`
+	Status      string   `json:"status"`
 }
 
 func (h *ArticleHandler) Create(c echo.Context) error {
@@ -62,6 +74,7 @@ func (h *ArticleHandler) Create(c echo.Context) error {
 		Date:        req.Date,
 		Tags:        req.Tags,
 		AuthorID:    user.ID,
+		Status:      req.Status,
 	})
 	if err != nil {
 		return httphelper.MapError(err)
@@ -76,6 +89,7 @@ type updateArticleRequest struct {
 	ReadingTime *string  `json:"reading_time"`
 	Date        *string  `json:"date"`
 	Tags        []string `json:"tags"`
+	Status      *string  `json:"status"`
 }
 
 func (h *ArticleHandler) Update(c echo.Context) error {
@@ -94,6 +108,7 @@ func (h *ArticleHandler) Update(c echo.Context) error {
 			ReadingTime: req.ReadingTime,
 			Date:        req.Date,
 			Tags:        req.Tags,
+			Status:      req.Status,
 		},
 		user.ID,
 		user.Role,

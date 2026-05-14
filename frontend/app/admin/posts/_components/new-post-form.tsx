@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { slugify } from "@/lib/storage";
@@ -22,6 +22,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 export function NewPostForm() {
   const [state, action, pending] = useActionState(createPostAction, {});
   const today = new Date().toISOString().slice(0, 10);
+  const statusRef = useRef<HTMLInputElement>(null);
 
   function handleTitleBlur(e: React.FocusEvent<HTMLInputElement>) {
     const slugInput = e.currentTarget.form?.elements.namedItem("slug") as HTMLInputElement | null;
@@ -40,6 +41,7 @@ export function NewPostForm() {
       <h2 className="mt-4 text-lg font-medium text-foreground">New post</h2>
 
       <form action={action} className="mt-6 space-y-5">
+        <input type="hidden" name="status" ref={statusRef} defaultValue="draft" />
         <Field label="Title">
           <Input name="title" onBlur={handleTitleBlur} required />
         </Field>
@@ -67,8 +69,22 @@ export function NewPostForm() {
         {state.error && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>}
 
         <div className="flex gap-2 pt-2">
-          <Button type="submit" disabled={pending}>
-            {pending ? "Creating…" : "Create post"}
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={pending}
+            onClick={() => {
+              if (statusRef.current) statusRef.current.value = "draft";
+            }}>
+            {pending ? "Saving…" : "Save as draft"}
+          </Button>
+          <Button
+            type="submit"
+            disabled={pending}
+            onClick={() => {
+              if (statusRef.current) statusRef.current.value = "published";
+            }}>
+            {pending ? "Publishing…" : "Publish"}
           </Button>
           <Link href="/admin/posts" className={buttonVariants({ variant: "ghost" })}>
             Cancel

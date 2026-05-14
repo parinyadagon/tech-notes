@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DeletePostButton } from "./delete-post-button";
+import { PublishToggle } from "./publish-toggle";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -32,8 +33,21 @@ export function EditPostForm({ post }: { post: Post }) {
         <ArrowLeft size={12} /> Back
       </Link>
       <div className="mt-4 flex items-center justify-between gap-4">
-        <h2 className="text-lg font-medium text-foreground">Edit post</h2>
-        <DeletePostButton slug={post.slug} title={post.title} />
+        <div className="flex items-center gap-3">
+          <h2 className="text-lg font-medium text-foreground">Edit post</h2>
+          <span
+            className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
+              post.status === "published"
+                ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+            }`}>
+            {post.status}
+          </span>
+        </div>
+        <div className="flex gap-2">
+          <PublishToggle slug={post.slug} status={post.status} />
+          <DeletePostButton slug={post.slug} title={post.title} />
+        </div>
       </div>
 
       <form action={action} className="mt-6 space-y-5">

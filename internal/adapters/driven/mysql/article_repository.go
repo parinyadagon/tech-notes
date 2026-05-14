@@ -20,7 +20,7 @@ func NewArticleRepository(db *sql.DB, categoryRepo port.CategoryRepository) port
 	return &articleRepository{db: db, categoryRepo: categoryRepo}
 }
 
-func (r *articleRepository) List(ctx context.Context, page, limit int, tag string) ([]*domain.Post, int, error) {
+func (r *articleRepository) List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Post, int, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -30,14 +30,22 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag strin
 	offset := (page - 1) * limit
 
 	var (
-		join  string
-		where string
-		fargs []interface{}
+		join   string
+		where  string
+		fargs  []interface{}
 	)
 	if tag != "" {
 		join = ` JOIN post_tags atag ON atag.article_id = a.id JOIN tags t ON t.id = atag.tag_id`
 		where = ` WHERE t.name = ?`
 		fargs = []interface{}{tag}
+	}
+	if status != "" {
+		if where == "" {
+			where = ` WHERE a.status = ?`
+		} else {
+			where += ` AND a.status = ?`
+		}
+		fargs = append(fargs, status)
 	}
 
 	var total int
@@ -46,7 +54,7 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag strin
 		return nil, 0, err
 	}
 
-	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, a.created_at, a.updated_at` +
+	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, a.status, a.created_at, a.updated_at` +
 		` FROM posts a` + join + where + ` ORDER BY a.date DESC LIMIT ? OFFSET ?`
 	largs := append(append([]interface{}{}, fargs...), limit, offset)
 	rows, err := r.db.QueryContext(ctx, listSQL, largs...)
@@ -59,7 +67,7 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag strin
 	for rows.Next() {
 		a := &domain.Post{}
 		var authorID sql.NullInt64
-		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.Status, &a.CreatedAt, &a.UpdatedAt); err != nil {
 			return nil, 0, err
 		}
 		if authorID.Valid {
@@ -81,8 +89,8 @@ func (r *articleRepository) FindBySlug(ctx context.Context, slug string) (*domai
 	a := &domain.Post{}
 	var authorID sql.NullInt64
 	err := r.db.QueryRowContext(ctx,
-		`SELECT id, slug, title, description, content, reading_time, date, author_id, created_at, updated_at FROM posts WHERE slug=?`, slug,
-	).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorID, &a.CreatedAt, &a.UpdatedAt)
+		`SELECT id, slug, title, description, content, reading_time, date, author_id, status, created_at, updated_at FROM posts WHERE slug=?`, slug,
+	).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorID, &a.Status, &a.CreatedAt, &a.UpdatedAt)
 	if err == sql.ErrNoRows {
 		return nil, domain.ErrNotFound
 	}
@@ -104,8 +112,8 @@ func (r *articleRepository) FindBySlug(ctx context.Context, slug string) (*domai
 
 func (r *articleRepository) Create(ctx context.Context, post *domain.Post) error {
 	res, err := r.db.ExecContext(ctx,
-		`INSERT INTO posts (slug, title, description, content, reading_time, date, author_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		post.Slug, post.Title, post.Description, post.Content, post.ReadingTime, post.Date, post.AuthorID,
+		`INSERT INTO posts (slug, title, description, content, reading_time, date, author_id, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		post.Slug, post.Title, post.Description, post.Content, post.ReadingTime, post.Date, post.AuthorID, post.Status,
 	)
 	if err != nil {
 		if strings.Contains(err.Error(), "Duplicate entry") {
@@ -120,8 +128,8 @@ func (r *articleRepository) Create(ctx context.Context, post *domain.Post) error
 
 func (r *articleRepository) Update(ctx context.Context, post *domain.Post) error {
 	_, err := r.db.ExecContext(ctx,
-		`UPDATE posts SET title=?, description=?, content=?, reading_time=?, date=?, updated_at=NOW() WHERE id=?`,
-		post.Title, post.Description, post.Content, post.ReadingTime, post.Date, post.ID,
+		`UPDATE posts SET title=?, description=?, content=?, reading_time=?, date=?, status=?, updated_at=NOW() WHERE id=?`,
+		post.Title, post.Description, post.Content, post.ReadingTime, post.Date, post.Status, post.ID,
 	)
 	return err
 }

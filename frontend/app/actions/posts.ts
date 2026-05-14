@@ -30,6 +30,7 @@ export async function createPostAction(_prev: ActionState, formData: FormData): 
         .split(",")
         .map((t) => t.trim())
         .filter(Boolean),
+      status: (formData.get("status") as "draft" | "published") || "draft",
     });
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
@@ -59,6 +60,7 @@ export async function updatePostAction(slug: string, _prev: ActionState, formDat
         .split(",")
         .map((t) => t.trim())
         .filter(Boolean),
+      status: (formData.get("status") as "draft" | "published") || undefined,
     });
   } catch (err) {
     return { error: err instanceof ApiError ? err.message : "Failed to update post." };
@@ -83,4 +85,22 @@ export async function deletePostAction(slug: string): Promise<void> {
   revalidatePath("/admin/posts");
   revalidatePath("/");
   redirect("/admin/posts");
+}
+
+// ---------------------------------------------------------------------------
+// Publish / Unpublish
+// ---------------------------------------------------------------------------
+
+export async function publishPostAction(slug: string): Promise<void> {
+  await updatePost(slug, { status: "published" });
+  revalidatePath("/admin/posts");
+  revalidatePath("/");
+  revalidatePath(`/posts/${slug}`);
+}
+
+export async function unpublishPostAction(slug: string): Promise<void> {
+  await updatePost(slug, { status: "draft" });
+  revalidatePath("/admin/posts");
+  revalidatePath("/");
+  revalidatePath(`/posts/${slug}`);
 }

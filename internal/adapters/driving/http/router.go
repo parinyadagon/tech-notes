@@ -95,11 +95,12 @@ func NewRouter(
 	a.POST("/logout", authH.Logout)
 	a.GET("/me", authH.Me, requireAuth) // any authenticated user
 
-	// ── Articles ──────────────────────────────────────────────────────────
-	// GET (public)    — no auth required
+	// ── Posts ─────────────────────────────────────────────────────────────
+	// GET (public)    — no auth required; List returns published posts only
 	// POST/PUT/DELETE — admin or author;
-	//   admin can edit any article, author can only edit their own (enforced in service)
-	art := api.Group("/articles")
+	//   admin can edit any post, author can only edit their own (enforced in service)
+	art := api.Group("/posts")
+	art.GET("/admin", articleH.ListAdmin, requireAuth, requireContentRole)
 	art.GET("", articleH.List)
 	art.GET("/:slug", articleH.GetBySlug)
 	art.POST("", articleH.Create, requireAuth, requireContentRole, writeRateLimiter)

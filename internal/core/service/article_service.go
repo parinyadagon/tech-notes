@@ -18,8 +18,8 @@ func NewArticleService(articleRepo port.ArticleRepository, categoryRepo port.Cat
 	return &articleService{articleRepo: articleRepo, categoryRepo: categoryRepo}
 }
 
-func (s *articleService) List(ctx context.Context, page, limit int, tag string) ([]*domain.Post, int, error) {
-	return s.articleRepo.List(ctx, page, limit, tag)
+func (s *articleService) List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Post, int, error) {
+	return s.articleRepo.List(ctx, page, limit, tag, status)
 }
 
 func (s *articleService) GetBySlug(ctx context.Context, slug string) (*domain.Post, error) {
@@ -32,6 +32,10 @@ func (s *articleService) Create(ctx context.Context, input domain.CreateArticleI
 		return nil, domain.ErrInvalidInput
 	}
 	authorID := input.AuthorID
+	status := domain.PostStatusDraft
+	if input.Status == string(domain.PostStatusPublished) {
+		status = domain.PostStatusPublished
+	}
 	post := &domain.Post{
 		Slug:        input.Slug,
 		Title:       input.Title,
@@ -40,6 +44,7 @@ func (s *articleService) Create(ctx context.Context, input domain.CreateArticleI
 		ReadingTime: input.ReadingTime,
 		Date:        date,
 		AuthorID:    &authorID,
+		Status:      status,
 	}
 	if err := s.articleRepo.Create(ctx, post); err != nil {
 		return nil, err
@@ -83,6 +88,13 @@ func (s *articleService) Update(ctx context.Context, slug string, input domain.U
 			return nil, domain.ErrInvalidInput
 		}
 		post.Date = d
+	}
+	if input.Status != nil {
+		s := domain.PostStatus(*input.Status)
+		if s != domain.PostStatusDraft && s != domain.PostStatusPublished {
+			return nil, domain.ErrInvalidInput
+		}
+		post.Status = s
 	}
 	if err := s.articleRepo.Update(ctx, post); err != nil {
 		return nil, err
