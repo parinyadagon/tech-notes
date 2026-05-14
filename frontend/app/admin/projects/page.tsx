@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { Pencil, Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { getProjects } from "@/lib/api.server";
+import { DeleteProjectButton } from "./_components/delete-project-button";
+
+export default async function AdminProjectsPage() {
+  const { data: projectsRaw } = await getProjects(1, 200);
+  const projects = projectsRaw ?? [];
+
+  return (
+    <section>
+      <div className="mb-6 flex items-center justify-between">
+        <h2 className="text-lg font-medium text-foreground">Projects</h2>
+        <Link href="/admin/projects/new" className={buttonVariants({ size: "sm" })}>
+          <Plus size={14} /> New project
+        </Link>
+      </div>
+      {projects.length === 0 ? (
+        <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No projects yet.</p>
+      ) : (
+        <ul className="divide-y divide-border border-y border-border">
+          {projects.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-4 py-4">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-mono text-sm font-medium text-foreground">{p.name}</p>
+                <p className="mt-1 truncate text-xs text-muted-foreground">
+                  {p.year} · {p.description}
+                </p>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <Link href={"/admin/projects/" + p.name} className={buttonVariants({ size: "sm", variant: "outline" })}>
+                  <Pencil size={14} /> Edit
+                </Link>
+                <DeleteProjectButton name={p.name} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

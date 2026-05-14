@@ -1,0 +1,25 @@
+import { redirect } from "next/navigation";
+import { SiteShell } from "@/components/site-shell";
+import { getMe, ApiError } from "@/lib/api.server";
+import { AdminNav } from "./_components/admin-nav";
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  let user;
+  try {
+    user = await getMe();
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+      redirect("/login");
+    }
+    redirect("/login");
+  }
+
+  return (
+    <SiteShell>
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-16">
+        <AdminNav user={user} />
+        <div className="py-8">{children}</div>
+      </div>
+    </SiteShell>
+  );
+}
