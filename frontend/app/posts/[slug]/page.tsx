@@ -48,6 +48,17 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           </div>
           <h1 className="mt-4 text-3xl sm:text-4xl font-semibold leading-tight tracking-tight text-foreground">{post.title}</h1>
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{post.description}</p>
+          {post.tags && post.tags.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {post.tags.map((tag) => (
+                <span
+                  key={tag.id}
+                  className="inline-block rounded-full border border-border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  {tag.name}
+                </span>
+              ))}
+            </div>
+          )}
         </header>
         <PostContent source={post.content} />
         <nav aria-label="Post navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">

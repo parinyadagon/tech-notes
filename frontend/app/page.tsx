@@ -47,6 +47,17 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                     <div className="min-w-0 flex-1">
                       <h3 className="text-base font-medium text-foreground transition-colors group-hover:text-muted-foreground">{post.title}</h3>
                       <p className="mt-1 truncate text-sm text-muted-foreground">{post.description}</p>
+                      {post.tags && post.tags.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {post.tags.map((tag) => (
+                            <span
+                              key={tag.id}
+                              className="inline-block rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                              {tag.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </Link>
