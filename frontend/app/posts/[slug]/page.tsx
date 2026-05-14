@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { SiteShell } from "@/components/site-shell";
+import { PostContent } from "@/components/post-content";
+import { ReadingProgress } from "@/components/reading-progress";
+import { getPost, getPosts, type Post } from "@/lib/api.server";
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+}
+
+function findSiblings(all: Post[], slug: string) {
+  const sorted = [...all].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const idx = sorted.findIndex((a) => a.slug === slug);
+  return {
+    previous: idx < sorted.length - 1 ? sorted[idx + 1] : null,
+    next: idx > 0 ? sorted[idx - 1] : null,
+  };
+}
+
+export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  let post: Post;
+  try {
+    post = await getPost(slug);
+  } catch {
+    notFound();
+  }
+  const { data: allRaw } = await getPosts(1, 1000);
+  const all = allRaw ?? [];
+  const { previous, next } = findSiblings(all, slug);
+
+  return (
+    <SiteShell>
+      <ReadingProgress />
+      <article className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 pb-16">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground">
+          <ArrowLeft size={12} /> Back to all posts
+        </Link>
+        <header className="mt-10 mb-10">
+          <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <time dateTime={post.date}>{formatDate(post.date)}</time>
+            <span className="text-border">·</span>
+            <span>{post.reading_time}</span>
+          </div>
+          <h1 className="mt-4 text-3xl sm:text-4xl font-semibold leading-tight tracking-tight text-foreground">{post.title}</h1>
+          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{post.description}</p>
+        </header>
+        <PostContent source={post.content} />
+        <nav aria-label="Post navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">
+          {previous ? (
+            <Link
+              href={"/posts/" + previous.slug}
+              className="group flex flex-col gap-2 rounded-md border border-border p-5 transition-colors hover:bg-accent sm:items-start">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                <ArrowLeft size={12} /> Previous
+              </span>
+              <span className="text-sm font-medium leading-snug text-foreground">{previous.title}</span>
+              <time dateTime={previous.date} className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                {formatDate(previous.date)}
+              </time>
+            </Link>
+          ) : (
+            <div />
+          )}
+          {next ? (
+            <Link
+              href={"/posts/" + next.slug}
+              className="group flex flex-col gap-2 rounded-md border border-border p-5 transition-colors hover:bg-accent sm:col-start-2 sm:items-end">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                Next <ArrowRight size={12} />
+              </span>
+              <span className="text-sm font-medium leading-snug text-foreground">{next.title}</span>
+              <time dateTime={next.date} className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                {formatDate(next.date)}
+              </time>
+            </Link>
+          ) : (
+            <div />
+          )}
+        </nav>
+      </article>
+    </SiteShell>
+  );
+}

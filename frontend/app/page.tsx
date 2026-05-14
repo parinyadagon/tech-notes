@@ -1,0 +1,62 @@
+import Link from "next/link";
+import { SiteShell } from "@/components/site-shell";
+import { Pagination } from "@/components/pagination";
+import { getPosts } from "@/lib/api.server";
+
+const PAGE_SIZE = 5;
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+}
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const { page: pageParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam ?? "1") || 1);
+
+  const { data: postsRaw, total } = await getPosts(page, PAGE_SIZE);
+  const posts = postsRaw ?? [];
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  return (
+    <SiteShell>
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <section className="pt-20 pb-16">
+          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Tech Notes</p>
+          <h1 className="mt-4 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
+            Writing about high-performance systems, software architecture, and AI.
+          </h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">
+            Short essays and field notes from building software that has to be fast, durable, and worth using.
+          </p>
+        </section>
+
+        <section className="border-t border-border">
+          <h2 className="sr-only">Posts</h2>
+          <ul className="divide-y divide-border">
+            {posts.map((post) => (
+              <li key={post.id}>
+                <Link href={`/posts/${post.slug}`} className="group block py-6 transition-colors">
+                  <div className="flex items-baseline gap-4">
+                    <time dateTime={post.date} className="w-24 shrink-0 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                      {formatDate(post.date)}
+                    </time>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base font-medium text-foreground transition-colors group-hover:text-muted-foreground">{post.title}</h3>
+                      <p className="mt-1 truncate text-sm text-muted-foreground">{post.description}</p>
+                    </div>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <Pagination currentPage={page} totalPages={totalPages} to="/" />
+        </section>
+      </div>
+    </SiteShell>
+  );
+}
