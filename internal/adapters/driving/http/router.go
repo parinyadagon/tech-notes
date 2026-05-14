@@ -13,6 +13,20 @@ import (
 	"personal-bloggx/internal/core/port"
 )
 
+const (
+	bodyLimit = "1MB"
+
+	// Login: 5 requests/minute per IP
+	loginRateInterval = 12 * time.Second
+	loginRateBurst    = 5
+	loginRateExpiry   = 3 * time.Minute
+
+	// Write (create/update/delete): 30 requests/minute per IP
+	writeRateInterval = 2 * time.Second
+	writeRateBurst    = 10
+	writeRateExpiry   = 1 * time.Minute
+)
+
 // NewRouter wires all routes onto a new Echo instance and returns it.
 func NewRouter(
 	authSvc port.AuthService,
@@ -32,11 +46,11 @@ func NewRouter(
 		XFrameOptions:         "DENY",
 		HSTSMaxAge:            31536000,
 		HSTSPreloadEnabled:    true,
-		ContentSecurityPolicy: "",
+	ContentSecurityPolicy: "default-src 'none'",
 		ReferrerPolicy:        "strict-origin-when-cross-origin",
 	}))
 	// Prevent large-body DoS
-	e.Use(echomw.BodyLimit("1MB"))
+	e.Use(echomw.BodyLimit(bodyLimit))
 	e.Use(echomw.CORSWithConfig(echomw.CORSConfig{
 		AllowOrigins:     []string{corsOrigin},
 		AllowMethods:     []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions},
@@ -61,9 +75,19 @@ func NewRouter(
 	loginRateLimiter := echomw.RateLimiterWithConfig(echomw.RateLimiterConfig{
 		Store: echomw.NewRateLimiterMemoryStoreWithConfig(
 			echomw.RateLimiterMemoryStoreConfig{
-				Rate:      rate.Every(12 * time.Second), // 5 req/min
-				Burst:     5,
-				ExpiresIn: 3 * time.Minute,
+				Rate:      rate.Every(loginRateInterval),
+				Burst:     loginRateBurst,
+				ExpiresIn: loginRateExpiry,
+			},
+		),
+	})
+	// Rate-limit write operations: 30 requests per minute per IP (burst of 10)
+	writeRateLimiter := echomw.RateLimiterWithConfig(echomw.RateLimiterConfig{
+		Store: echomw.NewRateLimiterMemoryStoreWithConfig(
+			echomw.RateLimiterMemoryStoreConfig{
+				Rate:      rate.Every(writeRateInterval),
+				Burst:     writeRateBurst,
+				ExpiresIn: writeRateExpiry,
 			},
 		),
 	})
@@ -78,18 +102,18 @@ func NewRouter(
 	art := api.Group("/articles")
 	art.GET("", articleH.List)
 	art.GET("/:slug", articleH.GetBySlug)
-	art.POST("", articleH.Create, requireAuth, requireContentRole)
-	art.PUT("/:slug", articleH.Update, requireAuth, requireContentRole)
-	art.DELETE("/:slug", articleH.Delete, requireAuth, requireContentRole)
+	art.POST("", articleH.Create, requireAuth, requireContentRole, writeRateLimiter)
+	art.PUT("/:slug", articleH.Update, requireAuth, requireContentRole, writeRateLimiter)
+	art.DELETE("/:slug", articleH.Delete, requireAuth, requireContentRole, writeRateLimiter)
 
 	// ── Projects ──────────────────────────────────────────────────────────
 	// Same rules as Articles
 	proj := api.Group("/projects")
 	proj.GET("", projectH.List)
 	proj.GET("/:name", projectH.GetByName)
-	proj.POST("", projectH.Create, requireAuth, requireContentRole)
-	proj.PUT("/:name", projectH.Update, requireAuth, requireContentRole)
-	proj.DELETE("/:name", projectH.Delete, requireAuth, requireContentRole)
+	proj.POST("", projectH.Create, requireAuth, requireContentRole, writeRateLimiter)
+	proj.PUT("/:name", projectH.Update, requireAuth, requireContentRole, writeRateLimiter)
+	proj.DELETE("/:name", projectH.Delete, requireAuth, requireContentRole, writeRateLimiter)
 
 	// ── Users ─────────────────────────────────────────────────────────────
 	// Admin only — list, create, update, delete users

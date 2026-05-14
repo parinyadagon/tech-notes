@@ -2,7 +2,6 @@ package handler
 
 import (
 	"net/http"
-	"strconv"
 
 	"github.com/labstack/echo/v4"
 
@@ -21,18 +20,8 @@ func NewArticleHandler(articleSvc port.ArticleService) *ArticleHandler {
 }
 
 func (h *ArticleHandler) List(c echo.Context) error {
-	page, _ := strconv.Atoi(c.QueryParam("page"))
-	limit, _ := strconv.Atoi(c.QueryParam("limit"))
+	page, limit := httphelper.ParsePagination(c)
 	tag := c.QueryParam("tag")
-	if page < 1 {
-		page = 1
-	}
-	if limit < 1 {
-		limit = 10
-	}
-	if limit > 100 {
-		limit = 100
-	}
 	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag)
 	if err != nil {
 		return httphelper.MapError(err)

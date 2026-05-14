@@ -11,8 +11,8 @@ type ProjectService interface {
 	List(ctx context.Context, page, limit int) ([]*domain.Project, int, error)
 	GetByName(ctx context.Context, name string) (*domain.Project, error)
 	Create(ctx context.Context, input domain.CreateProjectInput) (*domain.Project, error)
-	Update(ctx context.Context, name string, input domain.UpdateProjectInput) (*domain.Project, error)
-	Delete(ctx context.Context, name string) error
+	Update(ctx context.Context, name string, input domain.UpdateProjectInput, callerID uint, callerRole domain.Role) (*domain.Project, error)
+	Delete(ctx context.Context, name string, callerID uint, callerRole domain.Role) error
 }
 
 // ProjectRepository is the output port for project persistence.

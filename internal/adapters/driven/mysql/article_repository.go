@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log"
 	"strings"
 
 	"personal-bloggx/internal/core/domain"
@@ -65,8 +66,12 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag strin
 			uid := uint(authorID.Int64)
 			a.AuthorID = &uid
 		}
-		tags, _ := r.categoryRepo.FindByArticleID(ctx, a.ID)
-		a.Tags = dereferDomainTags(tags)
+		tags, tagErr := r.categoryRepo.FindByArticleID(ctx, a.ID)
+		if tagErr != nil {
+			log.Printf("warn: load tags for post %d: %v", a.ID, tagErr)
+		} else {
+			a.Tags = dereferDomainTags(tags)
+		}
 		posts = append(posts, a)
 	}
 	return posts, total, rows.Err()
@@ -88,8 +93,12 @@ func (r *articleRepository) FindBySlug(ctx context.Context, slug string) (*domai
 		uid := uint(authorID.Int64)
 		a.AuthorID = &uid
 	}
-	tags, _ := r.categoryRepo.FindByArticleID(ctx, a.ID)
-	a.Tags = dereferDomainTags(tags)
+	tags, tagErr := r.categoryRepo.FindByArticleID(ctx, a.ID)
+	if tagErr != nil {
+		log.Printf("warn: load tags for post %d: %v", a.ID, tagErr)
+	} else {
+		a.Tags = dereferDomainTags(tags)
+	}
 	return a, nil
 }
 

@@ -92,22 +92,27 @@ func (s *authService) UpdateUser(ctx context.Context, id uint, input domain.Upda
 	if input.Email != nil {
 		user.Email = *input.Email
 	}
-	if input.Password != nil {
+	passwordChanged := input.Password != nil
+	if passwordChanged {
 		hash, err := hasher.Hash(*input.Password)
 		if err != nil {
 			return nil, err
 		}
 		user.PasswordHash = hash
-		// Invalidate all existing sessions so stolen tokens can't be reused
-		if err := s.sessionRepo.DeleteByUserID(ctx, user.ID); err != nil {
-			return nil, err
-		}
 	}
 	if input.Role != nil {
 		user.Role = *input.Role
 	}
+	// Persist user changes first; only then invalidate sessions so the user
+	// is never locked out due to a failed session-delete after a hash update.
 	if err := s.userRepo.Update(ctx, user); err != nil {
 		return nil, err
+	}
+	if passwordChanged {
+		// Invalidate all existing sessions so stolen tokens can't be reused.
+		if err := s.sessionRepo.DeleteByUserID(ctx, user.ID); err != nil {
+			return nil, err
+		}
 	}
 	return user, nil
 }

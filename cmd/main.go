@@ -44,6 +44,17 @@ func main() {
 	articleSvc := service.NewArticleService(articleRepo, categoryRepo)
 	projectSvc := service.NewProjectService(projectRepo)
 
+	// Background: remove expired sessions every hour
+	go func() {
+		ticker := time.NewTicker(1 * time.Hour)
+		defer ticker.Stop()
+		for range ticker.C {
+			if err := sessionRepo.DeleteExpired(context.Background()); err != nil {
+				log.Printf("session cleanup: %v", err)
+			}
+		}
+	}()
+
 	// HTTP server (driving adapter)
 	e := handler.NewRouter(authSvc, articleSvc, projectSvc, cfg.CORSOrigin)
 
