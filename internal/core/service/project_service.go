@@ -1,0 +1,67 @@
+package service
+
+import (
+	"context"
+
+	"personal-bloggx/internal/core/domain"
+	"personal-bloggx/internal/core/port"
+)
+
+type projectService struct {
+	projectRepo port.ProjectRepository
+}
+
+// NewProjectService constructs a ProjectService.
+func NewProjectService(projectRepo port.ProjectRepository) port.ProjectService {
+	return &projectService{projectRepo: projectRepo}
+}
+
+func (s *projectService) List(ctx context.Context, page, limit int) ([]*domain.Project, int, error) {
+	return s.projectRepo.List(ctx, page, limit)
+}
+
+func (s *projectService) GetByName(ctx context.Context, name string) (*domain.Project, error) {
+	return s.projectRepo.FindByName(ctx, name)
+}
+
+func (s *projectService) Create(ctx context.Context, input domain.CreateProjectInput) (*domain.Project, error) {
+	authorID := input.AuthorID
+	project := &domain.Project{
+		Name:        input.Name,
+		Description: input.Description,
+		Href:        input.Href,
+		Year:        input.Year,
+		AuthorID:    &authorID,
+	}
+	if err := s.projectRepo.Create(ctx, project); err != nil {
+		return nil, err
+	}
+	return project, nil
+}
+
+func (s *projectService) Update(ctx context.Context, name string, input domain.UpdateProjectInput) (*domain.Project, error) {
+	project, err := s.projectRepo.FindByName(ctx, name)
+	if err != nil {
+		return nil, domain.ErrNotFound
+	}
+	if input.Description != nil {
+		project.Description = *input.Description
+	}
+	if input.Href != nil {
+		project.Href = *input.Href
+	}
+	if input.Year != nil {
+		project.Year = *input.Year
+	}
+	if err := s.projectRepo.Update(ctx, project); err != nil {
+		return nil, err
+	}
+	return project, nil
+}
+
+func (s *projectService) Delete(ctx context.Context, name string) error {
+	if _, err := s.projectRepo.FindByName(ctx, name); err != nil {
+		return domain.ErrNotFound
+	}
+	return s.projectRepo.Delete(ctx, name)
+}

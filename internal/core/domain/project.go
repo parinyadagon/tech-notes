@@ -1,0 +1,31 @@
+package domain
+
+import "time"
+
+// Project is a portfolio project entity.
+type Project struct {
+	ID          uint      `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Href        string    `json:"href"`
+	Year        string    `json:"year"`
+	AuthorID    *uint     `json:"author_id"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// --- DTOs ---
+
+type CreateProjectInput struct {
+	Name        string
+	Description string
+	Href        string
+	Year        string
+	AuthorID    uint
+}
+
+type UpdateProjectInput struct {
+	Description *string
+	Href        *string
+	Year        *string
+}
