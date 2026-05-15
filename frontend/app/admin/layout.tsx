@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
 import { getMe, ApiError } from "@/lib/api.server";
 import { AdminNav } from "./_components/admin-nav";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   let user;

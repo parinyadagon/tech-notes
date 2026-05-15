@@ -1,7 +1,25 @@
+import type { Metadata } from "next";
 import { ArrowUpRight } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { Pagination } from "@/components/pagination";
 import { getProjects } from "@/lib/api.server";
+
+export const metadata: Metadata = {
+  title: "Projects",
+  description: "Things I've built — projects spanning high-performance systems, developer tools, and AI.",
+  alternates: { canonical: "/projects" },
+  openGraph: {
+    title: "Projects — Tech Notes",
+    description: "Things I've built — projects spanning high-performance systems, developer tools, and AI.",
+    url: "/projects",
+    images: [{ url: "/og", width: 1200, height: 630, alt: "Projects — Tech Notes" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Projects — Tech Notes",
+    description: "Things I've built — projects spanning high-performance systems, developer tools, and AI.",
+  },
+};
 
 const PAGE_SIZE = 5;
 

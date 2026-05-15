@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, IBM_Plex_Sans_Thai } from "next/font/google";
+import { SITE_URL } from "@/lib/config";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 
@@ -23,11 +24,32 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tech Notes — Writing on systems, architecture & AI",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Tech Notes — Writing on systems, architecture & AI",
+    template: "%s — Tech Notes",
+  },
   description: "Writing about high-performance systems, software architecture, and AI.",
+  alternates: { canonical: "/" },
   openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "/",
+    siteName: "Tech Notes",
     title: "Tech Notes — Systems, architecture, AI",
     description: "A minimalist tech blog focused on what matters.",
+    images: [{ url: "/og", width: 1200, height: 630, alt: "Tech Notes" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Tech Notes — Systems, architecture, AI",
+    description: "A minimalist tech blog focused on what matters.",
+    images: ["/og"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true },
   },
 };
 

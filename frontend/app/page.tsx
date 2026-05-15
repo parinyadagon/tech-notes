@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SiteShell } from "@/components/site-shell";
 import { Pagination } from "@/components/pagination";
 import { getPosts } from "@/lib/api.server";
+import { SITE_URL } from "@/lib/config";
 
 const PAGE_SIZE = 5;
 
@@ -23,6 +24,25 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <SiteShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Blog",
+            name: "Tech Notes",
+            description: "Writing about high-performance systems, software architecture, and AI.",
+            url: SITE_URL,
+            blogPost: posts.slice(0, 10).map((post) => ({
+              "@type": "BlogPosting",
+              headline: post.title,
+              description: post.description,
+              datePublished: post.date,
+              url: `${SITE_URL}/posts/${post.slug}`,
+            })),
+          }),
+        }}
+      />
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <section className="pt-20 pb-16">
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Tech Notes</p>

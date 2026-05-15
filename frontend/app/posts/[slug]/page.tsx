@@ -1,10 +1,41 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { PostContent } from "@/components/post-content";
 import { ReadingProgress } from "@/components/reading-progress";
 import { getPost, getPosts, type Post } from "@/lib/api.server";
+import { SITE_URL } from "@/lib/config";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const post = await getPost(slug);
+    return {
+      title: post.title,
+      description: post.description,
+      alternates: { canonical: `/posts/${slug}` },
+      openGraph: {
+        type: "article",
+        title: post.title,
+        description: post.description,
+        url: `/posts/${slug}`,
+        publishedTime: post.date,
+        tags: post.tags.map((t) => t.name),
+        images: [{ url: `/posts/${slug}/og`, width: 1200, height: 630, alt: post.title }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: post.title,
+        description: post.description,
+        images: [`/posts/${slug}/og`],
+      },
+    };
+  } catch {
+    return { title: "Post Not Found" };
+  }
+}
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
@@ -35,6 +66,21 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
     <SiteShell>
       <ReadingProgress />
       <article className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 pb-16">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "BlogPosting",
+              headline: post.title,
+              description: post.description,
+              datePublished: post.date,
+              url: `${SITE_URL}/posts/${post.slug}`,
+              author: { "@type": "Person", name: "Tech Notes" },
+              keywords: post.tags.map((t) => t.name).join(", "),
+            }),
+          }}
+        />
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground">
