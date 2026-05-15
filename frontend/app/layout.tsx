@@ -38,13 +38,13 @@ export const metadata: Metadata = {
     siteName: "Tech Notes",
     title: "Tech Notes — Systems, architecture, AI",
     description: "A minimalist tech blog focused on what matters.",
-    images: [{ url: "/og", width: 1200, height: 630, alt: "Tech Notes" }],
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Tech Notes" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Tech Notes — Systems, architecture, AI",
     description: "A minimalist tech blog focused on what matters.",
-    images: ["/og"],
+    images: ["/opengraph-image"],
   },
   robots: {
     index: true,

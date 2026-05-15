@@ -7,6 +7,7 @@ import { PostContent } from "@/components/post-content";
 import { ReadingProgress } from "@/components/reading-progress";
 import { getPost, getPosts, type Post } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
+import { ShareButtons } from "@/components/share-buttons";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -22,14 +23,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         description: post.description,
         url: `/posts/${slug}`,
         publishedTime: post.date,
+        authors: [SITE_URL],
         tags: post.tags.map((t) => t.name),
-        images: [{ url: `/posts/${slug}/og`, width: 1200, height: 630, alt: post.title }],
+        images: [{ url: `/posts/${slug}/opengraph-image`, width: 1200, height: 630, alt: post.title }],
       },
       twitter: {
         card: "summary_large_image",
         title: post.title,
         description: post.description,
-        images: [`/posts/${slug}/og`],
+        images: [`/posts/${slug}/opengraph-image`],
       },
     };
   } catch {
@@ -107,6 +109,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           )}
         </header>
         <PostContent source={post.content} />
+        <ShareButtons url={`${SITE_URL}/posts/${post.slug}`} title={post.title} />
         <nav aria-label="Post navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">
           {previous ? (
             <Link
