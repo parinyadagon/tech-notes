@@ -22,7 +22,7 @@ func NewArticleHandler(articleSvc port.ArticleService) *ArticleHandler {
 func (h *ArticleHandler) List(c echo.Context) error {
 	page, limit := httphelper.ParsePagination(c)
 	tag := c.QueryParam("tag")
-	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag, string(domain.PostStatusPublished))
+	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag, string(domain.ArticleStatusPublished))
 	if err != nil {
 		return httphelper.MapError(err)
 	}

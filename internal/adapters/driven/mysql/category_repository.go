@@ -36,7 +36,7 @@ func (r *categoryRepository) FindOrCreate(ctx context.Context, name string) (*do
 
 func (r *categoryRepository) FindByArticleID(ctx context.Context, articleID uint) ([]*domain.Tag, error) {
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT t.id, t.name FROM tags t JOIN post_tags atag ON atag.tag_id = t.id WHERE atag.article_id = ?`,
+		`SELECT t.id, t.name FROM tags t JOIN article_tags atag ON atag.tag_id = t.id WHERE atag.article_id = ?`,
 		articleID,
 	)
 	if err != nil {
@@ -61,12 +61,12 @@ func (r *categoryRepository) SyncArticleTags(ctx context.Context, articleID uint
 	}
 	defer tx.Rollback() //nolint:errcheck
 
-	if _, err := tx.ExecContext(ctx, `DELETE FROM post_tags WHERE article_id=?`, articleID); err != nil {
-		return fmt.Errorf("clear post_tags: %w", err)
+	if _, err := tx.ExecContext(ctx, `DELETE FROM article_tags WHERE article_id=?`, articleID); err != nil {
+		return fmt.Errorf("clear article_tags: %w", err)
 	}
 	for _, tag := range tags {
 		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO post_tags (article_id, tag_id) VALUES (?, ?)`, articleID, tag.ID,
+			`INSERT INTO article_tags (article_id, tag_id) VALUES (?, ?)`, articleID, tag.ID,
 		); err != nil {
 			return fmt.Errorf("insert article_tag: %w", err)
 		}

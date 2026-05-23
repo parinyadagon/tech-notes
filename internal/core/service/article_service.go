@@ -18,25 +18,25 @@ func NewArticleService(articleRepo port.ArticleRepository, categoryRepo port.Cat
 	return &articleService{articleRepo: articleRepo, categoryRepo: categoryRepo}
 }
 
-func (s *articleService) List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Post, int, error) {
+func (s *articleService) List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Article, int, error) {
 	return s.articleRepo.List(ctx, page, limit, tag, status)
 }
 
-func (s *articleService) GetBySlug(ctx context.Context, slug string) (*domain.Post, error) {
+func (s *articleService) GetBySlug(ctx context.Context, slug string) (*domain.Article, error) {
 	return s.articleRepo.FindBySlug(ctx, slug)
 }
 
-func (s *articleService) Create(ctx context.Context, input domain.CreateArticleInput) (*domain.Post, error) {
+func (s *articleService) Create(ctx context.Context, input domain.CreateArticleInput) (*domain.Article, error) {
 	date, err := time.Parse("2006-01-02", input.Date)
 	if err != nil {
 		return nil, domain.ErrInvalidInput
 	}
 	authorID := input.AuthorID
-	status := domain.PostStatusDraft
-	if input.Status == string(domain.PostStatusPublished) {
-		status = domain.PostStatusPublished
+	status := domain.ArticleStatusDraft
+	if input.Status == string(domain.ArticleStatusPublished) {
+		status = domain.ArticleStatusPublished
 	}
-	post := &domain.Post{
+	article := &domain.Article{
 		Slug:        input.Slug,
 		Title:       input.Title,
 		Description: input.Description,
@@ -46,7 +46,7 @@ func (s *articleService) Create(ctx context.Context, input domain.CreateArticleI
 		AuthorID:    &authorID,
 		Status:      status,
 	}
-	if err := s.articleRepo.Create(ctx, post); err != nil {
+	if err := s.articleRepo.Create(ctx, article); err != nil {
 		return nil, err
 	}
 	if len(input.Tags) > 0 {
@@ -54,49 +54,49 @@ func (s *articleService) Create(ctx context.Context, input domain.CreateArticleI
 		if err != nil {
 			return nil, err
 		}
-		if err := s.categoryRepo.SyncArticleTags(ctx, post.ID, tags); err != nil {
+		if err := s.categoryRepo.SyncArticleTags(ctx, article.ID, tags); err != nil {
 			return nil, err
 		}
-		post.Tags = dereferTags(tags)
+		article.Tags = dereferTags(tags)
 	}
-	return post, nil
+	return article, nil
 }
 
-func (s *articleService) Update(ctx context.Context, slug string, input domain.UpdateArticleInput, callerID uint, callerRole domain.Role) (*domain.Post, error) {
-	post, err := s.articleRepo.FindBySlug(ctx, slug)
+func (s *articleService) Update(ctx context.Context, slug string, input domain.UpdateArticleInput, callerID uint, callerRole domain.Role) (*domain.Article, error) {
+	article, err := s.articleRepo.FindBySlug(ctx, slug)
 	if err != nil {
 		return nil, domain.ErrNotFound
 	}
-	if callerRole != domain.RoleAdmin && (post.AuthorID == nil || *post.AuthorID != callerID) {
+	if callerRole != domain.RoleAdmin && (article.AuthorID == nil || *article.AuthorID != callerID) {
 		return nil, domain.ErrForbidden
 	}
 	if input.Title != nil {
-		post.Title = *input.Title
+		article.Title = *input.Title
 	}
 	if input.Description != nil {
-		post.Description = *input.Description
+		article.Description = *input.Description
 	}
 	if input.Content != nil {
-		post.Content = *input.Content
+		article.Content = *input.Content
 	}
 	if input.ReadingTime != nil {
-		post.ReadingTime = *input.ReadingTime
+		article.ReadingTime = *input.ReadingTime
 	}
 	if input.Date != nil {
 		d, err := time.Parse("2006-01-02", *input.Date)
 		if err != nil {
 			return nil, domain.ErrInvalidInput
 		}
-		post.Date = d
+		article.Date = d
 	}
 	if input.Status != nil {
-		s := domain.PostStatus(*input.Status)
-		if s != domain.PostStatusDraft && s != domain.PostStatusPublished {
+		s := domain.ArticleStatus(*input.Status)
+		if s != domain.ArticleStatusDraft && s != domain.ArticleStatusPublished {
 			return nil, domain.ErrInvalidInput
 		}
-		post.Status = s
+		article.Status = s
 	}
-	if err := s.articleRepo.Update(ctx, post); err != nil {
+	if err := s.articleRepo.Update(ctx, article); err != nil {
 		return nil, err
 	}
 	if input.Tags != nil {
@@ -104,20 +104,20 @@ func (s *articleService) Update(ctx context.Context, slug string, input domain.U
 		if err != nil {
 			return nil, err
 		}
-		if err := s.categoryRepo.SyncArticleTags(ctx, post.ID, tags); err != nil {
+		if err := s.categoryRepo.SyncArticleTags(ctx, article.ID, tags); err != nil {
 			return nil, err
 		}
-		post.Tags = dereferTags(tags)
+		article.Tags = dereferTags(tags)
 	}
-	return post, nil
+	return article, nil
 }
 
 func (s *articleService) Delete(ctx context.Context, slug string, callerID uint, callerRole domain.Role) error {
-	post, err := s.articleRepo.FindBySlug(ctx, slug)
+	article, err := s.articleRepo.FindBySlug(ctx, slug)
 	if err != nil {
 		return domain.ErrNotFound
 	}
-	if callerRole != domain.RoleAdmin && (post.AuthorID == nil || *post.AuthorID != callerID) {
+	if callerRole != domain.RoleAdmin && (article.AuthorID == nil || *article.AuthorID != callerID) {
 		return domain.ErrForbidden
 	}
 	return s.articleRepo.Delete(ctx, slug)

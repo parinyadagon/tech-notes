@@ -1,2 +1,2 @@
-ALTER TABLE posts DROP INDEX idx_posts_status;
-ALTER TABLE posts DROP COLUMN status;
+ALTER TABLE articles DROP INDEX idx_articles_status;
+ALTER TABLE articles DROP COLUMN status;

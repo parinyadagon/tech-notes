@@ -14,14 +14,14 @@ blogg/ (Backend)
 │   ├── core/                            # Business logic (framework-agnostic)
 │   │   ├── domain/
 │   │   │   ├── auth.go                  # User entity, Auth DTOs, domain errors
-│   │   │   └── post.go                  # Post entity, Post DTOs
+│   │   │   └── article.go                  # Article entity, Article DTOs
 │   │   ├── port/
 │   │   │   ├── auth.go                  # AuthService & AuthRepository interfaces
-│   │   │   └── post.go                  # PostService & PostRepository interfaces
+│   │   │   └── article.go                  # ArticleService & ArticleRepository interfaces
 │   │   └── service/
 │   │       ├── auth_service.go          # Auth business logic
 │   │       ├── auth_service_test.go     # Unit tests (go:build unit)
-│   │       └── post_service.go          # Post business logic
+│   │       └── article_service.go          # Article business logic
 │   │
 │   └── adapters/
 │       ├── driving/                     # Inbound adapters (trigger app)
@@ -29,7 +29,7 @@ blogg/ (Backend)
 │       │       ├── router.go            # Echo route definitions
 │       │       ├── auth_handler.go      # Auth HTTP handlers
 │       │       ├── auth_handler_test.go
-│       │       ├── post_handler.go      # Post HTTP handlers
+│       │       ├── article_handler.go      # Article HTTP handlers
 │       │       ├── httphelper/
 │       │       │   ├── http_response.go # Standardized JSON response
 │       │       │   └── http_error.go    # Error mapping helpers
@@ -41,7 +41,7 @@ blogg/ (Backend)
 │       └── driven/                      # Outbound adapters (called by app)
 │           └── mysql/
 │               ├── auth_repository.go   # MySQL impl of AuthRepository
-│               ├── post_repository.go   # MySQL impl of PostRepository
+│               ├── article_repository.go   # MySQL impl of ArticleRepository
 │               ├── category_repository.go
 │               └── integration/
 │                   ├── setup.go                             # TestDatabase helper (testcontainers)

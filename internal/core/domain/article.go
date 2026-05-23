@@ -2,34 +2,34 @@ package domain
 
 import "time"
 
-// PostStatus represents the publication state of a post.
-type PostStatus string
+// ArticleStatus represents the publication state of a article.
+type ArticleStatus string
 
 const (
-	PostStatusDraft     PostStatus = "draft"
-	PostStatusPublished PostStatus = "published"
+	ArticleStatusDraft     ArticleStatus = "draft"
+	ArticleStatusPublished ArticleStatus = "published"
 )
 
-// Tag is a content category for posts.
+// Tag is a content category for articles.
 type Tag struct {
 	ID   uint   `json:"id"`
 	Name string `json:"name"`
 }
 
-// Post is the core blog post entity.
-type Post struct {
-	ID          uint       `json:"id"`
-	Slug        string     `json:"slug"`
-	Title       string     `json:"title"`
-	Description string     `json:"description"`
-	Content     string     `json:"content"`
-	ReadingTime string     `json:"reading_time"`
-	Date        time.Time  `json:"date"`
-	AuthorID    *uint      `json:"author_id"`
-	Status      PostStatus `json:"status"`
-	Tags        []Tag      `json:"tags"`
-	CreatedAt   time.Time  `json:"created_at"`
-	UpdatedAt   time.Time  `json:"updated_at"`
+// Article is the core blog article entity.
+type Article struct {
+	ID          uint          `json:"id"`
+	Slug        string        `json:"slug"`
+	Title       string        `json:"title"`
+	Description string        `json:"description"`
+	Content     string        `json:"content"`
+	ReadingTime string        `json:"reading_time"`
+	Date        time.Time     `json:"date"`
+	AuthorID    *uint         `json:"author_id"`
+	Status      ArticleStatus `json:"status"`
+	Tags        []Tag         `json:"tags"`
+	CreatedAt   time.Time     `json:"created_at"`
+	UpdatedAt   time.Time     `json:"updated_at"`
 }
 
 // --- DTOs ---

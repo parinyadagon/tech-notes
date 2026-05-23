@@ -6,21 +6,21 @@ import (
 	"personal-bloggx/internal/core/domain"
 )
 
-// ArticleService is the input port for post management.
+// ArticleService is the input port for article management.
 type ArticleService interface {
-	List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Post, int, error)
-	GetBySlug(ctx context.Context, slug string) (*domain.Post, error)
-	Create(ctx context.Context, input domain.CreateArticleInput) (*domain.Post, error)
-	Update(ctx context.Context, slug string, input domain.UpdateArticleInput, callerID uint, callerRole domain.Role) (*domain.Post, error)
+	List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Article, int, error)
+	GetBySlug(ctx context.Context, slug string) (*domain.Article, error)
+	Create(ctx context.Context, input domain.CreateArticleInput) (*domain.Article, error)
+	Update(ctx context.Context, slug string, input domain.UpdateArticleInput, callerID uint, callerRole domain.Role) (*domain.Article, error)
 	Delete(ctx context.Context, slug string, callerID uint, callerRole domain.Role) error
 }
 
-// ArticleRepository is the output port for post persistence.
+// ArticleRepository is the output port for article persistence.
 type ArticleRepository interface {
-	List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Post, int, error)
-	FindBySlug(ctx context.Context, slug string) (*domain.Post, error)
-	Create(ctx context.Context, post *domain.Post) error
-	Update(ctx context.Context, post *domain.Post) error
+	List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Article, int, error)
+	FindBySlug(ctx context.Context, slug string) (*domain.Article, error)
+	Create(ctx context.Context, article *domain.Article) error
+	Update(ctx context.Context, article *domain.Article) error
 	Delete(ctx context.Context, slug string) error
 }
 

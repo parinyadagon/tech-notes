@@ -46,7 +46,7 @@ func NewRouter(
 		XFrameOptions:         "DENY",
 		HSTSMaxAge:            31536000,
 		HSTSPreloadEnabled:    true,
-	ContentSecurityPolicy: "default-src 'none'",
+		ContentSecurityPolicy: "default-src 'none'",
 		ReferrerPolicy:        "strict-origin-when-cross-origin",
 	}))
 	// Prevent large-body DoS
@@ -95,11 +95,11 @@ func NewRouter(
 	a.POST("/logout", authH.Logout)
 	a.GET("/me", authH.Me, requireAuth) // any authenticated user
 
-	// ── Posts ─────────────────────────────────────────────────────────────
-	// GET (public)    — no auth required; List returns published posts only
+	// ── Articles ─────────────────────────────────────────────────────────────
+	// GET (public)    — no auth required; List returns published articles only
 	// POST/PUT/DELETE — admin or author;
-	//   admin can edit any post, author can only edit their own (enforced in service)
-	art := api.Group("/posts")
+	//   admin can edit any article, author can only edit their own (enforced in service)
+	art := api.Group("/articles")
 	art.GET("/admin", articleH.ListAdmin, requireAuth, requireContentRole)
 	art.GET("", articleH.List)
 	art.GET("/:slug", articleH.GetBySlug)
