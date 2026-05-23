@@ -1,4 +1,4 @@
-export type Post = {
+export type Article = {
   slug: string;
   title: string;
   description: string;
@@ -8,7 +8,7 @@ export type Post = {
   content: string; // markdown-ish (we render plain blocks)
 };
 
-export const seedPosts: Post[] = [
+export const seedArticles: Article[] = [
   {
     slug: "designing-high-performance-systems",
     title: "Designing High-Performance Systems",

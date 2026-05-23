@@ -4,7 +4,7 @@ import { useActionState, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { slugify } from "@/lib/storage";
-import { createPostAction } from "@/app/actions/posts";
+import { createArticleAction } from "@/app/actions/articles";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,8 +19,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-export function NewPostForm() {
-  const [state, action, pending] = useActionState(createPostAction, {});
+export function NewArticleForm() {
+  const [state, action, pending] = useActionState(createArticleAction, {});
   const today = new Date().toISOString().slice(0, 10);
   const statusRef = useRef<HTMLInputElement>(null);
 
@@ -34,11 +34,11 @@ export function NewPostForm() {
   return (
     <section>
       <Link
-        href="/admin/posts"
+        href="/admin/articles"
         className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground">
         <ArrowLeft size={12} /> Back
       </Link>
-      <h2 className="mt-4 text-lg font-medium text-foreground">New post</h2>
+      <h2 className="mt-4 text-lg font-medium text-foreground">New article</h2>
 
       <form action={action} className="mt-6 space-y-5">
         <input type="hidden" name="status" ref={statusRef} defaultValue="draft" />
@@ -86,7 +86,7 @@ export function NewPostForm() {
             }}>
             {pending ? "Publishing…" : "Publish"}
           </Button>
-          <Link href="/admin/posts" className={buttonVariants({ variant: "ghost" })}>
+          <Link href="/admin/articles" className={buttonVariants({ variant: "ghost" })}>
             Cancel
           </Link>
         </div>

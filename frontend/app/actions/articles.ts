@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createPost, updatePost, deletePost, ApiError } from "@/lib/api.server";
+import { createArticle, updateArticle, deleteArticle, ApiError } from "@/lib/api.server";
 import { slugify } from "@/lib/storage";
 
 export type ActionState = { error?: string };
@@ -11,7 +11,7 @@ export type ActionState = { error?: string };
 // Create
 // ---------------------------------------------------------------------------
 
-export async function createPostAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+export async function createArticleAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const title = String(formData.get("title") ?? "").trim();
   const slugInput = String(formData.get("slug") ?? "").trim();
   const slug = slugInput || slugify(title);
@@ -19,7 +19,7 @@ export async function createPostAction(_prev: ActionState, formData: FormData): 
   if (!slug || !title) return { error: "Title and slug are required." };
 
   try {
-    await createPost({
+    await createArticle({
       slug,
       title,
       description: String(formData.get("description") ?? ""),
@@ -36,21 +36,21 @@ export async function createPostAction(_prev: ActionState, formData: FormData): 
     if (err instanceof ApiError && err.status === 409) {
       return { error: `Slug "${slug}" already exists.` };
     }
-    return { error: err instanceof ApiError ? err.message : "Failed to create post." };
+    return { error: err instanceof ApiError ? err.message : "Failed to create article." };
   }
 
-  revalidatePath("/admin/posts");
+  revalidatePath("/admin/articles");
   revalidatePath("/");
-  redirect("/admin/posts");
+  redirect("/admin/articles");
 }
 
 // ---------------------------------------------------------------------------
 // Update
 // ---------------------------------------------------------------------------
 
-export async function updatePostAction(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+export async function updateArticleAction(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   try {
-    await updatePost(slug, {
+    await updateArticle(slug, {
       title: String(formData.get("title") ?? ""),
       description: String(formData.get("description") ?? ""),
       content: String(formData.get("content") ?? ""),
@@ -63,44 +63,44 @@ export async function updatePostAction(slug: string, _prev: ActionState, formDat
       status: (formData.get("status") as "draft" | "published") || undefined,
     });
   } catch (err) {
-    return { error: err instanceof ApiError ? err.message : "Failed to update post." };
+    return { error: err instanceof ApiError ? err.message : "Failed to update article." };
   }
 
-  revalidatePath("/admin/posts");
+  revalidatePath("/admin/articles");
   revalidatePath("/");
-  revalidatePath(`/posts/${slug}`);
-  redirect("/admin/posts");
+  revalidatePath(`/articles/${slug}`);
+  redirect("/admin/articles");
 }
 
 // ---------------------------------------------------------------------------
 // Delete
 // ---------------------------------------------------------------------------
 
-export async function deletePostAction(slug: string): Promise<void> {
+export async function deleteArticleAction(slug: string): Promise<void> {
   try {
-    await deletePost(slug);
+    await deleteArticle(slug);
   } catch {
     // ignore — redirect anyway
   }
-  revalidatePath("/admin/posts");
+  revalidatePath("/admin/articles");
   revalidatePath("/");
-  redirect("/admin/posts");
+  redirect("/admin/articles");
 }
 
 // ---------------------------------------------------------------------------
 // Publish / Unpublish
 // ---------------------------------------------------------------------------
 
-export async function publishPostAction(slug: string): Promise<void> {
-  await updatePost(slug, { status: "published" });
-  revalidatePath("/admin/posts");
+export async function publishArticleAction(slug: string): Promise<void> {
+  await updateArticle(slug, { status: "published" });
+  revalidatePath("/admin/articles");
   revalidatePath("/");
-  revalidatePath(`/posts/${slug}`);
+  revalidatePath(`/articles/${slug}`);
 }
 
-export async function unpublishPostAction(slug: string): Promise<void> {
-  await updatePost(slug, { status: "draft" });
-  revalidatePath("/admin/posts");
+export async function unpublishArticleAction(slug: string): Promise<void> {
+  await updateArticle(slug, { status: "draft" });
+  revalidatePath("/admin/articles");
   revalidatePath("/");
-  revalidatePath(`/posts/${slug}`);
+  revalidatePath(`/articles/${slug}`);
 }

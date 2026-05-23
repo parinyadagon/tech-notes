@@ -3,39 +3,40 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
-import { PostContent } from "@/components/post-content";
+
 import { ReadingProgress } from "@/components/reading-progress";
-import { getPost, getPosts, type Post } from "@/lib/api.server";
+import { getArticle, getArticles, type Article } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
 import { ShareButtons } from "@/components/share-buttons";
+import { ArticleContent } from "@/components/post-content";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const post = await getPost(slug);
+    const article = await getArticle(slug);
     return {
-      title: post.title,
-      description: post.description,
-      alternates: { canonical: `/posts/${slug}` },
+      title: article.title,
+      description: article.description,
+      alternates: { canonical: `/articles/${slug}` },
       openGraph: {
         type: "article",
-        title: post.title,
-        description: post.description,
-        url: `/posts/${slug}`,
-        publishedTime: post.date,
+        title: article.title,
+        description: article.description,
+        url: `/articles/${slug}`,
+        publishedTime: article.date,
         authors: [SITE_URL],
-        tags: post.tags.map((t) => t.name),
-        images: [{ url: `/posts/${slug}/opengraph-image`, width: 1200, height: 630, alt: post.title }],
+        tags: article.tags.map((t) => t.name),
+        images: [{ url: `/articles/${slug}/opengraph-image`, width: 1200, height: 630, alt: article.title }],
       },
       twitter: {
         card: "summary_large_image",
-        title: post.title,
-        description: post.description,
-        images: [`/posts/${slug}/opengraph-image`],
+        title: article.title,
+        description: article.description,
+        images: [`/articles/${slug}/opengraph-image`],
       },
     };
   } catch {
-    return { title: "Post Not Found" };
+    return { title: "Article Not Found" };
   }
 }
 
@@ -43,7 +44,7 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
 }
 
-function findSiblings(all: Post[], slug: string) {
+function findSiblings(all: Article[], slug: string) {
   const sorted = [...all].sort((a, b) => (a.date < b.date ? 1 : -1));
   const idx = sorted.findIndex((a) => a.slug === slug);
   return {
@@ -52,15 +53,15 @@ function findSiblings(all: Post[], slug: string) {
   };
 }
 
-export default async function PostPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  let post: Post;
+  let article: Article;
   try {
-    post = await getPost(slug);
+    article = await getArticle(slug);
   } catch {
     notFound();
   }
-  const { data: allRaw } = await getPosts(1, 1000);
+  const { data: allRaw } = await getArticles(1, 1000);
   const all = allRaw ?? [];
   const { previous, next } = findSiblings(all, slug);
 
@@ -73,32 +74,32 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "BlogPosting",
-              headline: post.title,
-              description: post.description,
-              datePublished: post.date,
-              url: `${SITE_URL}/posts/${post.slug}`,
+              "@type": "BlogArticleing",
+              headline: article.title,
+              description: article.description,
+              datePublished: article.date,
+              url: `${SITE_URL}/articles/${article.slug}`,
               author: { "@type": "Person", name: "Tech Notes" },
-              keywords: post.tags.map((t) => t.name).join(", "),
+              keywords: article.tags.map((t) => t.name).join(", "),
             }),
           }}
         />
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground">
-          <ArrowLeft size={12} /> Back to all posts
+          <ArrowLeft size={12} /> Back to all articles
         </Link>
         <header className="mt-10 mb-10">
           <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-            <time dateTime={post.date}>{formatDate(post.date)}</time>
+            <time dateTime={article.date}>{formatDate(article.date)}</time>
             <span className="text-border">·</span>
-            <span>{post.reading_time}</span>
+            <span>{article.reading_time}</span>
           </div>
-          <h1 className="mt-4 text-3xl sm:text-4xl font-semibold leading-tight tracking-tight text-foreground">{post.title}</h1>
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{post.description}</p>
-          {post.tags && post.tags.length > 0 && (
+          <h1 className="mt-4 text-3xl sm:text-4xl font-semibold leading-tight tracking-tight text-foreground">{article.title}</h1>
+          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{article.description}</p>
+          {article.tags && article.tags.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-1.5">
-              {post.tags.map((tag) => (
+              {article.tags.map((tag) => (
                 <span
                   key={tag.id}
                   className="inline-block rounded-full border border-border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -108,12 +109,12 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
             </div>
           )}
         </header>
-        <PostContent source={post.content} />
-        <ShareButtons url={`${SITE_URL}/posts/${post.slug}`} title={post.title} />
-        <nav aria-label="Post navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">
+        <ArticleContent source={article.content} />
+        <ShareButtons url={`${SITE_URL}/articles/${article.slug}`} title={article.title} />
+        <nav aria-label="Article navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">
           {previous ? (
             <Link
-              href={"/posts/" + previous.slug}
+              href={"/articles/" + previous.slug}
               className="group flex flex-col gap-2 rounded-md border border-border p-5 transition-colors hover:bg-accent sm:items-start">
               <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
                 <ArrowLeft size={12} /> Previous
@@ -128,7 +129,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           )}
           {next ? (
             <Link
-              href={"/posts/" + next.slug}
+              href={"/articles/" + next.slug}
               className="group flex flex-col gap-2 rounded-md border border-border p-5 transition-colors hover:bg-accent sm:col-start-2 sm:items-end">
               <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
                 Next <ArrowRight size={12} />

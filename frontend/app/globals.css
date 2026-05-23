@@ -145,65 +145,65 @@
   }
 }
 
-/* Post prose */
-.prose-post {
+/* Article prose */
+.prose-article {
   color: var(--color-foreground);
   font-size: 1.0625rem;
   line-height: 1.75;
 }
-.prose-post h1,
-.prose-post h2,
-.prose-post h3,
-.prose-post h4 {
+.prose-article h1,
+.prose-article h2,
+.prose-article h3,
+.prose-article h4 {
   color: var(--color-foreground);
   font-weight: 600;
   letter-spacing: -0.02em;
   scroll-margin-top: 6rem;
 }
-.prose-post h1 {
+.prose-article h1 {
   font-size: 2.25rem;
   line-height: 1.15;
   margin-top: 0;
   margin-bottom: 1.5rem;
 }
-.prose-post h2 {
+.prose-article h2 {
   font-size: 1.5rem;
   margin-top: 2.75rem;
   margin-bottom: 1rem;
 }
-.prose-post h3 {
+.prose-article h3 {
   font-size: 1.2rem;
   margin-top: 2rem;
   margin-bottom: 0.75rem;
 }
-.prose-post p {
+.prose-article p {
   margin-bottom: 1.25rem;
 }
-.prose-post a {
+.prose-article a {
   color: var(--color-foreground);
   text-decoration: underline;
   text-decoration-color: var(--color-border);
   text-underline-offset: 3px;
   transition: text-decoration-color 0.15s ease;
 }
-.prose-post a:hover {
+.prose-article a:hover {
   text-decoration-color: var(--color-foreground);
 }
-.prose-post ul,
-.prose-post ol {
+.prose-article ul,
+.prose-article ol {
   margin: 1rem 0 1.25rem 1.25rem;
 }
-.prose-post li {
+.prose-article li {
   margin-bottom: 0.4rem;
 }
-.prose-post blockquote {
+.prose-article blockquote {
   border-left: 2px solid var(--color-border);
   padding-left: 1rem;
   color: var(--color-muted-foreground);
   margin: 1.5rem 0;
   font-style: normal;
 }
-.prose-post code:not(pre code) {
+.prose-article code:not(pre code) {
   background: var(--color-code-bg);
   border: 1px solid var(--color-border);
   border-radius: 4px;
@@ -211,7 +211,7 @@
   font-size: 0.875em;
   font-family: var(--font-mono);
 }
-.prose-post pre {
+.prose-article pre {
   background: var(--color-code-bg) !important;
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -221,7 +221,7 @@
   line-height: 1.6;
   margin: 1.5rem 0;
 }
-.prose-post pre code {
+.prose-article pre code {
   font-family: var(--font-mono);
   background: transparent;
 }

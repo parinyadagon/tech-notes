@@ -3,14 +3,14 @@
 import { useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { deletePostAction } from "@/app/actions/posts";
+import { deleteArticleAction } from "@/app/actions/articles";
 
-export function DeletePostButton({ slug, title }: { slug: string; title: string }) {
+export function DeleteArticleButton({ slug, title }: { slug: string; title: string }) {
   const [pending, startTransition] = useTransition();
 
   function handleClick() {
     if (!confirm(`Delete "${title}"?`)) return;
-    startTransition(() => deletePostAction(slug));
+    startTransition(() => deleteArticleAction(slug));
   }
 
   return (

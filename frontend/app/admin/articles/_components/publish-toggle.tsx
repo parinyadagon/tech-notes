@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { Globe, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { publishPostAction, unpublishPostAction } from "@/app/actions/posts";
+import { publishArticleAction, unpublishArticleAction } from "@/app/actions/articles";
 
 interface PublishToggleProps {
   slug: string;
@@ -16,9 +16,9 @@ export function PublishToggle({ slug, status }: PublishToggleProps) {
   function handleToggle() {
     startTransition(async () => {
       if (status === "published") {
-        await unpublishPostAction(slug);
+        await unpublishArticleAction(slug);
       } else {
-        await publishPostAction(slug);
+        await publishArticleAction(slug);
       }
     });
   }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SiteShell } from "@/components/site-shell";
 import { Pagination } from "@/components/pagination";
-import { getPosts } from "@/lib/api.server";
+import { getArticles } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
 
 const PAGE_SIZE = 5;
@@ -18,8 +18,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const { page: pageParam } = await searchParams;
   const page = Math.max(1, Number(pageParam ?? "1") || 1);
 
-  const { data: postsRaw, total } = await getPosts(page, PAGE_SIZE);
-  const posts = postsRaw ?? [];
+  const { data: articlesRaw, total } = await getArticles(page, PAGE_SIZE);
+  const articles = articlesRaw ?? [];
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
@@ -33,12 +33,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             name: "Tech Notes",
             description: "Writing about high-performance systems, software architecture, and AI.",
             url: SITE_URL,
-            blogPost: posts.slice(0, 10).map((post) => ({
-              "@type": "BlogPosting",
-              headline: post.title,
-              description: post.description,
-              datePublished: post.date,
-              url: `${SITE_URL}/posts/${post.slug}`,
+            blogArticle: articles.slice(0, 10).map((article) => ({
+              "@type": "BlogArticleing",
+              headline: article.title,
+              description: article.description,
+              datePublished: article.date,
+              url: `${SITE_URL}/articles/${article.slug}`,
             })),
           }),
         }}
@@ -55,21 +55,21 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </section>
 
         <section className="border-t border-border">
-          <h2 className="sr-only">Posts</h2>
+          <h2 className="sr-only">Articles</h2>
           <ul className="divide-y divide-border">
-            {posts.map((post) => (
-              <li key={post.id}>
-                <Link href={`/posts/${post.slug}`} className="group block py-6 transition-colors">
+            {articles.map((article) => (
+              <li key={article.id}>
+                <Link href={`/articles/${article.slug}`} className="group block py-6 transition-colors">
                   <div className="flex items-baseline gap-4">
-                    <time dateTime={post.date} className="w-24 shrink-0 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                      {formatDate(post.date)}
+                    <time dateTime={article.date} className="w-24 shrink-0 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                      {formatDate(article.date)}
                     </time>
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-base font-medium text-foreground transition-colors group-hover:text-muted-foreground">{post.title}</h3>
-                      <p className="mt-1 truncate text-sm text-muted-foreground">{post.description}</p>
-                      {post.tags && post.tags.length > 0 && (
+                      <h3 className="text-base font-medium text-foreground transition-colors group-hover:text-muted-foreground">{article.title}</h3>
+                      <p className="mt-1 truncate text-sm text-muted-foreground">{article.description}</p>
+                      {article.tags && article.tags.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
-                          {post.tags.map((tag) => (
+                          {article.tags.map((tag) => (
                             <span
                               key={tag.id}
                               className="inline-block rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">

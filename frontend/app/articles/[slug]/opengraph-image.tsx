@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getPost } from "@/lib/api.server";
+import { getArticle } from "@/lib/api.server";
 
 export const alt = "Tech Notes";
 export const size = { width: 1200, height: 630 };
@@ -10,9 +10,9 @@ export default async function Image({ params }: { params: { slug: string } }) {
   let description = "";
 
   try {
-    const post = await getPost(params.slug);
-    title = post.title;
-    description = post.description;
+    const article = await getArticle(params.slug);
+    title = article.title;
+    description = article.description;
   } catch {
     // fallback to defaults
   }

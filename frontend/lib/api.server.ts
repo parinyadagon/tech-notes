@@ -21,7 +21,7 @@ export type Tag = {
   name: string;
 };
 
-export type Post = {
+export type Article = {
   id: number;
   slug: string;
   title: string;
@@ -143,28 +143,28 @@ export async function getMe(): Promise<User> {
 }
 
 // ---------------------------------------------------------------------------
-// Posts
+// Articles
 // ---------------------------------------------------------------------------
 
-export async function getPosts(page = 1, limit = 10, tag?: string): Promise<PagedResponse<Post>> {
+export async function getArticles(page = 1, limit = 10, tag?: string): Promise<PagedResponse<Article>> {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (tag) params.set("tag", tag);
-  return serverFetch<PagedResponse<Post>>(`/api/posts?${params}`);
+  return serverFetch<PagedResponse<Article>>(`/api/articles?${params}`);
 }
 
-export async function getAdminPosts(page = 1, limit = 200, tag?: string, status?: string): Promise<PagedResponse<Post>> {
+export async function getAdminArticles(page = 1, limit = 200, tag?: string, status?: string): Promise<PagedResponse<Article>> {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (tag) params.set("tag", tag);
   if (status) params.set("status", status);
-  return serverFetch<PagedResponse<Post>>(`/api/posts/admin?${params}`);
+  return serverFetch<PagedResponse<Article>>(`/api/articles/admin?${params}`);
 }
 
-export async function getPost(slug: string): Promise<Post> {
-  const res = await serverFetch<ApiResponse<Post>>(`/api/posts/${slug}`);
+export async function getArticle(slug: string): Promise<Article> {
+  const res = await serverFetch<ApiResponse<Article>>(`/api/articles/${slug}`);
   return res.data;
 }
 
-export type CreatePostPayload = {
+export type CreateArticlePayload = {
   slug: string;
   title: string;
   description: string;
@@ -175,26 +175,26 @@ export type CreatePostPayload = {
   status?: "draft" | "published";
 };
 
-export async function createPost(payload: CreatePostPayload): Promise<Post> {
-  const res = await serverFetch<ApiResponse<Post>>("/api/posts", {
+export async function createArticle(payload: CreateArticlePayload): Promise<Article> {
+  const res = await serverFetch<ApiResponse<Article>>("/api/articles", {
     method: "POST",
     body: JSON.stringify(payload),
   });
   return res.data;
 }
 
-export type UpdatePostPayload = Partial<Omit<CreatePostPayload, "slug">>;
+export type UpdateArticlePayload = Partial<Omit<CreateArticlePayload, "slug">>;
 
-export async function updatePost(slug: string, payload: UpdatePostPayload): Promise<Post> {
-  const res = await serverFetch<ApiResponse<Post>>(`/api/posts/${slug}`, {
+export async function updateArticle(slug: string, payload: UpdateArticlePayload): Promise<Article> {
+  const res = await serverFetch<ApiResponse<Article>>(`/api/articles/${slug}`, {
     method: "PUT",
     body: JSON.stringify(payload),
   });
   return res.data;
 }
 
-export async function deletePost(slug: string): Promise<void> {
-  await serverFetch(`/api/posts/${slug}`, { method: "DELETE" });
+export async function deleteArticle(slug: string): Promise<void> {
+  await serverFetch(`/api/articles/${slug}`, { method: "DELETE" });
 }
 
 // ---------------------------------------------------------------------------

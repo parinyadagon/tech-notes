@@ -1,16 +1,16 @@
 import type { MetadataRoute } from "next";
-import { getPosts } from "@/lib/api.server";
+import { getArticles } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
 
 const BASE = SITE_URL;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { data: postsRaw } = await getPosts(1, 9999);
-  const posts = postsRaw ?? [];
+  const { data: articlesRaw } = await getArticles(1, 9999);
+  const articles = articlesRaw ?? [];
 
-  const postUrls: MetadataRoute.Sitemap = posts.map((post) => ({
-    url: `${BASE}/posts/${post.slug}`,
-    lastModified: new Date(post.updated_at),
+  const articleUrls: MetadataRoute.Sitemap = articles.map((article) => ({
+    url: `${BASE}/articles/${article.slug}`,
+    lastModified: new Date(article.updated_at),
     changeFrequency: "monthly",
     priority: 0.8,
   }));
@@ -34,6 +34,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.7,
     },
-    ...postUrls,
+    ...articleUrls,
   ];
 }

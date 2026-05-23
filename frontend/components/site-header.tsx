@@ -6,7 +6,7 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "./theme-provider";
 
 const navLinks = [
-  { href: "/", label: "Posts" },
+  { href: "/", label: "Articles" },
   { href: "/projects", label: "Projects" },
   { href: "/about", label: "About" },
   { href: "/admin", label: "Admin" },

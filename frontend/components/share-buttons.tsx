@@ -20,7 +20,7 @@ export function ShareButtons({ url, title }: ShareButtonsProps) {
   const tweetUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`;
   const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-  const threadsUrl = `https://www.threads.net/intent/post?text=${encodeURIComponent(`${title} ${url}`)}`;
+  const threadsUrl = `https://www.threads.net/intent/article?text=${encodeURIComponent(`${title} ${url}`)}`;
   const blueskyUrl = `https://bsky.app/intent/compose?text=${encodeURIComponent(`${title} ${url}`)}`;
 
   const btnClass =

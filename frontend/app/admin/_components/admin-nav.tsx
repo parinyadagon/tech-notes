@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { User } from "@/lib/api.server";
 
 const tabs = [
-  { href: "/admin/posts", label: "Posts" },
+  { href: "/admin/articles", label: "Articles" },
   { href: "/admin/projects", label: "Projects" },
 ] as const;
 
