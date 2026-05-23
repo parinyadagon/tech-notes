@@ -37,7 +37,25 @@ func NewRouter(
 	e := echo.New()
 	e.HideBanner = true
 
-	e.Use(echomw.Logger())
+	e.Use(echomw.RequestLoggerWithConfig(echomw.RequestLoggerConfig{
+		LogMethod:   true,
+		LogURI:      true,
+		LogStatus:   true,
+		LogLatency:  true,
+		LogRemoteIP: true,
+		LogError:    true,
+		HandleError: true,
+		LogValuesFunc: func(c echo.Context, v echomw.RequestLoggerValues) error {
+			if v.Error != nil {
+				c.Logger().Errorf("REQUEST method=%s uri=%s status=%d latency=%s ip=%s error=%v",
+					v.Method, v.URI, v.Status, v.Latency, v.RemoteIP, v.Error)
+			} else {
+				c.Logger().Infof("REQUEST method=%s uri=%s status=%d latency=%s ip=%s",
+					v.Method, v.URI, v.Status, v.Latency, v.RemoteIP)
+			}
+			return nil
+		},
+	}))
 	e.Use(echomw.Recover())
 	// Security headers: X-Content-Type-Options, X-Frame-Options, HSTS, etc.
 	e.Use(echomw.SecureWithConfig(echomw.SecureConfig{
