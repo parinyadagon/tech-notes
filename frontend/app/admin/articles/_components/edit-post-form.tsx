@@ -2,14 +2,14 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Eye } from "lucide-react";
 import { updateArticleAction } from "@/app/actions/articles";
 import type { Article } from "@/lib/api.server";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { DeleteArticleButton } from "./delete-article-button";
+import { DeleteArticleButton } from "./delete-post-button";
 import { PublishToggle } from "./publish-toggle";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -45,6 +45,10 @@ export function EditArticleForm({ article }: { article: Article }) {
           </span>
         </div>
         <div className="flex gap-2">
+          <Link href={`/admin/articles/${article.slug}/preview`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Eye size={14} />
+            Preview
+          </Link>
           <PublishToggle slug={article.slug} status={article.status} />
           <DeleteArticleButton slug={article.slug} title={article.title} />
         </div>
