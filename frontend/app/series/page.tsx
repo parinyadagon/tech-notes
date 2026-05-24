@@ -15,43 +15,43 @@ export default async function SeriesListPage() {
 
   return (
     <SiteShell>
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-16 pb-20">
-        <header className="mb-12">
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Collections</p>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Series</h1>
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground">Deep-dives and multi-part explorations, published in order.</p>
-        </header>
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-20 pb-20">
+        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Series</p>
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Deep-dives.</h1>
+        <p className="mt-4 max-w-xl text-muted-foreground">Multi-part explorations on topics worth covering properly.</p>
 
-        {seriesList.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No series yet.</p>
-        ) : (
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {seriesList.map((s, i) => {
-              const partCount = s.articles?.length ?? 0;
-              return (
-                <li key={s.id}>
-                  <Link
-                    href={`/series/${s.slug}`}
-                    className="group relative flex h-full flex-col rounded-xl border border-border/60 p-6 transition-all hover:border-border hover:shadow-md hover:bg-muted/20">
-                    <span className="select-none font-mono text-4xl font-bold leading-none tabular-nums text-border">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <div className="mt-4 flex-1">
-                      <h2 className="text-base font-semibold leading-snug text-foreground group-hover:underline underline-offset-4">{s.title}</h2>
-                      {s.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{s.description}</p>}
-                    </div>
-                    <div className="mt-5 flex items-center justify-between">
-                      <span className="rounded-full bg-muted px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {partCount} {partCount === 1 ? "part" : "parts"}
+        <div className="mt-12">
+          {seriesList.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No series yet.</p>
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {seriesList.map((s, i) => {
+                const partCount = s.articles?.length ?? 0;
+                return (
+                  <li key={s.id}>
+                    <Link
+                      href={`/series/${s.slug}`}
+                      className="group relative flex h-full flex-col rounded-xl border border-border/60 p-6 transition-all hover:border-border hover:shadow-md hover:bg-muted/20">
+                      <span className="select-none font-mono text-4xl font-bold leading-none tabular-nums text-border">
+                        {String(i + 1).padStart(2, "0")}
                       </span>
-                      <ArrowRight size={14} className="text-muted-foreground transition-transform group-hover:translate-x-1" />
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                      <div className="mt-4 flex-1">
+                        <h2 className="text-base font-semibold leading-snug text-foreground group-hover:underline underline-offset-4">{s.title}</h2>
+                        {s.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{s.description}</p>}
+                      </div>
+                      <div className="mt-5 flex items-center justify-between">
+                        <span className="rounded-full bg-muted px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                          {partCount} {partCount === 1 ? "part" : "parts"}
+                        </span>
+                        <ArrowRight size={14} className="text-muted-foreground transition-transform group-hover:translate-x-1" />
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
     </SiteShell>
   );

@@ -7,6 +7,7 @@ import { useTheme } from "./theme-provider";
 
 const navLinks = [
   { href: "/", label: "Articles" },
+  { href: "/series", label: "Series" },
   { href: "/projects", label: "Projects" },
   { href: "/about", label: "About" },
   { href: "/admin", label: "Admin" },
