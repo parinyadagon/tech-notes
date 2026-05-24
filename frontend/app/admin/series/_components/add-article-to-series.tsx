@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Loader2, Plus, Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { batchAssignArticlesAction, fetchAvailableArticlesAction, type ArticlePi
 const PAGE_SIZE = 12;
 
 export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: { seriesSlug: string; nextPosition: number; excludeSlugs: string[] }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   // Picker state
@@ -119,6 +121,7 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
       await batchAssignArticlesAction(slugs, seriesSlug, nextPosition);
       setSelected(new Set());
       setOpen(false);
+      router.refresh();
     });
   }
 
