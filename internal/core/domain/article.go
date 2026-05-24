@@ -18,18 +18,21 @@ type Tag struct {
 
 // Article is the core blog article entity.
 type Article struct {
-	ID          uint          `json:"id"`
-	Slug        string        `json:"slug"`
-	Title       string        `json:"title"`
-	Description string        `json:"description"`
-	Content     string        `json:"content"`
-	ReadingTime string        `json:"reading_time"`
-	Date        time.Time     `json:"date"`
-	AuthorID    *uint         `json:"author_id"`
-	Status      ArticleStatus `json:"status"`
-	Tags        []Tag         `json:"tags"`
-	CreatedAt   time.Time     `json:"created_at"`
-	UpdatedAt   time.Time     `json:"updated_at"`
+	ID             uint           `json:"id"`
+	Slug           string         `json:"slug"`
+	Title          string         `json:"title"`
+	Description    string         `json:"description"`
+	Content        string         `json:"content"`
+	ReadingTime    string         `json:"reading_time"`
+	Date           time.Time      `json:"date"`
+	AuthorID       *uint          `json:"author_id"`
+	Status         ArticleStatus  `json:"status"`
+	Tags           []Tag          `json:"tags"`
+	Series         *SeriesSummary `json:"series,omitempty"`
+	SeriesID       *uint          `json:"-"`
+	SeriesPosition *int           `json:"series_position,omitempty"`
+	CreatedAt      time.Time      `json:"created_at"`
+	UpdatedAt      time.Time      `json:"updated_at"`
 }
 
 // --- DTOs ---
@@ -47,11 +50,13 @@ type CreateArticleInput struct {
 }
 
 type UpdateArticleInput struct {
-	Title       *string
-	Description *string
-	Content     *string
-	ReadingTime *string
-	Date        *string
-	Tags        []string // nil = no change, []string{} = clear all tags
-	Status      *string  // nil = no change
+	Title          *string
+	Description    *string
+	Content        *string
+	ReadingTime    *string
+	Date           *string
+	Tags           []string // nil = no change, []string{} = clear all tags
+	Status         *string  // nil = no change
+	SeriesSlug     *string  // nil = no change, "" = remove from series
+	SeriesPosition *int     // nil = no change
 }

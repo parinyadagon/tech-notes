@@ -9,6 +9,7 @@ import type { User } from "@/lib/api.server";
 const tabs = [
   { href: "/admin/articles", label: "Articles" },
   { href: "/admin/projects", label: "Projects" },
+  { href: "/admin/series", label: "Series" },
 ] as const;
 
 export function AdminNav({ user }: { user: User }) {

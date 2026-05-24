@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { getSeriesList } from "@/lib/api.server";
+import { DeleteSeriesButton } from "./_components/delete-series-button";
+
+export default async function AdminSeriesPage() {
+  const seriesList = await getSeriesList().catch(() => []);
+
+  return (
+    <section>
+      <div className="mb-6 flex items-center justify-between">
+        <h2 className="text-lg font-medium text-foreground">Series</h2>
+        <Link href="/admin/series/new" className={buttonVariants({ size: "sm" })}>
+          <Plus size={14} /> New series
+        </Link>
+      </div>
+
+      {seriesList.length === 0 ? (
+        <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+          No series yet. Create one to get started.
+        </p>
+      ) : (
+        <ul className="divide-y divide-border border-y border-border">
+          {seriesList.map((s) => (
+            <li key={s.id} className="flex items-center justify-between gap-4 py-4">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-foreground">{s.title}</p>
+                {s.description && <p className="mt-0.5 truncate text-xs text-muted-foreground">{s.description}</p>}
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <span className="font-mono text-xs text-muted-foreground">{s.articles?.length ?? 0} parts</span>
+                <Link href={`/admin/series/${s.slug}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  Manage
+                </Link>
+                <DeleteSeriesButton slug={s.slug} title={s.title} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

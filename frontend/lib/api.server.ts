@@ -21,6 +21,20 @@ export type Tag = {
   name: string;
 };
 
+export type SeriesNav = {
+  slug: string;
+  title: string;
+};
+
+export type SeriesSummary = {
+  slug: string;
+  title: string;
+  position: number;
+  total: number;
+  prev: SeriesNav | null;
+  next: SeriesNav | null;
+};
+
 export type Article = {
   id: number;
   slug: string;
@@ -32,6 +46,18 @@ export type Article = {
   author_id: number | null;
   status: "draft" | "published";
   tags: Tag[];
+  series?: SeriesSummary;
+  series_position?: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Series = {
+  id: number;
+  slug: string;
+  title: string;
+  description: string;
+  articles: Omit<Article, "content" | "series">[];
   created_at: string;
   updated_at: string;
 };
@@ -238,4 +264,51 @@ export async function updateProject(name: string, payload: UpdateProjectPayload)
 
 export async function deleteProject(name: string): Promise<void> {
   await serverFetch(`/api/projects/${name}`, { method: "DELETE" });
+}
+
+// ---------------------------------------------------------------------------
+// Series
+// ---------------------------------------------------------------------------
+
+export async function getSeriesList(): Promise<Series[]> {
+  const res = await serverFetch<ApiResponse<Series[]>>("/api/series");
+  return res.data ?? [];
+}
+
+export async function getSeries(slug: string): Promise<Series> {
+  const res = await serverFetch<ApiResponse<Series>>(`/api/series/${slug}`);
+  return res.data;
+}
+
+export type CreateSeriesPayload = {
+  slug: string;
+  title: string;
+  description?: string;
+};
+
+export async function createSeries(payload: CreateSeriesPayload): Promise<Series> {
+  const res = await serverFetch<ApiResponse<Series>>("/api/series", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+}
+
+export async function updateSeries(slug: string, payload: Partial<Omit<CreateSeriesPayload, "slug">>): Promise<Series> {
+  const res = await serverFetch<ApiResponse<Series>>(`/api/series/${slug}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+}
+
+export async function deleteSeries(slug: string): Promise<void> {
+  await serverFetch(`/api/series/${slug}`, { method: "DELETE" });
+}
+
+export async function assignArticleToSeries(articleSlug: string, payload: { series_slug: string | null; position?: number }): Promise<void> {
+  await serverFetch(`/api/articles/${articleSlug}/series`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
 }

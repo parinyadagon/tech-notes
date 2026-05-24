@@ -1,0 +1,96 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVertical, X } from "lucide-react";
+import { assignArticleAction } from "@/app/actions/series";
+
+type ArticleItem = {
+  id: number;
+  slug: string;
+  title: string;
+};
+
+function SortableItem({ article, index, onRemove }: { article: ArticleItem; index: number; onRemove: (slug: string) => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: article.id,
+  });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <li ref={setNodeRef} style={style} className="flex items-center gap-3 rounded-md border border-border bg-background px-4 py-3">
+      <button
+        {...attributes}
+        {...listeners}
+        suppressHydrationWarning
+        className="cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing"
+        aria-label="Drag to reorder">
+        <GripVertical size={16} />
+      </button>
+      <span className="w-5 shrink-0 font-mono text-xs text-muted-foreground">{index + 1}</span>
+      <span className="flex-1 truncate text-sm text-foreground">{article.title}</span>
+      <button
+        onClick={() => onRemove(article.slug)}
+        className="text-muted-foreground hover:text-destructive transition-colors"
+        aria-label={`Remove ${article.title} from series`}>
+        <X size={14} />
+      </button>
+    </li>
+  );
+}
+
+export function SeriesArticleList({ initialArticles, seriesSlug }: { initialArticles: ArticleItem[]; seriesSlug: string }) {
+  const [articles, setArticles] = useState(initialArticles);
+  const [, startTransition] = useTransition();
+
+  const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = articles.findIndex((a) => a.id === active.id);
+    const newIndex = articles.findIndex((a) => a.id === over.id);
+    const reordered = arrayMove(articles, oldIndex, newIndex);
+    setArticles(reordered);
+
+    // Persist each position change
+    startTransition(() => {
+      reordered.forEach((article, i) => {
+        void assignArticleAction(article.slug, seriesSlug, i + 1);
+      });
+    });
+  }
+
+  function handleRemove(slug: string) {
+    setArticles((prev) => prev.filter((a) => a.slug !== slug));
+    startTransition(() => void assignArticleAction(slug, null));
+  }
+
+  if (articles.length === 0) {
+    return (
+      <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+        No articles in this series yet. Add one below.
+      </p>
+    );
+  }
+
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <SortableContext items={articles.map((a) => a.id)} strategy={verticalListSortingStrategy}>
+        <ul className="space-y-2">
+          {articles.map((article, i) => (
+            <SortableItem key={article.id} article={article} index={i} onRemove={handleRemove} />
+          ))}
+        </ul>
+      </SortableContext>
+    </DndContext>
+  );
+}

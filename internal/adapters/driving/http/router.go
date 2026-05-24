@@ -32,6 +32,7 @@ func NewRouter(
 	authSvc port.AuthService,
 	articleSvc port.ArticleService,
 	projectSvc port.ProjectService,
+	seriesSvc port.SeriesService,
 	corsOrigin string,
 ) *echo.Echo {
 	e := echo.New()
@@ -79,6 +80,7 @@ func NewRouter(
 	authH := NewAuthHandler(authSvc)
 	articleH := NewArticleHandler(articleSvc)
 	projectH := NewProjectHandler(projectSvc)
+	seriesH := NewSeriesHandler(seriesSvc)
 
 	// Middleware factories
 	requireAuth := middleware.RequireAuth(authSvc)
@@ -124,6 +126,15 @@ func NewRouter(
 	art.POST("", articleH.Create, requireAuth, requireContentRole, writeRateLimiter)
 	art.PUT("/:slug", articleH.Update, requireAuth, requireContentRole, writeRateLimiter)
 	art.DELETE("/:slug", articleH.Delete, requireAuth, requireContentRole, writeRateLimiter)
+	art.PATCH("/:slug/series", seriesH.AssignArticle, requireAuth, requireContentRole, writeRateLimiter)
+
+	// ── Series ────────────────────────────────────────────────────────────
+	ser := api.Group("/series")
+	ser.GET("", seriesH.List)
+	ser.GET("/:slug", seriesH.GetBySlug)
+	ser.POST("", seriesH.Create, requireAuth, requireAdmin, writeRateLimiter)
+	ser.PUT("/:slug", seriesH.Update, requireAuth, requireAdmin, writeRateLimiter)
+	ser.DELETE("/:slug", seriesH.Delete, requireAuth, requireAdmin, writeRateLimiter)
 
 	// ── Projects ──────────────────────────────────────────────────────────
 	// Same rules as Articles

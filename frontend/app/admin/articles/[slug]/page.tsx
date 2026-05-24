@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getArticle } from "@/lib/api.server";
+import { getArticle, getSeriesList } from "@/lib/api.server";
 import { EditArticleForm } from "../_components/edit-post-form";
 
 export default async function EditArticlePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -10,5 +10,6 @@ export default async function EditArticlePage({ params }: { params: Promise<{ sl
   } catch {
     notFound();
   }
-  return <EditArticleForm article={article} />;
+  const seriesList = await getSeriesList().catch(() => []);
+  return <EditArticleForm article={article} seriesList={seriesList} />;
 }

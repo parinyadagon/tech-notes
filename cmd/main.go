@@ -38,11 +38,13 @@ func main() {
 	categoryRepo := mysqlrepo.NewCategoryRepository(db)
 	articleRepo := mysqlrepo.NewArticleRepository(db, categoryRepo)
 	projectRepo := mysqlrepo.NewProjectRepository(db)
+	seriesRepo := mysqlrepo.NewSeriesRepository(db)
 
 	// Services (core use cases)
 	authSvc := service.NewAuthService(userRepo, sessionRepo)
 	articleSvc := service.NewArticleService(articleRepo, categoryRepo)
 	projectSvc := service.NewProjectService(projectRepo)
+	seriesSvc := service.NewSeriesService(seriesRepo, articleRepo)
 
 	// Background: remove expired sessions every hour
 	go func() {
@@ -56,7 +58,7 @@ func main() {
 	}()
 
 	// HTTP server (driving adapter)
-	e := handler.NewRouter(authSvc, articleSvc, projectSvc, cfg.CORSOrigin)
+	e := handler.NewRouter(authSvc, articleSvc, projectSvc, seriesSvc, cfg.CORSOrigin)
 
 	// Start server in a goroutine so the main goroutine can listen for signals
 	addr := fmt.Sprintf(":%s", cfg.Port)

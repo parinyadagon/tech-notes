@@ -1,0 +1,109 @@
+package handler
+
+import (
+	"net/http"
+
+	"github.com/labstack/echo/v4"
+
+	"personal-bloggx/internal/adapters/driving/http/httphelper"
+	"personal-bloggx/internal/core/domain"
+	"personal-bloggx/internal/core/port"
+)
+
+type SeriesHandler struct {
+	seriesSvc port.SeriesService
+}
+
+func NewSeriesHandler(seriesSvc port.SeriesService) *SeriesHandler {
+	return &SeriesHandler{seriesSvc: seriesSvc}
+}
+
+// List GET /api/series — public
+func (h *SeriesHandler) List(c echo.Context) error {
+	list, err := h.seriesSvc.List(c.Request().Context())
+	if err != nil {
+		return httphelper.MapError(err)
+	}
+	return httphelper.OK(c, list)
+}
+
+// GetBySlug GET /api/series/:slug — public (includes ordered articles)
+func (h *SeriesHandler) GetBySlug(c echo.Context) error {
+	s, err := h.seriesSvc.GetBySlug(c.Request().Context(), c.Param("slug"))
+	if err != nil {
+		return httphelper.MapError(err)
+	}
+	return httphelper.OK(c, s)
+}
+
+type createSeriesRequest struct {
+	Slug        string `json:"slug"        validate:"required"`
+	Title       string `json:"title"       validate:"required"`
+	Description string `json:"description"`
+}
+
+// Create POST /api/series — admin only
+func (h *SeriesHandler) Create(c echo.Context) error {
+	var req createSeriesRequest
+	if err := httphelper.BindAndValidate(c, &req); err != nil {
+		return err
+	}
+	s, err := h.seriesSvc.Create(c.Request().Context(), domain.CreateSeriesInput{
+		Slug:        req.Slug,
+		Title:       req.Title,
+		Description: req.Description,
+	})
+	if err != nil {
+		return httphelper.MapError(err)
+	}
+	return c.JSON(http.StatusCreated, s)
+}
+
+type updateSeriesRequest struct {
+	Title       *string `json:"title"`
+	Description *string `json:"description"`
+}
+
+// Update PUT /api/series/:slug — admin only
+func (h *SeriesHandler) Update(c echo.Context) error {
+	var req updateSeriesRequest
+	if err := c.Bind(&req); err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "invalid request body")
+	}
+	s, err := h.seriesSvc.Update(c.Request().Context(), c.Param("slug"), domain.UpdateSeriesInput{
+		Title:       req.Title,
+		Description: req.Description,
+	})
+	if err != nil {
+		return httphelper.MapError(err)
+	}
+	return httphelper.OK(c, s)
+}
+
+// Delete DELETE /api/series/:slug — admin only
+func (h *SeriesHandler) Delete(c echo.Context) error {
+	if err := h.seriesSvc.Delete(c.Request().Context(), c.Param("slug")); err != nil {
+		return httphelper.MapError(err)
+	}
+	return c.NoContent(http.StatusNoContent)
+}
+
+type assignSeriesRequest struct {
+	SeriesSlug *string `json:"series_slug"` // null / "" = remove
+	Position   *int    `json:"position"`
+}
+
+// AssignArticle PATCH /api/articles/:slug/series — admin/author
+func (h *SeriesHandler) AssignArticle(c echo.Context) error {
+	var req assignSeriesRequest
+	if err := c.Bind(&req); err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "invalid request body")
+	}
+	if err := h.seriesSvc.AssignArticle(c.Request().Context(), c.Param("slug"), domain.AssignSeriesInput{
+		SeriesSlug: req.SeriesSlug,
+		Position:   req.Position,
+	}); err != nil {
+		return httphelper.MapError(err)
+	}
+	return c.NoContent(http.StatusNoContent)
+}

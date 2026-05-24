@@ -9,6 +9,7 @@ import { getArticle, getArticles, type Article } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
 import { ShareButtons } from "@/components/share-buttons";
 import { ArticleContent } from "@/components/post-content";
+import { SeriesBanner } from "@/components/series-banner";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -61,7 +62,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   } catch {
     notFound();
   }
-  const { data: allRaw } = await getArticles(1, 1000);
+
+  // Only fetch all articles for date-based siblings when not in a series
+  // (series provides its own prev/next navigation)
+  const { data: allRaw } = article.series ? { data: null } : await getArticles(1, 1000);
   const all = allRaw ?? [];
   const { previous, next } = findSiblings(all, slug);
 
@@ -89,6 +93,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground">
           <ArrowLeft size={12} /> Back to all articles
         </Link>
+        {article.series && <SeriesBanner series={article.series} />}
         <header className="mt-10 mb-10">
           <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">
             <time dateTime={article.date}>{formatDate(article.date)}</time>
@@ -111,38 +116,69 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </header>
         <ArticleContent source={article.content} />
         <ShareButtons url={`${SITE_URL}/articles/${article.slug}`} title={article.title} />
-        <nav aria-label="Article navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">
-          {previous ? (
-            <Link
-              href={"/articles/" + previous.slug}
-              className="group flex flex-col gap-2 rounded-md border border-border p-5 transition-colors hover:bg-accent sm:items-start">
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                <ArrowLeft size={12} /> Previous
-              </span>
-              <span className="text-sm font-medium leading-snug text-foreground">{previous.title}</span>
-              <time dateTime={previous.date} className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                {formatDate(previous.date)}
-              </time>
-            </Link>
-          ) : (
-            <div />
-          )}
-          {next ? (
-            <Link
-              href={"/articles/" + next.slug}
-              className="group flex flex-col gap-2 rounded-md border border-border p-5 transition-colors hover:bg-accent sm:col-start-2 sm:items-end">
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                Next <ArrowRight size={12} />
-              </span>
-              <span className="text-sm font-medium leading-snug text-foreground">{next.title}</span>
-              <time dateTime={next.date} className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                {formatDate(next.date)}
-              </time>
-            </Link>
-          ) : (
-            <div />
-          )}
-        </nav>
+        {article.series ? (
+          // Series navigation — replaces date-based prev/next
+          <nav aria-label="Series navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">
+            {article.series.prev ? (
+              <Link
+                href={"/articles/" + article.series.prev.slug}
+                className="group flex flex-col gap-2 rounded-md border border-border p-5 transition-colors hover:bg-accent sm:items-start">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  <ArrowLeft size={12} /> Previous in series
+                </span>
+                <span className="text-sm font-medium leading-snug text-foreground">{article.series.prev.title}</span>
+              </Link>
+            ) : (
+              <div />
+            )}
+            {article.series.next ? (
+              <Link
+                href={"/articles/" + article.series.next.slug}
+                className="group flex flex-col gap-2 rounded-md border border-border p-5 transition-colors hover:bg-accent sm:col-start-2 sm:items-end">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  Next in series <ArrowRight size={12} />
+                </span>
+                <span className="text-sm font-medium leading-snug text-foreground">{article.series.next.title}</span>
+              </Link>
+            ) : (
+              <div />
+            )}
+          </nav>
+        ) : (
+          // Default date-based navigation
+          <nav aria-label="Article navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">
+            {previous ? (
+              <Link
+                href={"/articles/" + previous.slug}
+                className="group flex flex-col gap-2 rounded-md border border-border p-5 transition-colors hover:bg-accent sm:items-start">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  <ArrowLeft size={12} /> Previous
+                </span>
+                <span className="text-sm font-medium leading-snug text-foreground">{previous.title}</span>
+                <time dateTime={previous.date} className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                  {formatDate(previous.date)}
+                </time>
+              </Link>
+            ) : (
+              <div />
+            )}
+            {next ? (
+              <Link
+                href={"/articles/" + next.slug}
+                className="group flex flex-col gap-2 rounded-md border border-border p-5 transition-colors hover:bg-accent sm:col-start-2 sm:items-end">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  Next <ArrowRight size={12} />
+                </span>
+                <span className="text-sm font-medium leading-snug text-foreground">{next.title}</span>
+                <time dateTime={next.date} className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                  {formatDate(next.date)}
+                </time>
+              </Link>
+            ) : (
+              <div />
+            )}
+          </nav>
+        )}
       </article>
     </SiteShell>
   );

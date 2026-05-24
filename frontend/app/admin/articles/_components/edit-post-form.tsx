@@ -4,13 +4,14 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye } from "lucide-react";
 import { updateArticleAction } from "@/app/actions/articles";
-import type { Article } from "@/lib/api.server";
+import type { Article, Series } from "@/lib/api.server";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DeleteArticleButton } from "./delete-post-button";
 import { PublishToggle } from "./publish-toggle";
+import { SeriesSelector } from "./series-selector";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -21,7 +22,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-export function EditArticleForm({ article }: { article: Article }) {
+export function EditArticleForm({ article, seriesList }: { article: Article; seriesList: Pick<Series, "slug" | "title">[] }) {
   const boundAction = updateArticleAction.bind(null, article.slug);
   const [state, action, pending] = useActionState(boundAction, {});
 
@@ -74,6 +75,14 @@ export function EditArticleForm({ article }: { article: Article }) {
         </div>
         <Field label="Tags (comma-separated)">
           <Input name="tags" defaultValue={article.tags?.map((t) => t.name).join(", ") ?? ""} />
+        </Field>
+        <Field label="Series">
+          <SeriesSelector
+            articleSlug={article.slug}
+            currentSeriesSlug={article.series?.slug ?? null}
+            currentPosition={article.series_position ?? null}
+            seriesList={seriesList}
+          />
         </Field>
         <Field label="Content (markdown)">
           <Textarea name="content" defaultValue={article.content} rows={18} className="font-mono text-sm" />

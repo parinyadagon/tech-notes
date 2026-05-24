@@ -1,0 +1,131 @@
+package mysql
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"strings"
+
+	"personal-bloggx/internal/core/domain"
+	"personal-bloggx/internal/core/port"
+)
+
+type seriesRepository struct {
+	db *sql.DB
+}
+
+func NewSeriesRepository(db *sql.DB) port.SeriesRepository {
+	return &seriesRepository{db: db}
+}
+
+func (r *seriesRepository) List(ctx context.Context) ([]*domain.Series, error) {
+	rows, err := r.db.QueryContext(ctx,
+		`SELECT id, slug, title, description, created_at, updated_at FROM series ORDER BY title ASC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []*domain.Series
+	for rows.Next() {
+		s := &domain.Series{}
+		if err := rows.Scan(&s.ID, &s.Slug, &s.Title, &s.Description, &s.CreatedAt, &s.UpdatedAt); err != nil {
+			return nil, err
+		}
+		list = append(list, s)
+	}
+	return list, rows.Err()
+}
+
+func (r *seriesRepository) FindBySlug(ctx context.Context, slug string) (*domain.Series, error) {
+	s := &domain.Series{}
+	err := r.db.QueryRowContext(ctx,
+		`SELECT id, slug, title, description, created_at, updated_at FROM series WHERE slug=?`, slug,
+	).Scan(&s.ID, &s.Slug, &s.Title, &s.Description, &s.CreatedAt, &s.UpdatedAt)
+	if err == sql.ErrNoRows {
+		return nil, domain.ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find series: %w", err)
+	}
+	return s, nil
+}
+
+func (r *seriesRepository) FindByID(ctx context.Context, id uint) (*domain.Series, error) {
+	s := &domain.Series{}
+	err := r.db.QueryRowContext(ctx,
+		`SELECT id, slug, title, description, created_at, updated_at FROM series WHERE id=?`, id,
+	).Scan(&s.ID, &s.Slug, &s.Title, &s.Description, &s.CreatedAt, &s.UpdatedAt)
+	if err == sql.ErrNoRows {
+		return nil, domain.ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find series by id: %w", err)
+	}
+	return s, nil
+}
+
+func (r *seriesRepository) Create(ctx context.Context, s *domain.Series) error {
+	res, err := r.db.ExecContext(ctx,
+		`INSERT INTO series (slug, title, description) VALUES (?, ?, ?)`,
+		s.Slug, s.Title, s.Description,
+	)
+	if err != nil {
+		if strings.Contains(err.Error(), "Duplicate entry") {
+			return domain.ErrConflict
+		}
+		return fmt.Errorf("create series: %w", err)
+	}
+	id, _ := res.LastInsertId()
+	s.ID = uint(id)
+	return nil
+}
+
+func (r *seriesRepository) Update(ctx context.Context, s *domain.Series) error {
+	_, err := r.db.ExecContext(ctx,
+		`UPDATE series SET title=?, description=?, updated_at=NOW() WHERE id=?`,
+		s.Title, s.Description, s.ID,
+	)
+	return err
+}
+
+func (r *seriesRepository) Delete(ctx context.Context, slug string) error {
+	_, err := r.db.ExecContext(ctx, `DELETE FROM series WHERE slug=?`, slug)
+	return err
+}
+
+func (r *seriesRepository) FindArticles(ctx context.Context, seriesID uint) ([]*domain.Article, error) {
+	rows, err := r.db.QueryContext(ctx,
+		`SELECT id, slug, title, description, reading_time, date, author_id, status, series_id, series_position, created_at, updated_at
+		 FROM articles WHERE series_id=? ORDER BY series_position ASC`, seriesID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var articles []*domain.Article
+	for rows.Next() {
+		a := &domain.Article{}
+		var authorID sql.NullInt64
+		var sID sql.NullInt64
+		var sPos sql.NullInt16
+		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.Status, &sID, &sPos, &a.CreatedAt, &a.UpdatedAt); err != nil {
+			return nil, err
+		}
+		if authorID.Valid {
+			uid := uint(authorID.Int64)
+			a.AuthorID = &uid
+		}
+		if sID.Valid {
+			id := uint(sID.Int64)
+			a.SeriesID = &id
+		}
+		if sPos.Valid {
+			p := int(sPos.Int16)
+			a.SeriesPosition = &p
+		}
+		articles = append(articles, a)
+	}
+	return articles, rows.Err()
+}

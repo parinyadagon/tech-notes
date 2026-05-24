@@ -54,7 +54,7 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 		return nil, 0, err
 	}
 
-	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, a.status, a.created_at, a.updated_at` +
+	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, a.status, a.series_id, a.series_position, a.created_at, a.updated_at` +
 		` FROM articles a` + join + where + ` ORDER BY a.date DESC LIMIT ? OFFSET ?`
 	largs := append(append([]interface{}{}, fargs...), limit, offset)
 	rows, err := r.db.QueryContext(ctx, listSQL, largs...)
@@ -67,12 +67,22 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 	for rows.Next() {
 		a := &domain.Article{}
 		var authorID sql.NullInt64
-		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.Status, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		var seriesID sql.NullInt64
+		var seriesPos sql.NullInt16
+		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.Status, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt); err != nil {
 			return nil, 0, err
 		}
 		if authorID.Valid {
 			uid := uint(authorID.Int64)
 			a.AuthorID = &uid
+		}
+		if seriesID.Valid {
+			id := uint(seriesID.Int64)
+			a.SeriesID = &id
+		}
+		if seriesPos.Valid {
+			p := int(seriesPos.Int16)
+			a.SeriesPosition = &p
 		}
 		tags, tagErr := r.categoryRepo.FindByArticleID(ctx, a.ID)
 		if tagErr != nil {
@@ -88,9 +98,11 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 func (r *articleRepository) FindBySlug(ctx context.Context, slug string) (*domain.Article, error) {
 	a := &domain.Article{}
 	var authorID sql.NullInt64
+	var seriesID sql.NullInt64
+	var seriesPos sql.NullInt16
 	err := r.db.QueryRowContext(ctx,
-		`SELECT id, slug, title, description, content, reading_time, date, author_id, status, created_at, updated_at FROM articles WHERE slug=?`, slug,
-	).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorID, &a.Status, &a.CreatedAt, &a.UpdatedAt)
+		`SELECT id, slug, title, description, content, reading_time, date, author_id, status, series_id, series_position, created_at, updated_at FROM articles WHERE slug=?`, slug,
+	).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorID, &a.Status, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt)
 	if err == sql.ErrNoRows {
 		return nil, domain.ErrNotFound
 	}
@@ -100,6 +112,14 @@ func (r *articleRepository) FindBySlug(ctx context.Context, slug string) (*domai
 	if authorID.Valid {
 		uid := uint(authorID.Int64)
 		a.AuthorID = &uid
+	}
+	if seriesID.Valid {
+		id := uint(seriesID.Int64)
+		a.SeriesID = &id
+	}
+	if seriesPos.Valid {
+		p := int(seriesPos.Int16)
+		a.SeriesPosition = &p
 	}
 	tags, tagErr := r.categoryRepo.FindByArticleID(ctx, a.ID)
 	if tagErr != nil {
@@ -128,8 +148,9 @@ func (r *articleRepository) Create(ctx context.Context, article *domain.Article)
 
 func (r *articleRepository) Update(ctx context.Context, article *domain.Article) error {
 	_, err := r.db.ExecContext(ctx,
-		`UPDATE articles SET title=?, description=?, content=?, reading_time=?, date=?, status=?, updated_at=NOW() WHERE id=?`,
-		article.Title, article.Description, article.Content, article.ReadingTime, article.Date, article.Status, article.ID,
+		`UPDATE articles SET title=?, description=?, content=?, reading_time=?, date=?, status=?, series_id=?, series_position=?, updated_at=NOW() WHERE id=?`,
+		article.Title, article.Description, article.Content, article.ReadingTime, article.Date, article.Status,
+		article.SeriesID, article.SeriesPosition, article.ID,
 	)
 	return err
 }
