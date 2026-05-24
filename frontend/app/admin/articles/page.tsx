@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Pencil, Plus } from "lucide-react";
+import { Layers, Pencil, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { getAdminArticles } from "@/lib/api.server";
 import { DeleteArticleButton } from "./_components/delete-post-button";
@@ -52,6 +52,12 @@ export default async function AdminArticlesPage({ searchParams }: { searchParams
           {sorted.map((article) => (
             <li key={article.id} className="flex items-center justify-between gap-4 py-4">
               <div className="min-w-0 flex-1">
+                {article.series && (
+                  <div className="mb-0.5 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <Layers size={9} />
+                    {article.series.title} · Part {article.series.position}
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
                   <p className="truncate text-sm font-medium text-foreground">{article.title}</p>
                   <span

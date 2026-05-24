@@ -54,8 +54,8 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 		return nil, 0, err
 	}
 
-	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, a.status, a.series_id, a.series_position, a.created_at, a.updated_at` +
-		` FROM articles a` + join + where + ` ORDER BY a.date DESC LIMIT ? OFFSET ?`
+	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, a.status, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
+		` FROM articles a LEFT JOIN series s ON s.id = a.series_id` + join + where + ` ORDER BY a.date DESC LIMIT ? OFFSET ?`
 	largs := append(append([]interface{}{}, fargs...), limit, offset)
 	rows, err := r.db.QueryContext(ctx, listSQL, largs...)
 	if err != nil {
@@ -69,7 +69,9 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 		var authorID sql.NullInt64
 		var seriesID sql.NullInt64
 		var seriesPos sql.NullInt16
-		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.Status, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		var seriesSlug sql.NullString
+		var seriesTitle sql.NullString
+		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.Status, &seriesID, &seriesPos, &seriesSlug, &seriesTitle, &a.CreatedAt, &a.UpdatedAt); err != nil {
 			return nil, 0, err
 		}
 		if authorID.Valid {
@@ -83,6 +85,13 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 		if seriesPos.Valid {
 			p := int(seriesPos.Int16)
 			a.SeriesPosition = &p
+			if seriesSlug.Valid {
+				a.Series = &domain.SeriesSummary{
+					Slug:     seriesSlug.String,
+					Title:    seriesTitle.String,
+					Position: p,
+				}
+			}
 		}
 		tags, tagErr := r.categoryRepo.FindByArticleID(ctx, a.ID)
 		if tagErr != nil {

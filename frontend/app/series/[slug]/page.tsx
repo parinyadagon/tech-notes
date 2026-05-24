@@ -36,43 +36,49 @@ export default async function SeriesDetailPage({ params }: { params: Promise<{ s
 
   return (
     <SiteShell>
-      <section className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 pb-16">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 pb-20">
         <Link
           href="/series"
           className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground">
           <ArrowLeft size={12} /> All series
         </Link>
 
-        <header className="mt-10 mb-10">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Series</div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{series.title}</h1>
+        {/* Header */}
+        <header className="mt-10 mb-12">
+          <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+            Series · {articles.length} {articles.length === 1 ? "part" : "parts"}
+          </p>
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{series.title}</h1>
           {series.description && <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{series.description}</p>}
-          <p className="mt-3 font-mono text-xs text-muted-foreground">{articles.length} parts</p>
         </header>
 
+        {/* Timeline */}
         {articles.length === 0 ? (
           <p className="text-sm text-muted-foreground">No articles in this series yet.</p>
         ) : (
-          <ol className="space-y-3">
+          <ol className="relative space-y-4">
+            {/* Connecting line */}
+            <div aria-hidden className="pointer-events-none absolute left-[19px] top-5 bottom-5 w-px bg-gradient-to-b from-border to-transparent" />
             {articles.map((article, i) => (
-              <li key={article.id}>
+              <li key={article.id} className="relative pl-12">
+                {/* Numbered dot */}
+                <div className="absolute left-0 top-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-border bg-background font-mono text-xs font-bold text-muted-foreground">
+                  {i + 1}
+                </div>
                 <Link
                   href={`/articles/${article.slug}`}
-                  className="group flex items-start gap-4 rounded-md border border-border p-5 transition-colors hover:bg-accent">
-                  <span className="mt-0.5 font-mono text-sm text-muted-foreground shrink-0 w-5">{i + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-foreground group-hover:underline underline-offset-4 leading-snug">{article.title}</p>
-                    {article.description && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{article.description}</p>}
-                    <time dateTime={article.date} className="mt-2 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                      {formatDate(article.date)}
-                    </time>
-                  </div>
+                  className="group block rounded-lg border border-border/60 p-5 transition-all hover:border-border hover:bg-muted/30 hover:shadow-sm">
+                  <p className="font-medium leading-snug text-foreground group-hover:underline underline-offset-4">{article.title}</p>
+                  {article.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{article.description}</p>}
+                  <time dateTime={article.date} className="mt-3 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                    {formatDate(article.date)}
+                  </time>
                 </Link>
               </li>
             ))}
           </ol>
         )}
-      </section>
+      </div>
     </SiteShell>
   );
 }

@@ -11,39 +11,48 @@ export const metadata: Metadata = {
 };
 
 export default async function SeriesListPage() {
-  let seriesList = await getSeriesList().catch(() => []);
+  const seriesList = await getSeriesList().catch(() => []);
 
   return (
     <SiteShell>
-      <section className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 pb-16">
-        <header className="mb-10">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Series</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Collections of related articles published in order.</p>
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-16 pb-20">
+        <header className="mb-12">
+          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Collections</p>
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Series</h1>
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">Deep-dives and multi-part explorations, published in order.</p>
         </header>
 
         {seriesList.length === 0 ? (
           <p className="text-sm text-muted-foreground">No series yet.</p>
         ) : (
-          <ul className="divide-y divide-border border-y border-border">
-            {seriesList.map((s) => (
-              <li key={s.id}>
-                <Link
-                  href={`/series/${s.slug}`}
-                  className="group flex items-center justify-between gap-4 py-5 transition-colors hover:bg-accent/30 -mx-4 px-4 sm:-mx-6 sm:px-6">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-foreground group-hover:underline underline-offset-4">{s.title}</p>
-                    {s.description && <p className="mt-0.5 truncate text-sm text-muted-foreground">{s.description}</p>}
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-mono text-xs text-muted-foreground">{s.articles?.length ?? 0} parts</span>
-                    <ArrowRight size={14} className="text-muted-foreground" />
-                  </div>
-                </Link>
-              </li>
-            ))}
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {seriesList.map((s, i) => {
+              const partCount = s.articles?.length ?? 0;
+              return (
+                <li key={s.id}>
+                  <Link
+                    href={`/series/${s.slug}`}
+                    className="group relative flex h-full flex-col rounded-xl border border-border/60 p-6 transition-all hover:border-border hover:shadow-md hover:bg-muted/20">
+                    <span className="select-none font-mono text-4xl font-bold leading-none tabular-nums text-border">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <div className="mt-4 flex-1">
+                      <h2 className="text-base font-semibold leading-snug text-foreground group-hover:underline underline-offset-4">{s.title}</h2>
+                      {s.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{s.description}</p>}
+                    </div>
+                    <div className="mt-5 flex items-center justify-between">
+                      <span className="rounded-full bg-muted px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {partCount} {partCount === 1 ? "part" : "parts"}
+                      </span>
+                      <ArrowRight size={14} className="text-muted-foreground transition-transform group-hover:translate-x-1" />
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
-      </section>
+      </div>
     </SiteShell>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Layers } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { Pagination } from "@/components/pagination";
 import { getArticles } from "@/lib/api.server";
@@ -54,31 +55,35 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </p>
         </section>
 
-        <section className="border-t border-border">
+        <section className="border-t border-border pt-8">
           <h2 className="sr-only">Articles</h2>
-          <ul className="divide-y divide-border">
+          <ul className="space-y-3">
             {articles.map((article) => (
               <li key={article.id}>
-                <Link href={`/articles/${article.slug}`} className="group block py-6 transition-colors">
-                  <div className="flex items-baseline gap-4">
-                    <time dateTime={article.date} className="w-24 shrink-0 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                <Link
+                  href={`/articles/${article.slug}`}
+                  className="group block rounded-lg border border-border/60 p-5 transition-all hover:border-border hover:bg-muted/30 hover:shadow-sm">
+                  {article.series && (
+                    <div className="mb-2 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <Layers size={10} />
+                      {article.series.title} · Part {article.series.position}
+                    </div>
+                  )}
+                  <h3 className="text-base font-medium leading-snug text-foreground group-hover:underline underline-offset-4">{article.title}</h3>
+                  {article.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{article.description}</p>}
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <time dateTime={article.date} className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                       {formatDate(article.date)}
                     </time>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-base font-medium text-foreground transition-colors group-hover:text-muted-foreground">{article.title}</h3>
-                      <p className="mt-1 truncate text-sm text-muted-foreground">{article.description}</p>
-                      {article.tags && article.tags.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {article.tags.map((tag) => (
-                            <span
-                              key={tag.id}
-                              className="inline-block rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                              {tag.name}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    {article.reading_time && <span className="font-mono text-[11px] text-muted-foreground">· {article.reading_time}</span>}
+                    {article.tags.length > 0 && <span className="h-3 w-px bg-border" />}
+                    {article.tags.map((tag) => (
+                      <span
+                        key={tag.id}
+                        className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {tag.name}
+                      </span>
+                    ))}
                   </div>
                 </Link>
               </li>
