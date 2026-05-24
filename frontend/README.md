@@ -20,6 +20,33 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Testing
+
+Tests use [Vitest](https://vitest.dev) + [Testing Library](https://testing-library.com/docs/react-testing-library/intro/).
+
+```bash
+# Run all tests once
+npm run test:run
+
+# Watch mode – re-runs on file save
+npm run test
+
+# Filter by file name
+npm run test:run -- auth.test
+npm run test:run -- app/login
+
+# Interactive UI in the browser
+npx vitest --ui
+```
+
+### Test files
+
+| File | What it covers |
+|------|---------------|
+| `app/actions/__tests__/auth.test.ts` | `loginAction` — validation, API errors, cookie setting |
+| `app/login/__tests__/page.test.tsx` | `LoginPage` rendering for every state (errors, pending, prefill) |
+| `app/login/__tests__/page.interaction.test.tsx` | Full form flow with real user interactions via `userEvent` |
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
