@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createSeries, updateSeries, deleteSeries, assignArticleToSeries, ApiError } from "@/lib/api.server";
+import { createSeries, updateSeries, deleteSeries, assignArticleToSeries, getAdminArticles, ApiError } from "@/lib/api.server";
 
 export type ActionState = { error?: string };
 
@@ -76,4 +76,57 @@ export async function assignArticleAction(
     revalidatePath(`/series/${slugToRevalidate}`);
   }
   return {};
+}
+
+export async function batchAssignArticlesAction(articleSlugs: string[], seriesSlug: string, startPosition: number): Promise<ActionState> {
+  for (let i = 0; i < articleSlugs.length; i++) {
+    try {
+      await assignArticleToSeries(articleSlugs[i], {
+        series_slug: seriesSlug,
+        position: startPosition + i,
+      });
+    } catch (err) {
+      return { error: err instanceof ApiError ? err.message : `Failed to assign article "${articleSlugs[i]}".` };
+    }
+  }
+  revalidatePath("/admin/series");
+  revalidatePath("/series");
+  revalidatePath(`/admin/series/${seriesSlug}`);
+  revalidatePath(`/series/${seriesSlug}`);
+  return {};
+}
+
+export type ArticlePickerItem = {
+  slug: string;
+  title: string;
+  tags: string[];
+  date: string;
+};
+
+export type FetchAvailableArticlesResult = {
+  articles: ArticlePickerItem[];
+  total: number;
+  page: number;
+  limit: number;
+};
+
+export async function fetchAvailableArticlesAction(params: {
+  excludeSlugs: string[];
+  page: number;
+  limit: number;
+  search?: string;
+  tag?: string;
+}): Promise<FetchAvailableArticlesResult> {
+  const { excludeSlugs, page, limit, search, tag } = params;
+  const excludeSet = new Set(excludeSlugs);
+  const res = await getAdminArticles(page, limit, tag, undefined, search);
+  const articles = (res.data ?? [])
+    .filter((a) => !excludeSet.has(a.slug))
+    .map((a) => ({
+      slug: a.slug,
+      title: a.title,
+      tags: (a.tags ?? []).map((t) => t.name),
+      date: a.date ?? a.created_at ?? "",
+    }));
+  return { articles, total: res.total, page: res.page, limit: res.limit };
 }

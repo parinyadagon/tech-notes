@@ -20,7 +20,7 @@ func NewArticleRepository(db *sql.DB, categoryRepo port.CategoryRepository) port
 	return &articleRepository{db: db, categoryRepo: categoryRepo}
 }
 
-func (r *articleRepository) List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Article, int, error) {
+func (r *articleRepository) List(ctx context.Context, page, limit int, tag, status, search string) ([]*domain.Article, int, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -46,6 +46,14 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 			where += ` AND a.status = ?`
 		}
 		fargs = append(fargs, status)
+	}
+	if search != "" {
+		if where == "" {
+			where = ` WHERE a.title LIKE ?`
+		} else {
+			where += ` AND a.title LIKE ?`
+		}
+		fargs = append(fargs, "%"+search+"%")
 	}
 
 	var total int

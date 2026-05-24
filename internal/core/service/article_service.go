@@ -18,8 +18,8 @@ func NewArticleService(articleRepo port.ArticleRepository, categoryRepo port.Cat
 	return &articleService{articleRepo: articleRepo, categoryRepo: categoryRepo}
 }
 
-func (s *articleService) List(ctx context.Context, page, limit int, tag, status string) ([]*domain.Article, int, error) {
-	return s.articleRepo.List(ctx, page, limit, tag, status)
+func (s *articleService) List(ctx context.Context, page, limit int, tag, status, search string) ([]*domain.Article, int, error) {
+	return s.articleRepo.List(ctx, page, limit, tag, status, search)
 }
 
 func (s *articleService) GetBySlug(ctx context.Context, slug string) (*domain.Article, error) {

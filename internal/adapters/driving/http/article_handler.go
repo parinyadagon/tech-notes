@@ -22,7 +22,8 @@ func NewArticleHandler(articleSvc port.ArticleService) *ArticleHandler {
 func (h *ArticleHandler) List(c echo.Context) error {
 	page, limit := httphelper.ParsePagination(c)
 	tag := c.QueryParam("tag")
-	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag, string(domain.ArticleStatusPublished))
+	search := c.QueryParam("search")
+	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag, string(domain.ArticleStatusPublished), search)
 	if err != nil {
 		return httphelper.MapError(err)
 	}
@@ -33,7 +34,8 @@ func (h *ArticleHandler) ListAdmin(c echo.Context) error {
 	page, limit := httphelper.ParsePagination(c)
 	tag := c.QueryParam("tag")
 	status := c.QueryParam("status") // "draft", "published", or "" for all
-	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag, status)
+	search := c.QueryParam("search")
+	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag, status, search)
 	if err != nil {
 		return httphelper.MapError(err)
 	}

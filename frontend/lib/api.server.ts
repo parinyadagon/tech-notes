@@ -178,10 +178,11 @@ export async function getArticles(page = 1, limit = 10, tag?: string): Promise<P
   return serverFetch<PagedResponse<Article>>(`/api/articles?${params}`);
 }
 
-export async function getAdminArticles(page = 1, limit = 200, tag?: string, status?: string): Promise<PagedResponse<Article>> {
+export async function getAdminArticles(page = 1, limit = 200, tag?: string, status?: string, search?: string): Promise<PagedResponse<Article>> {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (tag) params.set("tag", tag);
   if (status) params.set("status", status);
+  if (search) params.set("search", search);
   return serverFetch<PagedResponse<Article>>(`/api/articles/admin?${params}`);
 }
 

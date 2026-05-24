@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { getSeries, getAdminArticles } from "@/lib/api.server";
+import { getSeries } from "@/lib/api.server";
 import { SeriesArticleList } from "../_components/series-article-list";
 import { AddArticleToSeries } from "../_components/add-article-to-series";
 
@@ -15,11 +15,6 @@ export default async function ManageSeriesPage({ params }: { params: Promise<{ s
     notFound();
   }
 
-  const { data: allArticlesRaw } = await getAdminArticles(1, 500);
-  const allArticles = allArticlesRaw ?? [];
-
-  const seriesArticleSlugs = new Set((series.articles ?? []).map((a) => a.slug));
-
   // Articles already in this series (with id for dnd-kit)
   const seriesArticles = (series.articles ?? []).map((a) => ({
     id: a.id,
@@ -27,8 +22,7 @@ export default async function ManageSeriesPage({ params }: { params: Promise<{ s
     title: a.title,
   }));
 
-  // Articles not yet in this series (available to add)
-  const available = allArticles.filter((a) => !seriesArticleSlugs.has(a.slug)).map((a) => ({ slug: a.slug, title: a.title }));
+  const excludeSlugs = seriesArticles.map((a) => a.slug);
 
   return (
     <section>
@@ -46,7 +40,7 @@ export default async function ManageSeriesPage({ params }: { params: Promise<{ s
       <div className="mt-8">
         <p className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Articles — drag to reorder</p>
         <SeriesArticleList key={seriesArticles.map((a) => a.id).join(",")} initialArticles={seriesArticles} seriesSlug={slug} />
-        <AddArticleToSeries seriesSlug={slug} available={available} nextPosition={seriesArticles.length + 1} />
+        <AddArticleToSeries seriesSlug={slug} nextPosition={seriesArticles.length + 1} excludeSlugs={excludeSlugs} />
       </div>
     </section>
   );
