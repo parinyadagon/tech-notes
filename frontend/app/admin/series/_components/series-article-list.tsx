@@ -71,7 +71,7 @@ export function SeriesArticleList({ initialArticles, seriesSlug }: { initialArti
 
   function handleRemove(slug: string) {
     setArticles((prev) => prev.filter((a) => a.slug !== slug));
-    startTransition(() => void assignArticleAction(slug, null));
+    startTransition(() => void assignArticleAction(slug, null, undefined, seriesSlug));
   }
 
   if (articles.length === 0) {

@@ -45,7 +45,7 @@ export default async function ManageSeriesPage({ params }: { params: Promise<{ s
 
       <div className="mt-8">
         <p className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Articles — drag to reorder</p>
-        <SeriesArticleList initialArticles={seriesArticles} seriesSlug={slug} />
+        <SeriesArticleList key={seriesArticles.map((a) => a.id).join(",")} initialArticles={seriesArticles} seriesSlug={slug} />
         <AddArticleToSeries seriesSlug={slug} available={available} nextPosition={seriesArticles.length + 1} />
       </div>
     </section>

@@ -20,7 +20,12 @@ func NewSeriesRepository(db *sql.DB) port.SeriesRepository {
 
 func (r *seriesRepository) List(ctx context.Context) ([]*domain.Series, error) {
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT id, slug, title, description, created_at, updated_at FROM series ORDER BY title ASC`)
+		`SELECT s.id, s.slug, s.title, s.description, s.created_at, s.updated_at,
+		        COUNT(a.id) AS article_count
+		 FROM series s
+		 LEFT JOIN articles a ON a.series_id = s.id
+		 GROUP BY s.id, s.slug, s.title, s.description, s.created_at, s.updated_at
+		 ORDER BY s.title ASC`)
 	if err != nil {
 		return nil, err
 	}
@@ -29,9 +34,11 @@ func (r *seriesRepository) List(ctx context.Context) ([]*domain.Series, error) {
 	var list []*domain.Series
 	for rows.Next() {
 		s := &domain.Series{}
-		if err := rows.Scan(&s.ID, &s.Slug, &s.Title, &s.Description, &s.CreatedAt, &s.UpdatedAt); err != nil {
+		var count int
+		if err := rows.Scan(&s.ID, &s.Slug, &s.Title, &s.Description, &s.CreatedAt, &s.UpdatedAt, &count); err != nil {
 			return nil, err
 		}
+		s.Articles = make([]domain.Article, count)
 		list = append(list, s)
 	}
 	return list, rows.Err()

@@ -56,14 +56,24 @@ export async function deleteSeriesAction(slug: string): Promise<ActionState> {
   return {};
 }
 
-export async function assignArticleAction(articleSlug: string, seriesSlug: string | null, position?: number): Promise<ActionState> {
+export async function assignArticleAction(
+  articleSlug: string,
+  seriesSlug: string | null,
+  position?: number,
+  currentSeriesSlug?: string,
+): Promise<ActionState> {
   try {
     await assignArticleToSeries(articleSlug, { series_slug: seriesSlug, position });
   } catch (err) {
     return { error: err instanceof ApiError ? err.message : "Failed to assign article." };
   }
+  const slugToRevalidate = seriesSlug ?? currentSeriesSlug;
   revalidatePath("/admin/series");
   revalidatePath(`/admin/articles/${articleSlug}`);
   revalidatePath("/series");
+  if (slugToRevalidate) {
+    revalidatePath(`/admin/series/${slugToRevalidate}`);
+    revalidatePath(`/series/${slugToRevalidate}`);
+  }
   return {};
 }
