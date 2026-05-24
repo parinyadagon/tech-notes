@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
-  const [state, action, pending] = useActionState(loginAction, {});
+  const [state, action, pending] = useActionState(loginAction, { email: "" });
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -22,17 +22,41 @@ export default function LoginPage() {
             <Label htmlFor="email" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Email
             </Label>
-            <Input id="email" name="email" type="email" autoComplete="email" required />
+            <Input
+              key={state.email}
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              defaultValue={state.email}
+              aria-describedby={state.fields?.email ? "email-error" : undefined}
+            />
+            {state.fields?.email && (
+              <p id="email-error" className="text-sm text-destructive">
+                {state.fields.email}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="password" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Password
             </Label>
-            <Input id="password" name="password" type="password" autoComplete="current-password" required />
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              aria-describedby={state.fields?.password ? "password-error" : undefined}
+            />
+            {state.fields?.password && (
+              <p id="password-error" className="text-sm text-destructive">
+                {state.fields.password}
+              </p>
+            )}
           </div>
 
-          {state.error && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>}
+          {state.general && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.general}</p>}
 
           <Button type="submit" className="w-full" disabled={pending}>
             {pending ? "Signing in…" : "Sign in"}

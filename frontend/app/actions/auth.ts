@@ -8,14 +8,32 @@ import { loginRaw, logoutRaw, ApiError } from "@/lib/api.server";
 // Login
 // ---------------------------------------------------------------------------
 
-export type LoginState = { error?: string };
+export type LoginState = {
+  fields?: { email?: string; password?: string };
+  general?: string;
+  email?: string;
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  if (!email || !password) {
-    return { error: "Email and password are required." };
+  // Client-side field validation
+  const fields: LoginState["fields"] = {};
+  if (!email) {
+    fields.email = "Email is required.";
+  } else if (!EMAIL_RE.test(email)) {
+    fields.email = "Please enter a valid email address.";
+  }
+  if (!password) {
+    fields.password = "Password is required.";
+  } else if (password.length < 8) {
+    fields.password = "Password must be at least 8 characters.";
+  }
+  if (fields.email || fields.password) {
+    return { fields, email };
   }
 
   try {
@@ -38,10 +56,21 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       }
     }
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401) {
-      return { error: "Invalid email or password." };
+    if (err instanceof ApiError) {
+      const msg = err.message;
+      // For validation errors (400), detect which field the message belongs to
+      if (err.status === 400) {
+        if (/email/i.test(msg)) return { fields: { email: msg }, email };
+        if (/password/i.test(msg)) return { fields: { password: msg }, email };
+      }
+      // Wrong credentials — avoid leaking the raw "Unauthorized" backend message
+      if (err.status === 401) {
+        return { general: "Invalid email or password.", email };
+      }
+      return { general: msg, email };
     }
-    return { error: "Something went wrong. Please try again." };
+    // Network / unknown error
+    return { general: "Unable to connect. Please check your connection and try again.", email };
   }
 
   redirect("/admin");
