@@ -2,7 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createSeries, updateSeries, deleteSeries, assignArticleToSeries, getAdminArticles, ApiError } from "@/lib/api.server";
+import {
+  createSeries,
+  updateSeries,
+  deleteSeries,
+  assignArticleToSeries,
+  batchAssignArticlesToSeries,
+  getAdminArticles,
+  ApiError,
+} from "@/lib/api.server";
 
 export type ActionState = { error?: string };
 
@@ -79,15 +87,13 @@ export async function assignArticleAction(
 }
 
 export async function batchAssignArticlesAction(articleSlugs: string[], seriesSlug: string, startPosition: number): Promise<ActionState> {
-  for (let i = 0; i < articleSlugs.length; i++) {
-    try {
-      await assignArticleToSeries(articleSlugs[i], {
-        series_slug: seriesSlug,
-        position: startPosition + i,
-      });
-    } catch (err) {
-      return { error: err instanceof ApiError ? err.message : `Failed to assign article "${articleSlugs[i]}".` };
-    }
+  try {
+    await batchAssignArticlesToSeries(
+      seriesSlug,
+      articleSlugs.map((slug, i) => ({ slug, position: startPosition + i })),
+    );
+  } catch (err) {
+    return { error: err instanceof ApiError ? err.message : "Failed to assign articles." };
   }
   revalidatePath("/admin/series");
   revalidatePath("/series");

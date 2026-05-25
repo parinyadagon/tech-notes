@@ -116,6 +116,26 @@ func (s *seriesService) AssignArticle(ctx context.Context, articleSlug string, i
 	return s.articleRepo.Update(ctx, article)
 }
 
+func (s *seriesService) BatchAssignArticles(ctx context.Context, input domain.BatchAssignArticlesInput) error {
+	series, err := s.seriesRepo.FindBySlug(ctx, input.SeriesSlug)
+	if err != nil {
+		return err
+	}
+	for _, item := range input.Articles {
+		article, err := s.articleRepo.FindBySlug(ctx, item.ArticleSlug)
+		if err != nil {
+			return err
+		}
+		pos := item.Position
+		article.SeriesID = &series.ID
+		article.SeriesPosition = &pos
+		if err := s.articleRepo.Update(ctx, article); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // buildSeriesSummary populates SeriesSummary on an article given all series articles.
 func buildSeriesSummary(article *domain.Article, seriesSlug, seriesTitle string, all []*domain.Article) {
 	total := len(all)

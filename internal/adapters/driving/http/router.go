@@ -11,6 +11,7 @@ import (
 	"personal-bloggx/internal/adapters/driving/http/middleware"
 	"personal-bloggx/internal/core/domain"
 	"personal-bloggx/internal/core/port"
+	"personal-bloggx/internal/logging"
 )
 
 const (
@@ -34,29 +35,12 @@ func NewRouter(
 	projectSvc port.ProjectService,
 	seriesSvc port.SeriesService,
 	corsOrigin string,
+	env string,
 ) *echo.Echo {
 	e := echo.New()
 	e.HideBanner = true
+	logging.ConfigureEcho(e, env)
 
-	e.Use(echomw.RequestLoggerWithConfig(echomw.RequestLoggerConfig{
-		LogMethod:   true,
-		LogURI:      true,
-		LogStatus:   true,
-		LogLatency:  true,
-		LogRemoteIP: true,
-		LogError:    true,
-		HandleError: true,
-		LogValuesFunc: func(c echo.Context, v echomw.RequestLoggerValues) error {
-			if v.Error != nil {
-				c.Logger().Errorf("REQUEST method=%s uri=%s status=%d latency=%s ip=%s error=%v",
-					v.Method, v.URI, v.Status, v.Latency, v.RemoteIP, v.Error)
-			} else {
-				c.Logger().Infof("REQUEST method=%s uri=%s status=%d latency=%s ip=%s",
-					v.Method, v.URI, v.Status, v.Latency, v.RemoteIP)
-			}
-			return nil
-		},
-	}))
 	e.Use(echomw.Recover())
 	// Security headers: X-Content-Type-Options, X-Frame-Options, HSTS, etc.
 	e.Use(echomw.SecureWithConfig(echomw.SecureConfig{
@@ -135,6 +119,7 @@ func NewRouter(
 	ser.POST("", seriesH.Create, requireAuth, requireAdmin, writeRateLimiter)
 	ser.PUT("/:slug", seriesH.Update, requireAuth, requireAdmin, writeRateLimiter)
 	ser.DELETE("/:slug", seriesH.Delete, requireAuth, requireAdmin, writeRateLimiter)
+	ser.POST("/:slug/articles/batch", seriesH.BatchAssignArticles, requireAuth, requireContentRole, writeRateLimiter)
 
 	// ── Projects ──────────────────────────────────────────────────────────
 	// Same rules as Articles

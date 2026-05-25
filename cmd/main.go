@@ -58,7 +58,7 @@ func main() {
 	}()
 
 	// HTTP server (driving adapter)
-	e := handler.NewRouter(authSvc, articleSvc, projectSvc, seriesSvc, cfg.CORSOrigin)
+	e := handler.NewRouter(authSvc, articleSvc, projectSvc, seriesSvc, cfg.CORSOrigin, cfg.Env)
 
 	// Start server in a goroutine so the main goroutine can listen for signals
 	addr := fmt.Sprintf(":%s", cfg.Port)

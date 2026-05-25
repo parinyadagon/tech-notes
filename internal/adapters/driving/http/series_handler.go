@@ -107,3 +107,31 @@ func (h *SeriesHandler) AssignArticle(c echo.Context) error {
 	}
 	return c.NoContent(http.StatusNoContent)
 }
+
+type batchAssignArticleItem struct {
+	Slug     string `json:"slug"     validate:"required"`
+	Position int    `json:"position" validate:"required"`
+}
+
+type batchAssignArticlesRequest struct {
+	Articles []batchAssignArticleItem `json:"articles" validate:"required,min=1"`
+}
+
+// BatchAssignArticles POST /api/series/:slug/articles/batch — admin/author
+func (h *SeriesHandler) BatchAssignArticles(c echo.Context) error {
+	var req batchAssignArticlesRequest
+	if err := httphelper.BindAndValidate(c, &req); err != nil {
+		return err
+	}
+	items := make([]domain.BatchAssignItem, len(req.Articles))
+	for i, a := range req.Articles {
+		items[i] = domain.BatchAssignItem{ArticleSlug: a.Slug, Position: a.Position}
+	}
+	if err := h.seriesSvc.BatchAssignArticles(c.Request().Context(), domain.BatchAssignArticlesInput{
+		SeriesSlug: c.Param("slug"),
+		Articles:   items,
+	}); err != nil {
+		return httphelper.MapError(err)
+	}
+	return c.NoContent(http.StatusNoContent)
+}

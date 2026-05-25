@@ -14,6 +14,7 @@ type SeriesService interface {
 	Update(ctx context.Context, slug string, input domain.UpdateSeriesInput) (*domain.Series, error)
 	Delete(ctx context.Context, slug string) error
 	AssignArticle(ctx context.Context, articleSlug string, input domain.AssignSeriesInput) error
+	BatchAssignArticles(ctx context.Context, input domain.BatchAssignArticlesInput) error
 }
 
 // SeriesRepository is the output port for series persistence.

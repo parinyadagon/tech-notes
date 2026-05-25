@@ -313,3 +313,10 @@ export async function assignArticleToSeries(articleSlug: string, payload: { seri
     body: JSON.stringify(payload),
   });
 }
+
+export async function batchAssignArticlesToSeries(seriesSlug: string, articles: { slug: string; position: number }[]): Promise<void> {
+  await serverFetch(`/api/series/${seriesSlug}/articles/batch`, {
+    method: "POST",
+    body: JSON.stringify({ articles }),
+  });
+}

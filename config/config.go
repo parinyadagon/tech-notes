@@ -11,6 +11,7 @@ type Config struct {
 	DBDSN      string
 	Port       string
 	CORSOrigin string
+	Env        string // "development" | "production"
 }
 
 func Load() (*Config, error) {
@@ -31,9 +32,15 @@ func Load() (*Config, error) {
 		corsOrigin = "http://localhost:3000"
 	}
 
+	env := os.Getenv("NODE_ENV")
+	if env == "" {
+		env = "development"
+	}
+
 	return &Config{
 		DBDSN:      dsn,
 		Port:       port,
 		CORSOrigin: corsOrigin,
+		Env:        env,
 	}, nil
 }

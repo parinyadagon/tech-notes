@@ -46,3 +46,13 @@ type AssignSeriesInput struct {
 	SeriesSlug *string // nil = remove from series
 	Position   *int
 }
+
+type BatchAssignItem struct {
+	ArticleSlug string
+	Position    int
+}
+
+type BatchAssignArticlesInput struct {
+	SeriesSlug string
+	Articles   []BatchAssignItem
+}
