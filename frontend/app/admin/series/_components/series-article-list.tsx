@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -47,6 +48,7 @@ function SortableItem({ article, index, onRemove }: { article: ArticleItem; inde
 }
 
 export function SeriesArticleList({ initialArticles, seriesSlug }: { initialArticles: ArticleItem[]; seriesSlug: string }) {
+  const router = useRouter();
   const [articles, setArticles] = useState(initialArticles);
   const [, startTransition] = useTransition();
 
@@ -71,7 +73,10 @@ export function SeriesArticleList({ initialArticles, seriesSlug }: { initialArti
 
   function handleRemove(slug: string) {
     setArticles((prev) => prev.filter((a) => a.slug !== slug));
-    startTransition(() => void assignArticleAction(slug, null, undefined, seriesSlug));
+    startTransition(async () => {
+      await assignArticleAction(slug, null, undefined, seriesSlug);
+      router.refresh();
+    });
   }
 
   if (articles.length === 0) {

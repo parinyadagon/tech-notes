@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Loader2, Plus, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Plus, RefreshCw, Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -33,6 +33,18 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
   const [submitting, startSubmit] = useTransition();
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  // Keep latest values accessible in effects without stale closures
+  const stateRef = useRef({ page, search, tag, open });
+  stateRef.current = { page, search, tag, open };
+
+  // Auto-reload when an article is removed from the series (excludeSlugs shrinks)
+  useEffect(() => {
+    if (!stateRef.current.open) return;
+    const { page: p, search: q, tag: t } = stateRef.current;
+    load(p, q, t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [excludeSlugs]);
+
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   function load(p: number, q: string, t: string) {
@@ -41,8 +53,8 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
         excludeSlugs,
         page: p,
         limit: PAGE_SIZE,
-        search: q || undefined,
-        tag: t || undefined,
+        ...(q ? { search: q } : {}),
+        ...(t ? { tag: t } : {}),
       });
       setArticles(res.articles);
       setTotal(res.total);
@@ -164,6 +176,15 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
                 <X size={12} /> Clear
               </Button>
             )}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 text-muted-foreground"
+              disabled={fetching}
+              onClick={() => load(page, search, tag)}
+              title="Refresh">
+              <RefreshCw size={13} className={fetching ? "animate-spin" : ""} />
+            </Button>
           </div>
 
           {/* Article list */}
