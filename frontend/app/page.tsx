@@ -1,19 +1,10 @@
-import Link from "next/link";
-import { Layers } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { Pagination } from "@/components/pagination";
+import { ArticleCard } from "@/components/article-card";
 import { getArticles } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
 
 const PAGE_SIZE = 5;
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  });
-}
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { page: pageParam } = await searchParams;
@@ -60,32 +51,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <ul className="space-y-3">
             {articles.map((article) => (
               <li key={article.id}>
-                <Link
-                  href={`/articles/${article.slug}`}
-                  className="group block rounded-lg border border-border/60 p-5 transition-all hover:border-border hover:bg-muted/30 hover:shadow-sm">
-                  {article.series && (
-                    <div className="mb-2 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                      <Layers size={10} />
-                      {article.series.title} · Part {article.series.position}
-                    </div>
-                  )}
-                  <h3 className="text-base font-medium leading-snug text-foreground group-hover:underline underline-offset-4">{article.title}</h3>
-                  {article.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{article.description}</p>}
-                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <time dateTime={article.date} className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                      {formatDate(article.date)}
-                    </time>
-                    {article.reading_time && <span className="font-mono text-[11px] text-muted-foreground">· {article.reading_time}</span>}
-                    {article.tags.length > 0 && <span className="h-3 w-px bg-border" />}
-                    {article.tags.map((tag) => (
-                      <span
-                        key={tag.id}
-                        className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {tag.name}
-                      </span>
-                    ))}
-                  </div>
-                </Link>
+                <ArticleCard article={article} />
               </li>
             ))}
           </ul>

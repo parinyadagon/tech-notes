@@ -31,8 +31,8 @@ export default async function SeriesListPage() {
                   <li key={s.id}>
                     <Link
                       href={`/series/${s.slug}`}
-                      className="group relative flex h-full flex-col rounded-xl border border-border/60 p-6 transition-all hover:border-border hover:shadow-md hover:bg-muted/20">
-                      <span className="select-none font-mono text-4xl font-bold leading-none tabular-nums text-border">
+                      className="group relative flex h-full flex-col rounded-xl border border-border/50 bg-card p-6 transition-all duration-200 hover:border-border hover:-translate-y-0.5 hover:shadow-md">
+                      <span className="select-none font-mono text-4xl font-bold leading-none tabular-nums text-muted-foreground/50">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <div className="mt-4 flex-1">

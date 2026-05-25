@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
+import { ArticleCard } from "@/components/article-card";
 import { getSeries } from "@/lib/api.server";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -17,10 +18,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   } catch {
     return { title: "Series Not Found" };
   }
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
 }
 
 export default async function SeriesDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -58,22 +55,17 @@ export default async function SeriesDetailPage({ params }: { params: Promise<{ s
         ) : (
           <ol className="relative space-y-4">
             {/* Connecting line */}
-            <div aria-hidden className="pointer-events-none absolute left-[19px] top-5 bottom-5 w-px bg-gradient-to-b from-border to-transparent" />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute left-4.75 top-5 bottom-5 w-px bg-linear-to-b from-muted-foreground/30 via-muted-foreground/15 to-transparent"
+            />
             {articles.map((article, i) => (
               <li key={article.id} className="relative pl-12">
                 {/* Numbered dot */}
-                <div className="absolute left-0 top-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-border bg-background font-mono text-xs font-bold text-muted-foreground">
+                <div className="absolute left-0 top-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-muted-foreground/40 bg-card font-mono text-xs font-bold text-muted-foreground">
                   {i + 1}
                 </div>
-                <Link
-                  href={`/articles/${article.slug}`}
-                  className="group block rounded-lg border border-border/60 p-5 transition-all hover:border-border hover:bg-muted/30 hover:shadow-sm">
-                  <p className="font-medium leading-snug text-foreground group-hover:underline underline-offset-4">{article.title}</p>
-                  {article.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{article.description}</p>}
-                  <time dateTime={article.date} className="mt-3 block font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                    {formatDate(article.date)}
-                  </time>
-                </Link>
+                <ArticleCard article={article} showSeries={false} showMeta={false} />
               </li>
             ))}
           </ol>
