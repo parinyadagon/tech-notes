@@ -13,7 +13,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm space-y-8">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Admin</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Secure</p>
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground">Sign in</h1>
         </div>
 

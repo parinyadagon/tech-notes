@@ -4,14 +4,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { getSeriesList } from "@/lib/api.server";
 import { DeleteSeriesButton } from "./_components/delete-series-button";
 
-export default async function AdminSeriesPage() {
+export default async function SecureSeriesPage() {
   const seriesList = await getSeriesList().catch(() => []);
 
   return (
     <section>
       <div className="mb-6 flex items-center justify-between">
         <h2 className="text-lg font-medium text-foreground">Series</h2>
-        <Link href="/admin/series/new" className={buttonVariants({ size: "sm" })}>
+        <Link href="/secure/series/new" className={buttonVariants({ size: "sm" })}>
           <Plus size={14} /> New series
         </Link>
       </div>
@@ -30,7 +30,7 @@ export default async function AdminSeriesPage() {
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <span className="font-mono text-xs text-muted-foreground">{s.articles?.length ?? 0} parts</span>
-                <Link href={`/admin/series/${s.slug}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <Link href={`/secure/series/${s.slug}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                   Manage
                 </Link>
                 <DeleteSeriesButton slug={s.slug} title={s.title} />

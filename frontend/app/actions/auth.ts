@@ -73,7 +73,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     return { general: "Unable to connect. Please check your connection and try again.", email };
   }
 
-  redirect("/admin");
+  redirect("/secure");
 }
 
 // ---------------------------------------------------------------------------

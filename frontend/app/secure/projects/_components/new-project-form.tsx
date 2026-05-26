@@ -25,7 +25,7 @@ export function NewProjectForm() {
   return (
     <section>
       <Link
-        href="/admin/projects"
+        href="/secure/projects"
         className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground">
         <ArrowLeft size={12} /> Back
       </Link>
@@ -53,7 +53,7 @@ export function NewProjectForm() {
           <Button type="submit" disabled={pending}>
             {pending ? "Creating…" : "Create project"}
           </Button>
-          <Link href="/admin/projects" className={buttonVariants({ variant: "ghost" })}>
+          <Link href="/secure/projects" className={buttonVariants({ variant: "ghost" })}>
             Cancel
           </Link>
         </div>

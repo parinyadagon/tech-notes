@@ -27,7 +27,7 @@ export default async function ManageSeriesPage({ params }: { params: Promise<{ s
   return (
     <section>
       <Link
-        href="/admin/series"
+        href="/secure/series"
         className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground">
         <ArrowLeft size={12} /> Back to series
       </Link>

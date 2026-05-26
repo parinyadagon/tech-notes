@@ -30,9 +30,9 @@ export async function createSeriesAction(_prev: ActionState, formData: FormData)
     return { error: err instanceof ApiError ? err.message : "Failed to create series." };
   }
 
-  revalidatePath("/admin/series");
+  revalidatePath("/secure/series");
   revalidatePath("/series");
-  redirect("/admin/series");
+  redirect("/secure/series");
 }
 
 export async function updateSeriesAction(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -47,7 +47,7 @@ export async function updateSeriesAction(slug: string, _prev: ActionState, formD
     return { error: err instanceof ApiError ? err.message : "Failed to update series." };
   }
 
-  revalidatePath("/admin/series");
+  revalidatePath("/secure/series");
   revalidatePath("/series");
   revalidatePath(`/series/${slug}`);
   return {};
@@ -59,7 +59,7 @@ export async function deleteSeriesAction(slug: string): Promise<ActionState> {
   } catch (err) {
     return { error: err instanceof ApiError ? err.message : "Failed to delete series." };
   }
-  revalidatePath("/admin/series");
+  revalidatePath("/secure/series");
   revalidatePath("/series");
   return {};
 }
@@ -76,11 +76,11 @@ export async function assignArticleAction(
     return { error: err instanceof ApiError ? err.message : "Failed to assign article." };
   }
   const slugToRevalidate = seriesSlug ?? currentSeriesSlug;
-  revalidatePath("/admin/series");
-  revalidatePath(`/admin/articles/${articleSlug}`);
+  revalidatePath("/secure/series");
+  revalidatePath(`/secure/articles/${articleSlug}`);
   revalidatePath("/series");
   if (slugToRevalidate) {
-    revalidatePath(`/admin/series/${slugToRevalidate}`);
+    revalidatePath(`/secure/series/${slugToRevalidate}`);
     revalidatePath(`/series/${slugToRevalidate}`);
   }
   return {};
@@ -95,9 +95,9 @@ export async function batchAssignArticlesAction(articleSlugs: string[], seriesSl
   } catch (err) {
     return { error: err instanceof ApiError ? err.message : "Failed to assign articles." };
   }
-  revalidatePath("/admin/series");
+  revalidatePath("/secure/series");
   revalidatePath("/series");
-  revalidatePath(`/admin/series/${seriesSlug}`);
+  revalidatePath(`/secure/series/${seriesSlug}`);
   revalidatePath(`/series/${seriesSlug}`);
   return {};
 }

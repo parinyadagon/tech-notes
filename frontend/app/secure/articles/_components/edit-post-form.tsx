@@ -28,7 +28,7 @@ export function EditArticleForm({ article }: { article: Article }) {
   return (
     <section>
       <Link
-        href="/admin/articles"
+        href="/secure/articles"
         className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground">
         <ArrowLeft size={12} /> Back
       </Link>
@@ -45,7 +45,7 @@ export function EditArticleForm({ article }: { article: Article }) {
           </span>
         </div>
         <div className="flex gap-2">
-          <Link href={`/admin/articles/${article.slug}/preview`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <Link href={`/secure/articles/${article.slug}/preview`} className={buttonVariants({ variant: "outline", size: "sm" })}>
             <Eye size={14} />
             Preview
           </Link>
@@ -85,7 +85,7 @@ export function EditArticleForm({ article }: { article: Article }) {
           <Button type="submit" disabled={pending}>
             {pending ? "Saving…" : "Save changes"}
           </Button>
-          <Link href="/admin/articles" className={buttonVariants({ variant: "ghost" })}>
+          <Link href="/secure/articles" className={buttonVariants({ variant: "ghost" })}>
             Cancel
           </Link>
         </div>

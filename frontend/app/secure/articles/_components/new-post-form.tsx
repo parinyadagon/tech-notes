@@ -34,7 +34,7 @@ export function NewArticleForm() {
   return (
     <section>
       <Link
-        href="/admin/articles"
+        href="/secure/articles"
         className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground">
         <ArrowLeft size={12} /> Back
       </Link>
@@ -86,7 +86,7 @@ export function NewArticleForm() {
             }}>
             {pending ? "Publishing…" : "Publish"}
           </Button>
-          <Link href="/admin/articles" className={buttonVariants({ variant: "ghost" })}>
+          <Link href="/secure/articles" className={buttonVariants({ variant: "ghost" })}>
             Cancel
           </Link>
         </div>

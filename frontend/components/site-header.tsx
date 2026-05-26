@@ -10,7 +10,7 @@ const navLinks = [
   { href: "/series", label: "Series" },
   { href: "/projects", label: "Projects" },
   { href: "/about", label: "About" },
-  { href: "/admin", label: "Admin" },
+  { href: "/secure", label: "Secure" },
 ] as const;
 
 export function SiteHeader() {

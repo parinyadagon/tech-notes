@@ -28,9 +28,9 @@ export async function createProjectAction(_prev: ActionState, formData: FormData
     return { error: err instanceof ApiError ? err.message : "Failed to create project." };
   }
 
-  revalidatePath("/admin/projects");
+  revalidatePath("/secure/projects");
   revalidatePath("/projects");
-  redirect("/admin/projects");
+  redirect("/secure/projects");
 }
 
 // ---------------------------------------------------------------------------
@@ -48,9 +48,9 @@ export async function updateProjectAction(name: string, _prev: ActionState, form
     return { error: err instanceof ApiError ? err.message : "Failed to update project." };
   }
 
-  revalidatePath("/admin/projects");
+  revalidatePath("/secure/projects");
   revalidatePath("/projects");
-  redirect("/admin/projects");
+  redirect("/secure/projects");
 }
 
 // ---------------------------------------------------------------------------
@@ -63,7 +63,7 @@ export async function deleteProjectAction(name: string): Promise<void> {
   } catch {
     // ignore — redirect anyway
   }
-  revalidatePath("/admin/projects");
+  revalidatePath("/secure/projects");
   revalidatePath("/projects");
-  redirect("/admin/projects");
+  redirect("/secure/projects");
 }

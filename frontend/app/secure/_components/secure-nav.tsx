@@ -7,19 +7,19 @@ import { Button } from "@/components/ui/button";
 import type { User } from "@/lib/api.server";
 
 const tabs = [
-  { href: "/admin/articles", label: "Articles" },
-  { href: "/admin/projects", label: "Projects" },
-  { href: "/admin/series", label: "Series" },
+  { href: "/secure/articles", label: "Articles" },
+  { href: "/secure/projects", label: "Projects" },
+  { href: "/secure/series", label: "Series" },
 ] as const;
 
-export function AdminNav({ user }: { user: User }) {
+export function SecureNav({ user }: { user: User }) {
   const pathname = usePathname();
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Admin</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Secure</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground">Manage content</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Signed in as <span className="font-medium text-foreground">{user.username}</span> · <span className="capitalize">{user.role}</span>

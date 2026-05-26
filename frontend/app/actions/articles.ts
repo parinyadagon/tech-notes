@@ -39,9 +39,9 @@ export async function createArticleAction(_prev: ActionState, formData: FormData
     return { error: err instanceof ApiError ? err.message : "Failed to create article." };
   }
 
-  revalidatePath("/admin/articles");
+  revalidatePath("/secure/articles");
   revalidatePath("/");
-  redirect("/admin/articles");
+  redirect("/secure/articles");
 }
 
 // ---------------------------------------------------------------------------
@@ -66,10 +66,10 @@ export async function updateArticleAction(slug: string, _prev: ActionState, form
     return { error: err instanceof ApiError ? err.message : "Failed to update article." };
   }
 
-  revalidatePath("/admin/articles");
+  revalidatePath("/secure/articles");
   revalidatePath("/");
   revalidatePath(`/articles/${slug}`);
-  redirect("/admin/articles");
+  redirect("/secure/articles");
 }
 
 // ---------------------------------------------------------------------------
@@ -82,9 +82,9 @@ export async function deleteArticleAction(slug: string): Promise<void> {
   } catch {
     // ignore — redirect anyway
   }
-  revalidatePath("/admin/articles");
+  revalidatePath("/secure/articles");
   revalidatePath("/");
-  redirect("/admin/articles");
+  redirect("/secure/articles");
 }
 
 // ---------------------------------------------------------------------------
@@ -93,14 +93,14 @@ export async function deleteArticleAction(slug: string): Promise<void> {
 
 export async function publishArticleAction(slug: string): Promise<void> {
   await updateArticle(slug, { status: "published" });
-  revalidatePath("/admin/articles");
+  revalidatePath("/secure/articles");
   revalidatePath("/");
   revalidatePath(`/articles/${slug}`);
 }
 
 export async function unpublishArticleAction(slug: string): Promise<void> {
   await updateArticle(slug, { status: "draft" });
-  revalidatePath("/admin/articles");
+  revalidatePath("/secure/articles");
   revalidatePath("/");
   revalidatePath(`/articles/${slug}`);
 }

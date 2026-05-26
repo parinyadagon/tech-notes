@@ -28,7 +28,7 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
       <div className="mb-8 flex items-center justify-between gap-4 rounded-lg border border-dashed border-border bg-muted/50 px-4 py-3">
         <div className="flex items-center gap-3">
           <Link
-            href={`/admin/articles/${slug}`}
+            href={`/secure/articles/${slug}`}
             className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground">
             <ArrowLeft size={12} /> Back to edit
           </Link>

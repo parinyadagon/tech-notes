@@ -27,7 +27,7 @@ export function EditProjectForm({ project }: { project: Project }) {
   return (
     <section>
       <Link
-        href="/admin/projects"
+        href="/secure/projects"
         className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground">
         <ArrowLeft size={12} /> Back
       </Link>
@@ -58,7 +58,7 @@ export function EditProjectForm({ project }: { project: Project }) {
           <Button type="submit" disabled={pending}>
             {pending ? "Saving…" : "Save changes"}
           </Button>
-          <Link href="/admin/projects" className={buttonVariants({ variant: "ghost" })}>
+          <Link href="/secure/projects" className={buttonVariants({ variant: "ghost" })}>
             Cancel
           </Link>
         </div>

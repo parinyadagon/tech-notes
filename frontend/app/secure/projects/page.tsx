@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getProjects } from "@/lib/api.server";
 import { DeleteProjectButton } from "./_components/delete-project-button";
 
-export default async function AdminProjectsPage() {
+export default async function SecureProjectsPage() {
   const { data: projectsRaw } = await getProjects(1, 200);
   const projects = projectsRaw ?? [];
 
@@ -12,7 +12,7 @@ export default async function AdminProjectsPage() {
     <section>
       <div className="mb-6 flex items-center justify-between">
         <h2 className="text-lg font-medium text-foreground">Projects</h2>
-        <Link href="/admin/projects/new" className={buttonVariants({ size: "sm" })}>
+        <Link href="/secure/projects/new" className={buttonVariants({ size: "sm" })}>
           <Plus size={14} /> New project
         </Link>
       </div>
@@ -29,7 +29,7 @@ export default async function AdminProjectsPage() {
                 </p>
               </div>
               <div className="flex shrink-0 gap-2">
-                <Link href={"/admin/projects/" + p.name} className={buttonVariants({ size: "sm", variant: "outline" })}>
+                <Link href={"/secure/projects/" + p.name} className={buttonVariants({ size: "sm", variant: "outline" })}>
                   <Pencil size={14} /> Edit
                 </Link>
                 <DeleteProjectButton name={p.name} />

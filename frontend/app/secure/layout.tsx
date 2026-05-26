@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
 import { getMe, ApiError } from "@/lib/api.server";
-import { AdminNav } from "./_components/admin-nav";
+import { SecureNav } from "./_components/secure-nav";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function SecureLayout({ children }: { children: React.ReactNode }) {
   let user;
   try {
     user = await getMe();
@@ -22,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <SiteShell>
       <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-16">
-        <AdminNav user={user} />
+        <SecureNav user={user} />
         <div className="py-8">{children}</div>
       </div>
     </SiteShell>

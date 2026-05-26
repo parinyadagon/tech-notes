@@ -86,18 +86,14 @@ describe("LoginPage – user interactions", () => {
     it("shows friendly error – NOT raw 'Unauthorized'", async () => {
       vi.mocked(loginRaw).mockRejectedValue(new ApiError(401, "Unauthorized"));
       await fillAndSubmit("wrong@example.com", "wrongpassword");
-      await waitFor(() =>
-        expect(screen.getByText("Invalid email or password.")).toBeInTheDocument(),
-      );
+      await waitFor(() => expect(screen.getByText("Invalid email or password.")).toBeInTheDocument());
       expect(screen.queryByText("Unauthorized")).not.toBeInTheDocument();
     });
 
     it("pre-fills the email field after a failed login so the user can correct it", async () => {
       vi.mocked(loginRaw).mockRejectedValue(new ApiError(401, "Unauthorized"));
       await fillAndSubmit("user@example.com", "wrongpassword");
-      await waitFor(() =>
-        expect(screen.getByLabelText(/email/i)).toHaveValue("user@example.com"),
-      );
+      await waitFor(() => expect(screen.getByLabelText(/email/i)).toHaveValue("user@example.com"));
     });
   });
 
@@ -106,12 +102,10 @@ describe("LoginPage – user interactions", () => {
     it("shows connection error on network failure", async () => {
       vi.mocked(loginRaw).mockRejectedValue(new Error("fetch failed"));
       await fillAndSubmit("user@example.com", "password123");
-      await waitFor(() =>
-        expect(screen.getByText(/unable to connect/i)).toBeInTheDocument(),
-      );
+      await waitFor(() => expect(screen.getByText(/unable to connect/i)).toBeInTheDocument());
     });
   });
-  // Note: the redirect-to-/admin behaviour after a successful login is covered
+  // Note: the redirect-to-/secure behaviour after a successful login is covered
   // by the loginAction unit tests in auth.test.ts. Testing it here would
   // require the redirect mock to throw (as Next.js does in production), which
   // causes React to surface an unhandled error in the jsdom environment.

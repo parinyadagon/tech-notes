@@ -4,7 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getAdminArticles } from "@/lib/api.server";
 import { DeleteArticleButton } from "./_components/delete-post-button";
 
-export default async function AdminArticlesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function SecureArticlesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { status } = await searchParams;
   const { data: articlesRaw } = await getAdminArticles(1, 200, undefined, status);
   const articles = articlesRaw ?? [];
@@ -20,7 +20,7 @@ export default async function AdminArticlesPage({ searchParams }: { searchParams
     <section>
       <div className="mb-6 flex items-center justify-between">
         <h2 className="text-lg font-medium text-foreground">Articles</h2>
-        <Link href="/admin/articles/new" className={buttonVariants({ size: "sm" })}>
+        <Link href="/secure/articles/new" className={buttonVariants({ size: "sm" })}>
           <Plus size={14} /> New article
         </Link>
       </div>
@@ -28,7 +28,7 @@ export default async function AdminArticlesPage({ searchParams }: { searchParams
       {/* Filter tabs */}
       <div className="mb-4 flex gap-1 border-b border-border">
         {tabs.map((tab) => {
-          const href = tab.value ? `/admin/articles?status=${tab.value}` : "/admin/articles";
+          const href = tab.value ? `/secure/articles?status=${tab.value}` : "/secure/articles";
           const active = (status ?? undefined) === tab.value;
           return (
             <Link
@@ -74,7 +74,7 @@ export default async function AdminArticlesPage({ searchParams }: { searchParams
                 </p>
               </div>
               <div className="flex shrink-0 gap-2">
-                <Link href={"/admin/articles/" + article.slug} className={buttonVariants({ size: "sm", variant: "outline" })}>
+                <Link href={"/secure/articles/" + article.slug} className={buttonVariants({ size: "sm", variant: "outline" })}>
                   <Pencil size={14} /> Edit
                 </Link>
                 <DeleteArticleButton slug={article.slug} title={article.title} />

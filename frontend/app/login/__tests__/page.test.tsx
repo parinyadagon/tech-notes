@@ -42,9 +42,9 @@ describe("LoginPage", () => {
       expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
     });
 
-    it("renders the 'Admin' label above the heading", () => {
+    it("renders the 'Secure' label above the heading", () => {
       render(<LoginPage />);
-      expect(screen.getByText(/admin/i)).toBeInTheDocument();
+      expect(screen.getByText(/secure/i)).toBeInTheDocument();
     });
 
     it("renders an email input", () => {
