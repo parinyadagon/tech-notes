@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { SiteShell } from "@/components/site-shell";
 
-export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ErrorPage({ error, unstable_retry }: { error: Error & { digest?: string }; unstable_retry: () => void }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -17,7 +17,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <p className="mt-4 text-muted-foreground">An unexpected error occurred. Please try again or return home.</p>
         <div className="mt-8 flex items-center gap-4">
           <button
-            onClick={reset}
+            onClick={unstable_retry}
             className="font-mono text-xs uppercase tracking-widest text-foreground underline underline-offset-4 hover:text-muted-foreground transition-colors">
             Try again
           </button>
