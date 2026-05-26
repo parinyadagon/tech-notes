@@ -43,7 +43,7 @@ func (r *projectRepository) List(ctx context.Context, page, limit int) ([]*domai
 
 	var total int
 	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM projects WHERE status='published'`).Scan(&total); err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("count projects: %w", err)
 	}
 
 	rows, err := r.db.QueryContext(ctx,
@@ -51,7 +51,7 @@ func (r *projectRepository) List(ctx context.Context, page, limit int) ([]*domai
 		limit, offset,
 	)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("list projects: %w", err)
 	}
 	defer rows.Close()
 
@@ -59,11 +59,14 @@ func (r *projectRepository) List(ctx context.Context, page, limit int) ([]*domai
 	for rows.Next() {
 		p := &domain.Project{}
 		if err := scanProject(rows, p); err != nil {
-			return nil, 0, err
+			return nil, 0, fmt.Errorf("scan project row: %w", err)
 		}
 		projects = append(projects, p)
 	}
-	return projects, total, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("iterate project rows: %w", err)
+	}
+	return projects, total, nil
 }
 
 func (r *projectRepository) ListAdmin(ctx context.Context, page, limit int) ([]*domain.Project, int, error) {
@@ -77,7 +80,7 @@ func (r *projectRepository) ListAdmin(ctx context.Context, page, limit int) ([]*
 
 	var total int
 	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM projects`).Scan(&total); err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("count projects admin: %w", err)
 	}
 
 	rows, err := r.db.QueryContext(ctx,
@@ -85,7 +88,7 @@ func (r *projectRepository) ListAdmin(ctx context.Context, page, limit int) ([]*
 		limit, offset,
 	)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("list projects admin: %w", err)
 	}
 	defer rows.Close()
 
@@ -93,11 +96,14 @@ func (r *projectRepository) ListAdmin(ctx context.Context, page, limit int) ([]*
 	for rows.Next() {
 		p := &domain.Project{}
 		if err := scanProject(rows, p); err != nil {
-			return nil, 0, err
+			return nil, 0, fmt.Errorf("scan project row: %w", err)
 		}
 		projects = append(projects, p)
 	}
-	return projects, total, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("iterate project rows: %w", err)
+	}
+	return projects, total, nil
 }
 
 func (r *projectRepository) FindByName(ctx context.Context, name string) (*domain.Project, error) {
@@ -131,10 +137,16 @@ func (r *projectRepository) Update(ctx context.Context, project *domain.Project)
 		`UPDATE projects SET name=?, description=?, href=?, demo_href=?, year=?, status=?, updated_at=NOW() WHERE id=?`,
 		project.Name, project.Description, project.Href, project.DemoHref, project.Year, project.Status, project.ID,
 	)
-	return err
+	if err != nil {
+		return fmt.Errorf("update project: %w", err)
+	}
+	return nil
 }
 
 func (r *projectRepository) Delete(ctx context.Context, name string) error {
 	_, err := r.db.ExecContext(ctx, `DELETE FROM projects WHERE name=?`, name)
-	return err
+	if err != nil {
+		return fmt.Errorf("delete project: %w", err)
+	}
+	return nil
 }

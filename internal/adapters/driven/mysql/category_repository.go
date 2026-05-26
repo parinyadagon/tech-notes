@@ -40,24 +40,27 @@ func (r *categoryRepository) FindByArticleID(ctx context.Context, articleID uint
 		articleID,
 	)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("find tags for article %d: %w", articleID, err)
 	}
 	defer rows.Close()
 	var tags []*domain.Tag
 	for rows.Next() {
 		t := &domain.Tag{}
 		if err := rows.Scan(&t.ID, &t.Name); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("scan tag row: %w", err)
 		}
 		tags = append(tags, t)
 	}
-	return tags, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate tag rows: %w", err)
+	}
+	return tags, nil
 }
 
 func (r *categoryRepository) SyncArticleTags(ctx context.Context, articleID uint, tags []*domain.Tag) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return fmt.Errorf("begin transaction: %w", err)
 	}
 	defer tx.Rollback() //nolint:errcheck
 

@@ -4,7 +4,19 @@ import (
 	"github.com/labstack/echo/v4"
 	echomw "github.com/labstack/echo/v4/middleware"
 	gommonlog "github.com/labstack/gommon/log"
+	"go.uber.org/zap"
 )
+
+// NewLogger creates a configured *zap.Logger.
+//
+//   - "production"  → JSON output, WARN level and above
+//   - anything else → console output, DEBUG level and above
+func NewLogger(env string) (*zap.Logger, error) {
+	if env == "production" {
+		return zap.NewProduction()
+	}
+	return zap.NewDevelopment()
+}
 
 // ConfigureEcho sets the Echo logger level and attaches request logging
 // middleware appropriate for the given environment.

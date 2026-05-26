@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"go.uber.org/zap"
 
 	"personal-bloggx/internal/adapters/driving/http/httphelper"
 	"personal-bloggx/internal/adapters/driving/http/middleware"
@@ -14,10 +15,11 @@ import (
 
 type AuthHandler struct {
 	authSvc port.AuthService
+	log     *zap.Logger
 }
 
-func NewAuthHandler(authSvc port.AuthService) *AuthHandler {
-	return &AuthHandler{authSvc: authSvc}
+func NewAuthHandler(authSvc port.AuthService, log *zap.Logger) *AuthHandler {
+	return &AuthHandler{authSvc: authSvc, log: log}
 }
 
 type loginRequest struct {
@@ -35,7 +37,7 @@ func (h *AuthHandler) Login(c echo.Context) error {
 		Password: req.Password,
 	})
 	if err != nil {
-		return httphelper.MapError(err)
+		return httphelper.HandleError(c, err, h.log)
 	}
 	c.SetCookie(&http.Cookie{
 		Name:     middleware.SessionCookieName,
@@ -100,7 +102,7 @@ type updateUserRequest struct {
 func (h *AuthHandler) ListUsers(c echo.Context) error {
 	users, err := h.authSvc.ListUsers(c.Request().Context())
 	if err != nil {
-		return httphelper.MapError(err)
+		return httphelper.HandleError(c, err, h.log)
 	}
 	type userView struct {
 		ID       uint        `json:"id"`
@@ -130,7 +132,7 @@ func (h *AuthHandler) CreateUser(c echo.Context) error {
 		Role:     req.Role,
 	})
 	if err != nil {
-		return httphelper.MapError(err)
+		return httphelper.HandleError(c, err, h.log)
 	}
 	return httphelper.Created(c, map[string]interface{}{
 		"id": user.ID, "username": user.Username, "email": user.Email, "role": user.Role,
@@ -156,7 +158,7 @@ func (h *AuthHandler) UpdateUser(c echo.Context) error {
 		Role:     req.Role,
 	})
 	if err != nil {
-		return httphelper.MapError(err)
+		return httphelper.HandleError(c, err, h.log)
 	}
 	return httphelper.OK(c, map[string]interface{}{
 		"id": user.ID, "username": user.Username, "email": user.Email, "role": user.Role,
@@ -169,7 +171,7 @@ func (h *AuthHandler) DeleteUser(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid user id")
 	}
 	if err := h.authSvc.DeleteUser(c.Request().Context(), id); err != nil {
-		return httphelper.MapError(err)
+		return httphelper.HandleError(c, err, h.log)
 	}
 	return httphelper.OK(c, map[string]string{"message": "user deleted"})
 }

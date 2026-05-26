@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
+	"go.uber.org/zap"
 
 	"personal-bloggx/internal/adapters/driving/http/httphelper"
 	"personal-bloggx/internal/adapters/driving/http/middleware"
@@ -13,10 +14,11 @@ import (
 
 type ArticleHandler struct {
 	articleSvc port.ArticleService
+	log        *zap.Logger
 }
 
-func NewArticleHandler(articleSvc port.ArticleService) *ArticleHandler {
-	return &ArticleHandler{articleSvc: articleSvc}
+func NewArticleHandler(articleSvc port.ArticleService, log *zap.Logger) *ArticleHandler {
+	return &ArticleHandler{articleSvc: articleSvc, log: log}
 }
 
 func (h *ArticleHandler) List(c echo.Context) error {
@@ -25,7 +27,7 @@ func (h *ArticleHandler) List(c echo.Context) error {
 	search := c.QueryParam("search")
 	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag, string(domain.ArticleStatusPublished), search)
 	if err != nil {
-		return httphelper.MapError(err)
+		return httphelper.HandleError(c, err, h.log)
 	}
 	return httphelper.Paged(c, articles, total, page, limit)
 }
@@ -37,7 +39,7 @@ func (h *ArticleHandler) ListAdmin(c echo.Context) error {
 	search := c.QueryParam("search")
 	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag, status, search)
 	if err != nil {
-		return httphelper.MapError(err)
+		return httphelper.HandleError(c, err, h.log)
 	}
 	return httphelper.Paged(c, articles, total, page, limit)
 }
@@ -45,7 +47,7 @@ func (h *ArticleHandler) ListAdmin(c echo.Context) error {
 func (h *ArticleHandler) GetBySlug(c echo.Context) error {
 	article, err := h.articleSvc.GetBySlug(c.Request().Context(), c.Param("slug"))
 	if err != nil {
-		return httphelper.MapError(err)
+		return httphelper.HandleError(c, err, h.log)
 	}
 	return httphelper.OK(c, article)
 }
@@ -79,7 +81,7 @@ func (h *ArticleHandler) Create(c echo.Context) error {
 		Status:      req.Status,
 	})
 	if err != nil {
-		return httphelper.MapError(err)
+		return httphelper.HandleError(c, err, h.log)
 	}
 	return httphelper.Created(c, article)
 }
@@ -116,7 +118,7 @@ func (h *ArticleHandler) Update(c echo.Context) error {
 		user.Role,
 	)
 	if err != nil {
-		return httphelper.MapError(err)
+		return httphelper.HandleError(c, err, h.log)
 	}
 	return httphelper.OK(c, article)
 }
@@ -124,7 +126,7 @@ func (h *ArticleHandler) Update(c echo.Context) error {
 func (h *ArticleHandler) Delete(c echo.Context) error {
 	user := middleware.CurrentUser(c)
 	if err := h.articleSvc.Delete(c.Request().Context(), c.Param("slug"), user.ID, user.Role); err != nil {
-		return httphelper.MapError(err)
+		return httphelper.HandleError(c, err, h.log)
 	}
 	return httphelper.OK(c, map[string]string{"message": "article deleted"})
 }

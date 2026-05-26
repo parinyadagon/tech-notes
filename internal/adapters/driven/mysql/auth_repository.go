@@ -50,18 +50,21 @@ func (r *userRepository) List(ctx context.Context) ([]*domain.User, error) {
 		`SELECT id, username, email, role, created_at, updated_at FROM users ORDER BY created_at DESC`,
 	)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("list users: %w", err)
 	}
 	defer rows.Close()
 	var users []*domain.User
 	for rows.Next() {
 		u := &domain.User{}
 		if err := rows.Scan(&u.ID, &u.Username, &u.Email, &u.Role, &u.CreatedAt, &u.UpdatedAt); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("scan user row: %w", err)
 		}
 		users = append(users, u)
 	}
-	return users, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate user rows: %w", err)
+	}
+	return users, nil
 }
 
 func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
@@ -82,12 +85,18 @@ func (r *userRepository) Update(ctx context.Context, user *domain.User) error {
 		`UPDATE users SET username=?, email=?, password_hash=?, role=?, updated_at=NOW() WHERE id=?`,
 		user.Username, user.Email, user.PasswordHash, user.Role, user.ID,
 	)
-	return err
+	if err != nil {
+		return fmt.Errorf("update user: %w", err)
+	}
+	return nil
 }
 
 func (r *userRepository) Delete(ctx context.Context, id uint) error {
 	_, err := r.db.ExecContext(ctx, `DELETE FROM users WHERE id=?`, id)
-	return err
+	if err != nil {
+		return fmt.Errorf("delete user: %w", err)
+	}
+	return nil
 }
 
 // --- SessionRepository ---
@@ -125,15 +134,24 @@ func (r *sessionRepository) FindByID(ctx context.Context, id string) (*domain.Se
 
 func (r *sessionRepository) Delete(ctx context.Context, id string) error {
 	_, err := r.db.ExecContext(ctx, `DELETE FROM sessions WHERE id=?`, id)
-	return err
+	if err != nil {
+		return fmt.Errorf("delete session: %w", err)
+	}
+	return nil
 }
 
 func (r *sessionRepository) DeleteByUserID(ctx context.Context, userID uint) error {
 	_, err := r.db.ExecContext(ctx, `DELETE FROM sessions WHERE user_id=?`, userID)
-	return err
+	if err != nil {
+		return fmt.Errorf("delete sessions by user: %w", err)
+	}
+	return nil
 }
 
 func (r *sessionRepository) DeleteExpired(ctx context.Context) error {
 	_, err := r.db.ExecContext(ctx, `DELETE FROM sessions WHERE expires_at < NOW()`)
-	return err
+	if err != nil {
+		return fmt.Errorf("delete expired sessions: %w", err)
+	}
+	return nil
 }

@@ -1,17 +1,7 @@
 package domain
 
 import (
-	"errors"
 	"time"
-)
-
-// Sentinel errors — used by services and mapped to HTTP codes by httphelper.
-var (
-	ErrNotFound     = errors.New("not found")
-	ErrUnauthorized = errors.New("unauthorized")
-	ErrForbidden    = errors.New("forbidden")
-	ErrConflict     = errors.New("already exists")
-	ErrInvalidInput = errors.New("invalid input")
 )
 
 // Role defines user access levels.

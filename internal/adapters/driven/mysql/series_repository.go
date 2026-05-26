@@ -27,7 +27,7 @@ func (r *seriesRepository) List(ctx context.Context) ([]*domain.Series, error) {
 		 GROUP BY s.id, s.slug, s.title, s.description, s.created_at, s.updated_at
 		 ORDER BY s.title ASC`)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("list series: %w", err)
 	}
 	defer rows.Close()
 
@@ -36,12 +36,15 @@ func (r *seriesRepository) List(ctx context.Context) ([]*domain.Series, error) {
 		s := &domain.Series{}
 		var count int
 		if err := rows.Scan(&s.ID, &s.Slug, &s.Title, &s.Description, &s.CreatedAt, &s.UpdatedAt, &count); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("scan series row: %w", err)
 		}
 		s.Articles = make([]domain.Article, count)
 		list = append(list, s)
 	}
-	return list, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate series rows: %w", err)
+	}
+	return list, nil
 }
 
 func (r *seriesRepository) FindBySlug(ctx context.Context, slug string) (*domain.Series, error) {
@@ -93,12 +96,18 @@ func (r *seriesRepository) Update(ctx context.Context, s *domain.Series) error {
 		`UPDATE series SET title=?, description=?, updated_at=NOW() WHERE id=?`,
 		s.Title, s.Description, s.ID,
 	)
-	return err
+	if err != nil {
+		return fmt.Errorf("update series: %w", err)
+	}
+	return nil
 }
 
 func (r *seriesRepository) Delete(ctx context.Context, slug string) error {
 	_, err := r.db.ExecContext(ctx, `DELETE FROM series WHERE slug=?`, slug)
-	return err
+	if err != nil {
+		return fmt.Errorf("delete series: %w", err)
+	}
+	return nil
 }
 
 func (r *seriesRepository) FindArticles(ctx context.Context, seriesID uint) ([]*domain.Article, error) {
@@ -107,7 +116,7 @@ func (r *seriesRepository) FindArticles(ctx context.Context, seriesID uint) ([]*
 		 FROM articles WHERE series_id=? ORDER BY series_position ASC`, seriesID,
 	)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("find series articles: %w", err)
 	}
 	defer rows.Close()
 
@@ -118,7 +127,7 @@ func (r *seriesRepository) FindArticles(ctx context.Context, seriesID uint) ([]*
 		var sID sql.NullInt64
 		var sPos sql.NullInt16
 		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.Status, &sID, &sPos, &a.CreatedAt, &a.UpdatedAt); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("scan series article row: %w", err)
 		}
 		if authorID.Valid {
 			uid := uint(authorID.Int64)
@@ -134,5 +143,8 @@ func (r *seriesRepository) FindArticles(ctx context.Context, seriesID uint) ([]*
 		}
 		articles = append(articles, a)
 	}
-	return articles, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate series article rows: %w", err)
+	}
+	return articles, nil
 }

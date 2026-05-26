@@ -52,7 +52,7 @@ func (s *projectService) Create(ctx context.Context, input domain.CreateProjectI
 func (s *projectService) Update(ctx context.Context, name string, input domain.UpdateProjectInput, callerID uint, callerRole domain.Role) (*domain.Project, error) {
 	project, err := s.projectRepo.FindByName(ctx, name)
 	if err != nil {
-		return nil, domain.ErrNotFound
+		return nil, err
 	}
 	if callerRole != domain.RoleAdmin && (project.AuthorID == nil || *project.AuthorID != callerID) {
 		return nil, domain.ErrForbidden
@@ -84,7 +84,7 @@ func (s *projectService) Update(ctx context.Context, name string, input domain.U
 func (s *projectService) Delete(ctx context.Context, name string, callerID uint, callerRole domain.Role) error {
 	project, err := s.projectRepo.FindByName(ctx, name)
 	if err != nil {
-		return domain.ErrNotFound
+		return err
 	}
 	if callerRole != domain.RoleAdmin && (project.AuthorID == nil || *project.AuthorID != callerID) {
 		return domain.ErrForbidden

@@ -65,7 +65,7 @@ func (s *articleService) Create(ctx context.Context, input domain.CreateArticleI
 func (s *articleService) Update(ctx context.Context, slug string, input domain.UpdateArticleInput, callerID uint, callerRole domain.Role) (*domain.Article, error) {
 	article, err := s.articleRepo.FindBySlug(ctx, slug)
 	if err != nil {
-		return nil, domain.ErrNotFound
+		return nil, err
 	}
 	if callerRole != domain.RoleAdmin && (article.AuthorID == nil || *article.AuthorID != callerID) {
 		return nil, domain.ErrForbidden
@@ -115,7 +115,7 @@ func (s *articleService) Update(ctx context.Context, slug string, input domain.U
 func (s *articleService) Delete(ctx context.Context, slug string, callerID uint, callerRole domain.Role) error {
 	article, err := s.articleRepo.FindBySlug(ctx, slug)
 	if err != nil {
-		return domain.ErrNotFound
+		return err
 	}
 	if callerRole != domain.RoleAdmin && (article.AuthorID == nil || *article.AuthorID != callerID) {
 		return domain.ErrForbidden

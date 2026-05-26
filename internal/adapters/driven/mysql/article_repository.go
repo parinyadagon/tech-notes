@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"log"
 	"strings"
 
 	"personal-bloggx/internal/core/domain"
@@ -59,7 +58,7 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 	var total int
 	countSQL := `SELECT COUNT(DISTINCT a.id) FROM articles a` + join + where
 	if err := r.db.QueryRowContext(ctx, countSQL, fargs...).Scan(&total); err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("count articles: %w", err)
 	}
 
 	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, a.status, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
@@ -67,7 +66,7 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 	largs := append(append([]interface{}{}, fargs...), limit, offset)
 	rows, err := r.db.QueryContext(ctx, listSQL, largs...)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("list articles: %w", err)
 	}
 	defer rows.Close()
 
@@ -80,7 +79,7 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 		var seriesSlug sql.NullString
 		var seriesTitle sql.NullString
 		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.Status, &seriesID, &seriesPos, &seriesSlug, &seriesTitle, &a.CreatedAt, &a.UpdatedAt); err != nil {
-			return nil, 0, err
+			return nil, 0, fmt.Errorf("scan article row: %w", err)
 		}
 		if authorID.Valid {
 			uid := uint(authorID.Int64)
@@ -103,13 +102,15 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 		}
 		tags, tagErr := r.categoryRepo.FindByArticleID(ctx, a.ID)
 		if tagErr != nil {
-			log.Printf("warn: load tags for article %d: %v", a.ID, tagErr)
-		} else {
-			a.Tags = dereferDomainTags(tags)
+			return nil, 0, fmt.Errorf("load tags for article %d: %w", a.ID, tagErr)
 		}
+		a.Tags = dereferDomainTags(tags)
 		articles = append(articles, a)
 	}
-	return articles, total, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("iterate article rows: %w", err)
+	}
+	return articles, total, nil
 }
 
 func (r *articleRepository) FindBySlug(ctx context.Context, slug string) (*domain.Article, error) {
@@ -140,10 +141,9 @@ func (r *articleRepository) FindBySlug(ctx context.Context, slug string) (*domai
 	}
 	tags, tagErr := r.categoryRepo.FindByArticleID(ctx, a.ID)
 	if tagErr != nil {
-		log.Printf("warn: load tags for article %d: %v", a.ID, tagErr)
-	} else {
-		a.Tags = dereferDomainTags(tags)
+		return nil, fmt.Errorf("load tags for article %d: %w", a.ID, tagErr)
 	}
+	a.Tags = dereferDomainTags(tags)
 	return a, nil
 }
 
@@ -169,12 +169,18 @@ func (r *articleRepository) Update(ctx context.Context, article *domain.Article)
 		article.Title, article.Description, article.Content, article.ReadingTime, article.Date, article.Status,
 		article.SeriesID, article.SeriesPosition, article.ID,
 	)
-	return err
+	if err != nil {
+		return fmt.Errorf("update article: %w", err)
+	}
+	return nil
 }
 
 func (r *articleRepository) Delete(ctx context.Context, slug string) error {
 	_, err := r.db.ExecContext(ctx, `DELETE FROM articles WHERE slug=?`, slug)
-	return err
+	if err != nil {
+		return fmt.Errorf("delete article: %w", err)
+	}
+	return nil
 }
 
 func dereferDomainTags(tags []*domain.Tag) []domain.Tag {

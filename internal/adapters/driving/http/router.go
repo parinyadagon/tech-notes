@@ -6,6 +6,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	echomw "github.com/labstack/echo/v4/middleware"
+	"go.uber.org/zap"
 	"golang.org/x/time/rate"
 
 	"personal-bloggx/internal/adapters/driving/http/middleware"
@@ -36,6 +37,7 @@ func NewRouter(
 	seriesSvc port.SeriesService,
 	corsOrigin string,
 	env string,
+	log *zap.Logger,
 ) *echo.Echo {
 	e := echo.New()
 	e.HideBanner = true
@@ -61,10 +63,10 @@ func NewRouter(
 		AllowCredentials: true,
 	}))
 
-	authH := NewAuthHandler(authSvc)
-	articleH := NewArticleHandler(articleSvc)
-	projectH := NewProjectHandler(projectSvc)
-	seriesH := NewSeriesHandler(seriesSvc)
+	authH := NewAuthHandler(authSvc, log)
+	articleH := NewArticleHandler(articleSvc, log)
+	projectH := NewProjectHandler(projectSvc, log)
+	seriesH := NewSeriesHandler(seriesSvc, log)
 
 	// Middleware factories
 	requireAuth := middleware.RequireAuth(authSvc)
