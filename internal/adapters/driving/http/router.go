@@ -12,7 +12,6 @@ import (
 	"personal-bloggx/internal/adapters/driving/http/middleware"
 	"personal-bloggx/internal/core/domain"
 	"personal-bloggx/internal/core/port"
-	"personal-bloggx/internal/logging"
 )
 
 const (
@@ -41,7 +40,7 @@ func NewRouter(
 ) *echo.Echo {
 	e := echo.New()
 	e.HideBanner = true
-	logging.ConfigureEcho(e, env)
+	e.Use(middleware.RequestLogger(log, env))
 
 	e.Use(echomw.Recover())
 	// Security headers: X-Content-Type-Options, X-Frame-Options, HSTS, etc.

@@ -30,6 +30,7 @@ func main() {
 		panic(fmt.Sprintf("logger: %v", err))
 	}
 	defer log.Sync() //nolint:errcheck
+	logging.SetGlobal(log)
 
 	if err := config.RunMigrations(cfg.DBDSN, "migrations"); err != nil {
 		log.Fatal("migrations failed", zap.Error(err))

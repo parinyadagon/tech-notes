@@ -37,7 +37,7 @@ func (h *AuthHandler) Login(c echo.Context) error {
 		Password: req.Password,
 	})
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	c.SetCookie(&http.Cookie{
 		Name:     middleware.SessionCookieName,
@@ -102,7 +102,7 @@ type updateUserRequest struct {
 func (h *AuthHandler) ListUsers(c echo.Context) error {
 	users, err := h.authSvc.ListUsers(c.Request().Context())
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	type userView struct {
 		ID       uint        `json:"id"`
@@ -132,7 +132,7 @@ func (h *AuthHandler) CreateUser(c echo.Context) error {
 		Role:     req.Role,
 	})
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.Created(c, map[string]interface{}{
 		"id": user.ID, "username": user.Username, "email": user.Email, "role": user.Role,
@@ -158,7 +158,7 @@ func (h *AuthHandler) UpdateUser(c echo.Context) error {
 		Role:     req.Role,
 	})
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, map[string]interface{}{
 		"id": user.ID, "username": user.Username, "email": user.Email, "role": user.Role,
@@ -171,7 +171,7 @@ func (h *AuthHandler) DeleteUser(c echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid user id")
 	}
 	if err := h.authSvc.DeleteUser(c.Request().Context(), id); err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, map[string]string{"message": "user deleted"})
 }

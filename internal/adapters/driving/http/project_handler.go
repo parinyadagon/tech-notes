@@ -23,7 +23,7 @@ func (h *ProjectHandler) List(c echo.Context) error {
 	page, limit := httphelper.ParsePagination(c)
 	projects, total, err := h.projectSvc.List(c.Request().Context(), page, limit)
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.Paged(c, projects, total, page, limit)
 }
@@ -32,7 +32,7 @@ func (h *ProjectHandler) ListAdmin(c echo.Context) error {
 	page, limit := httphelper.ParsePagination(c)
 	projects, total, err := h.projectSvc.ListAdmin(c.Request().Context(), page, limit)
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.Paged(c, projects, total, page, limit)
 }
@@ -40,7 +40,7 @@ func (h *ProjectHandler) ListAdmin(c echo.Context) error {
 func (h *ProjectHandler) GetByName(c echo.Context) error {
 	project, err := h.projectSvc.GetByName(c.Request().Context(), c.Param("name"))
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, project)
 }
@@ -70,7 +70,7 @@ func (h *ProjectHandler) Create(c echo.Context) error {
 		AuthorID:    user.ID,
 	})
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.Created(c, project)
 }
@@ -99,7 +99,7 @@ func (h *ProjectHandler) Update(c echo.Context) error {
 		Status:      req.Status,
 	}, user.ID, user.Role)
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, project)
 }
@@ -107,7 +107,7 @@ func (h *ProjectHandler) Update(c echo.Context) error {
 func (h *ProjectHandler) Delete(c echo.Context) error {
 	user := middleware.CurrentUser(c)
 	if err := h.projectSvc.Delete(c.Request().Context(), c.Param("name"), user.ID, user.Role); err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, map[string]string{"message": "project deleted"})
 }

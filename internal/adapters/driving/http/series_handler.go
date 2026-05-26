@@ -24,7 +24,7 @@ func NewSeriesHandler(seriesSvc port.SeriesService, log *zap.Logger) *SeriesHand
 func (h *SeriesHandler) List(c echo.Context) error {
 	list, err := h.seriesSvc.List(c.Request().Context())
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, list)
 }
@@ -33,7 +33,7 @@ func (h *SeriesHandler) List(c echo.Context) error {
 func (h *SeriesHandler) GetBySlug(c echo.Context) error {
 	s, err := h.seriesSvc.GetBySlug(c.Request().Context(), c.Param("slug"))
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, s)
 }
@@ -56,7 +56,7 @@ func (h *SeriesHandler) Create(c echo.Context) error {
 		Description: req.Description,
 	})
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return c.JSON(http.StatusCreated, s)
 }
@@ -77,7 +77,7 @@ func (h *SeriesHandler) Update(c echo.Context) error {
 		Description: req.Description,
 	})
 	if err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, s)
 }
@@ -85,7 +85,7 @@ func (h *SeriesHandler) Update(c echo.Context) error {
 // Delete DELETE /api/series/:slug — admin only
 func (h *SeriesHandler) Delete(c echo.Context) error {
 	if err := h.seriesSvc.Delete(c.Request().Context(), c.Param("slug")); err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return c.NoContent(http.StatusNoContent)
 }
@@ -105,7 +105,7 @@ func (h *SeriesHandler) AssignArticle(c echo.Context) error {
 		SeriesSlug: req.SeriesSlug,
 		Position:   req.Position,
 	}); err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return c.NoContent(http.StatusNoContent)
 }
@@ -133,7 +133,7 @@ func (h *SeriesHandler) BatchAssignArticles(c echo.Context) error {
 		SeriesSlug: c.Param("slug"),
 		Articles:   items,
 	}); err != nil {
-		return httphelper.HandleError(c, err, h.log)
+		return httphelper.HandleError(c, err)
 	}
 	return c.NoContent(http.StatusNoContent)
 }

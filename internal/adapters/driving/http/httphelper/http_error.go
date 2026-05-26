@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
-	"go.uber.org/zap"
 
+	"personal-bloggx/internal/adapters/driving/http/middleware"
 	"personal-bloggx/internal/core/domain"
 	"personal-bloggx/utils/errs"
 )
@@ -35,29 +35,15 @@ func MapError(err error) *echo.HTTPError {
 	}
 }
 
-// HandleError is the single logging point for handler errors.
+// HandleError stores the original error in the Echo context (so the
+// RequestLogger middleware can include it in the access log), then returns a
+// sanitised *echo.HTTPError safe to send to the client.
 //
-// Rules:
-//   - 5xx (unexpected): logged at ERROR with full error chain for debugging.
-//   - 4xx (expected domain errors): logged at WARN — useful for audit but not alarming.
-//
-// The HTTP response always uses the sanitized message from MapError;
-// internal error details are never sent to the client.
-func HandleError(c echo.Context, err error, log *zap.Logger) error {
-	httpErr := MapError(err)
-	if httpErr.Code >= http.StatusInternalServerError {
-		log.Error("internal server error",
-			zap.String("method", c.Request().Method),
-			zap.String("path", c.Request().URL.Path),
-			zap.Error(err),
-		)
-	} else {
-		log.Warn("request error",
-			zap.String("method", c.Request().Method),
-			zap.String("path", c.Request().URL.Path),
-			zap.Int("status", httpErr.Code),
-			zap.Error(err),
-		)
-	}
-	return httpErr
+// All access-log writing — including log level selection — is centralised in
+// the RequestLogger middleware; nothing is logged here.
+func HandleError(c echo.Context, err error) error {
+	// Store the original error before sanitisation so the RequestLogger
+	// middleware can read it from c.Get(middleware.ErrorDetailKey).
+	c.Set(middleware.ErrorDetailKey, err)
+	return MapError(err)
 }

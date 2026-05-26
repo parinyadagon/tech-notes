@@ -1,78 +1,60 @@
 package logging
 
 import (
-	"github.com/labstack/echo/v4"
-	echomw "github.com/labstack/echo/v4/middleware"
-	gommonlog "github.com/labstack/gommon/log"
+	"context"
+	"sync/atomic"
+	"unsafe"
+
 	"go.uber.org/zap"
 )
 
-// NewLogger creates a configured *zap.Logger.
+// global is the fallback logger used by FromContext when no logger is stored
+// in the context (e.g. background goroutines started before the first request).
+// Initialised to a no-op logger; replaced by SetGlobal in main.go.
+var global unsafe.Pointer // stores *zap.Logger
+
+func init() {
+	nop := zap.NewNop()
+	atomic.StorePointer(&global, unsafe.Pointer(nop))
+}
+
+// SetGlobal replaces the package-level fallback logger.
+// Call this once in main after NewLogger returns.
+func SetGlobal(l *zap.Logger) {
+	atomic.StorePointer(&global, unsafe.Pointer(l))
+}
+
+func getGlobal() *zap.Logger {
+	return (*zap.Logger)(atomic.LoadPointer(&global))
+}
+
+// NewLogger creates a configured *zap.Logger with caller information enabled.
 //
 //   - "production"  → JSON output, WARN level and above
 //   - anything else → console output, DEBUG level and above
 func NewLogger(env string) (*zap.Logger, error) {
 	if env == "production" {
-		return zap.NewProduction()
+		cfg := zap.NewProductionConfig()
+		return cfg.Build(zap.AddCaller())
 	}
-	return zap.NewDevelopment()
+	cfg := zap.NewDevelopmentConfig()
+	return cfg.Build(zap.AddCaller())
 }
 
-// ConfigureEcho sets the Echo logger level and attaches request logging
-// middleware appropriate for the given environment.
-//
-//   - "production"  → WARN level; logs only 4xx and 5xx requests
-//   - anything else → DEBUG level; logs every request
-func ConfigureEcho(e *echo.Echo, env string) {
-	if env == "production" {
-		e.Logger.SetLevel(gommonlog.WARN)
-		e.Use(echomw.RequestLoggerWithConfig(productionLoggerConfig()))
-	} else {
-		e.Logger.SetLevel(gommonlog.DEBUG)
-		e.Use(echomw.RequestLoggerWithConfig(developmentLoggerConfig()))
-	}
+// contextKey is an unexported type used as the context value key for a Logger.
+type contextKey struct{}
+
+// WithLogger returns a new context carrying the given logger.
+func WithLogger(ctx context.Context, l *zap.Logger) context.Context {
+	return context.WithValue(ctx, contextKey{}, l)
 }
 
-func developmentLoggerConfig() echomw.RequestLoggerConfig {
-	return echomw.RequestLoggerConfig{
-		LogMethod:   true,
-		LogURI:      true,
-		LogStatus:   true,
-		LogLatency:  true,
-		LogRemoteIP: true,
-		LogError:    true,
-		HandleError: true,
-		LogValuesFunc: func(c echo.Context, v echomw.RequestLoggerValues) error {
-			if v.Error != nil {
-				c.Logger().Errorf("REQUEST method=%s uri=%s status=%d latency=%s ip=%s error=%v",
-					v.Method, v.URI, v.Status, v.Latency, v.RemoteIP, v.Error)
-			} else {
-				c.Logger().Infof("REQUEST method=%s uri=%s status=%d latency=%s ip=%s",
-					v.Method, v.URI, v.Status, v.Latency, v.RemoteIP)
-			}
-			return nil
-		},
+// FromContext returns the logger stored in ctx.
+// Falls back to the package-level global logger if none is found,
+// so callers in background goroutines always get a working logger.
+func FromContext(ctx context.Context) *zap.Logger {
+	if l, ok := ctx.Value(contextKey{}).(*zap.Logger); ok && l != nil {
+		return l
 	}
-}
-
-func productionLoggerConfig() echomw.RequestLoggerConfig {
-	return echomw.RequestLoggerConfig{
-		LogMethod:   true,
-		LogURI:      true,
-		LogStatus:   true,
-		LogLatency:  true,
-		LogRemoteIP: true,
-		LogError:    true,
-		HandleError: true,
-		LogValuesFunc: func(c echo.Context, v echomw.RequestLoggerValues) error {
-			if v.Error != nil || v.Status >= 500 {
-				c.Logger().Errorf("REQUEST method=%s uri=%s status=%d latency=%s ip=%s error=%v",
-					v.Method, v.URI, v.Status, v.Latency, v.RemoteIP, v.Error)
-			} else if v.Status >= 400 {
-				c.Logger().Warnf("REQUEST method=%s uri=%s status=%d latency=%s ip=%s",
-					v.Method, v.URI, v.Status, v.Latency, v.RemoteIP)
-			}
-			return nil
-		},
-	}
+	return getGlobal()
 }
