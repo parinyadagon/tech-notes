@@ -19,7 +19,9 @@ export async function createProjectAction(_prev: ActionState, formData: FormData
       name,
       description: String(formData.get("description") ?? ""),
       href: String(formData.get("href") ?? ""),
+      demo_href: String(formData.get("demo_href") ?? "") || undefined,
       year: String(formData.get("year") ?? String(new Date().getFullYear())),
+      status: (formData.get("status") as "draft" | "published") || "draft",
     });
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
@@ -38,18 +40,24 @@ export async function createProjectAction(_prev: ActionState, formData: FormData
 // ---------------------------------------------------------------------------
 
 export async function updateProjectAction(name: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const newName = String(formData.get("name") ?? "").trim();
   try {
     await updateProject(name, {
+      name: newName && newName !== name ? newName : undefined,
       description: String(formData.get("description") ?? ""),
       href: String(formData.get("href") ?? ""),
+      demo_href: String(formData.get("demo_href") ?? "") || undefined,
       year: String(formData.get("year") ?? ""),
+      status: (formData.get("status") as "draft" | "published") || undefined,
     });
   } catch (err) {
     return { error: err instanceof ApiError ? err.message : "Failed to update project." };
   }
 
+  const redirectName = newName || name;
   revalidatePath("/secure/projects");
   revalidatePath("/projects");
+  revalidatePath(`/secure/projects/${redirectName}`);
   redirect("/secure/projects");
 }
 
@@ -66,4 +74,20 @@ export async function deleteProjectAction(name: string): Promise<void> {
   revalidatePath("/secure/projects");
   revalidatePath("/projects");
   redirect("/secure/projects");
+}
+
+// ---------------------------------------------------------------------------
+// Publish / Unpublish
+// ---------------------------------------------------------------------------
+
+export async function publishProjectAction(name: string): Promise<void> {
+  await updateProject(name, { status: "published" });
+  revalidatePath("/secure/projects");
+  revalidatePath("/projects");
+}
+
+export async function unpublishProjectAction(name: string): Promise<void> {
+  await updateProject(name, { status: "draft" });
+  revalidatePath("/secure/projects");
+  revalidatePath("/projects");
 }

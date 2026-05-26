@@ -26,6 +26,15 @@ func (h *ProjectHandler) List(c echo.Context) error {
 	return httphelper.Paged(c, projects, total, page, limit)
 }
 
+func (h *ProjectHandler) ListAdmin(c echo.Context) error {
+	page, limit := httphelper.ParsePagination(c)
+	projects, total, err := h.projectSvc.ListAdmin(c.Request().Context(), page, limit)
+	if err != nil {
+		return httphelper.MapError(err)
+	}
+	return httphelper.Paged(c, projects, total, page, limit)
+}
+
 func (h *ProjectHandler) GetByName(c echo.Context) error {
 	project, err := h.projectSvc.GetByName(c.Request().Context(), c.Param("name"))
 	if err != nil {
@@ -38,7 +47,9 @@ type createProjectRequest struct {
 	Name        string `json:"name"        validate:"required,min=1,max=255"`
 	Description string `json:"description" validate:"max=2000"`
 	Href        string `json:"href"        validate:"max=512"`
+	DemoHref    string `json:"demo_href"   validate:"max=512"`
 	Year        string `json:"year"        validate:"len=4"`
+	Status      string `json:"status"      validate:"omitempty,oneof=draft published"`
 }
 
 func (h *ProjectHandler) Create(c echo.Context) error {
@@ -51,7 +62,9 @@ func (h *ProjectHandler) Create(c echo.Context) error {
 		Name:        req.Name,
 		Description: req.Description,
 		Href:        req.Href,
+		DemoHref:    req.DemoHref,
 		Year:        req.Year,
+		Status:      req.Status,
 		AuthorID:    user.ID,
 	})
 	if err != nil {
@@ -61,9 +74,12 @@ func (h *ProjectHandler) Create(c echo.Context) error {
 }
 
 type updateProjectRequest struct {
+	Name        *string `json:"name"        validate:"omitempty,min=1,max=255"`
 	Description *string `json:"description" validate:"omitempty,max=2000"`
 	Href        *string `json:"href"        validate:"omitempty,max=512"`
+	DemoHref    *string `json:"demo_href"   validate:"omitempty,max=512"`
 	Year        *string `json:"year"        validate:"omitempty,len=4"`
+	Status      *string `json:"status"      validate:"omitempty,oneof=draft published"`
 }
 
 func (h *ProjectHandler) Update(c echo.Context) error {
@@ -73,9 +89,12 @@ func (h *ProjectHandler) Update(c echo.Context) error {
 	}
 	user := middleware.CurrentUser(c)
 	project, err := h.projectSvc.Update(c.Request().Context(), c.Param("name"), domain.UpdateProjectInput{
+		Name:        req.Name,
 		Description: req.Description,
 		Href:        req.Href,
+		DemoHref:    req.DemoHref,
 		Year:        req.Year,
+		Status:      req.Status,
 	}, user.ID, user.Role)
 	if err != nil {
 		return httphelper.MapError(err)

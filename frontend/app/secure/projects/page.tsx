@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Pencil, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { getProjects } from "@/lib/api.server";
+import { getAdminProjects } from "@/lib/api.server";
 import { DeleteProjectButton } from "./_components/delete-project-button";
 
 export default async function SecureProjectsPage() {
-  const { data: projectsRaw } = await getProjects(1, 200);
+  const { data: projectsRaw } = await getAdminProjects(1, 200);
   const projects = projectsRaw ?? [];
 
   return (
@@ -23,7 +23,17 @@ export default async function SecureProjectsPage() {
           {projects.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-4 py-4">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-mono text-sm font-medium text-foreground">{p.name}</p>
+                <div className="flex items-center gap-2">
+                  <p className="truncate font-mono text-sm font-medium text-foreground">{p.name}</p>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
+                      p.status === "published"
+                        ? "bg-green-500/10 text-green-600 ring-1 ring-green-500/20"
+                        : "bg-muted text-muted-foreground ring-1 ring-border"
+                    }`}>
+                    {p.status}
+                  </span>
+                </div>
                 <p className="mt-1 truncate text-xs text-muted-foreground">
                   {p.year} · {p.description}
                 </p>

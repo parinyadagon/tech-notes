@@ -67,7 +67,9 @@ export type Project = {
   name: string;
   description: string;
   href: string;
+  demo_href: string;
   year: string;
+  status: "draft" | "published";
   author_id: number | null;
   created_at: string;
   updated_at: string;
@@ -233,6 +235,11 @@ export async function getProjects(page = 1, limit = 10): Promise<PagedResponse<P
   return serverFetch<PagedResponse<Project>>(`/api/projects?${params}`);
 }
 
+export async function getAdminProjects(page = 1, limit = 200): Promise<PagedResponse<Project>> {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  return serverFetch<PagedResponse<Project>>(`/api/projects/admin?${params}`);
+}
+
 export async function getProject(name: string): Promise<Project> {
   const res = await serverFetch<ApiResponse<Project>>(`/api/projects/${name}`);
   return res.data;
@@ -242,7 +249,9 @@ export type CreateProjectPayload = {
   name: string;
   description: string;
   href: string;
+  demo_href?: string;
   year: string;
+  status?: "draft" | "published";
 };
 
 export async function createProject(payload: CreateProjectPayload): Promise<Project> {
@@ -253,7 +262,7 @@ export async function createProject(payload: CreateProjectPayload): Promise<Proj
   return res.data;
 }
 
-export type UpdateProjectPayload = Partial<Omit<CreateProjectPayload, "name">>;
+export type UpdateProjectPayload = Partial<Omit<CreateProjectPayload, "name">> & { name?: string };
 
 export async function updateProject(name: string, payload: UpdateProjectPayload): Promise<Project> {
   const res = await serverFetch<ApiResponse<Project>>(`/api/projects/${name}`, {

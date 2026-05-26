@@ -125,6 +125,7 @@ func NewRouter(
 	// Same rules as Articles
 	proj := api.Group("/projects")
 	proj.GET("", projectH.List)
+	proj.GET("/admin", projectH.ListAdmin, requireAuth, requireContentRole)
 	proj.GET("/:name", projectH.GetByName)
 	proj.POST("", projectH.Create, requireAuth, requireContentRole, writeRateLimiter)
 	proj.PUT("/:name", projectH.Update, requireAuth, requireContentRole, writeRateLimiter)

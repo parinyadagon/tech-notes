@@ -20,17 +20,27 @@ func (s *projectService) List(ctx context.Context, page, limit int) ([]*domain.P
 	return s.projectRepo.List(ctx, page, limit)
 }
 
+func (s *projectService) ListAdmin(ctx context.Context, page, limit int) ([]*domain.Project, int, error) {
+	return s.projectRepo.ListAdmin(ctx, page, limit)
+}
+
 func (s *projectService) GetByName(ctx context.Context, name string) (*domain.Project, error) {
 	return s.projectRepo.FindByName(ctx, name)
 }
 
 func (s *projectService) Create(ctx context.Context, input domain.CreateProjectInput) (*domain.Project, error) {
 	authorID := input.AuthorID
+	status := input.Status
+	if status == "" {
+		status = "draft"
+	}
 	project := &domain.Project{
 		Name:        input.Name,
 		Description: input.Description,
 		Href:        input.Href,
+		DemoHref:    input.DemoHref,
 		Year:        input.Year,
+		Status:      status,
 		AuthorID:    &authorID,
 	}
 	if err := s.projectRepo.Create(ctx, project); err != nil {
@@ -50,11 +60,20 @@ func (s *projectService) Update(ctx context.Context, name string, input domain.U
 	if input.Description != nil {
 		project.Description = *input.Description
 	}
+	if input.Name != nil {
+		project.Name = *input.Name
+	}
 	if input.Href != nil {
 		project.Href = *input.Href
 	}
+	if input.DemoHref != nil {
+		project.DemoHref = *input.DemoHref
+	}
 	if input.Year != nil {
 		project.Year = *input.Year
+	}
+	if input.Status != nil {
+		project.Status = *input.Status
 	}
 	if err := s.projectRepo.Update(ctx, project); err != nil {
 		return nil, err

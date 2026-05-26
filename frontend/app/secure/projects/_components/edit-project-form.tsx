@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DeleteProjectButton } from "./delete-project-button";
+import { PublishToggle } from "./publish-toggle";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -32,25 +33,41 @@ export function EditProjectForm({ project }: { project: Project }) {
         <ArrowLeft size={12} /> Back
       </Link>
       <div className="mt-4 flex items-center justify-between gap-4">
-        <h2 className="text-lg font-medium text-foreground">Edit project</h2>
-        <DeleteProjectButton name={project.name} />
+        <div className="flex items-center gap-3">
+          <h2 className="text-lg font-medium text-foreground">Edit project</h2>
+          <span
+            className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
+              project.status === "published"
+                ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+            }`}>
+            {project.status ?? "draft"}
+          </span>
+        </div>
+        <div className="flex gap-2">
+          <PublishToggle name={project.name} status={project.status ?? "draft"} />
+          <DeleteProjectButton name={project.name} />
+        </div>
       </div>
 
       <form action={action} className="mt-6 space-y-5">
         <Field label="Name">
-          <Input value={project.name} disabled />
+          <Input name="name" defaultValue={project.name} />
         </Field>
         <Field label="Description">
           <Textarea name="description" defaultValue={project.description} rows={3} />
         </Field>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="URL">
+          <Field label="GitHub URL">
             <Input type="url" name="href" defaultValue={project.href ?? ""} />
           </Field>
           <Field label="Year">
             <Input name="year" defaultValue={String(project.year ?? "")} />
           </Field>
         </div>
+        <Field label="Demo URL">
+          <Input type="url" name="demo_href" defaultValue={project.demo_href ?? ""} placeholder="https://…  (optional)" />
+        </Field>
 
         {state.error && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>}
 

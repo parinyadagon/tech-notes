@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, GitFork } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { Pagination } from "@/components/pagination";
 import { getProjects } from "@/lib/api.server";
@@ -33,29 +33,51 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
   return (
     <SiteShell>
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-20">
-        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Projects</p>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Things I&apos;ve built.</h1>
-        <p className="mt-4 max-w-xl text-muted-foreground">A small, selective list. Each one solved a real problem I had.</p>
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+        <section className="pt-20 pb-16">
+          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Projects</p>
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Things I&apos;ve built.</h1>
+          <p className="mt-4 max-w-xl text-muted-foreground">A small, selective list. Each one solved a real problem I had.</p>
+        </section>
 
-        <ul className="mt-12 divide-y divide-border border-t border-border">
-          {projects.map((p) => (
-            <li key={p.id}>
-              <a href={p.href} target="_blank" rel="noreferrer" className="group flex items-baseline gap-4 py-6">
-                <span className="w-16 shrink-0 font-mono text-xs uppercase tracking-wider text-muted-foreground">{p.year}</span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="flex items-center gap-1.5 font-mono text-base font-medium text-foreground transition-colors group-hover:text-muted-foreground">
-                    {p.name}
-                    <ArrowUpRight size={14} className="opacity-0 transition-opacity group-hover:opacity-100" />
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">{p.description}</p>
+        <section className="border-t border-border pt-8">
+          <h2 className="sr-only">Projects</h2>
+          <ul className="space-y-3">
+            {projects.map((p) => (
+              <li key={p.id}>
+                <div className="group block rounded-lg border border-border/50 bg-card p-5 transition-all duration-200 hover:border-border hover:-translate-y-0.5 hover:shadow-md">
+                  <h2 className="text-base font-medium leading-snug text-foreground">{p.name}</h2>
+                  {p.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{p.description}</p>}
+                  <div className="mt-3 flex items-center gap-3">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{p.year}</span>
+                    {p.href && (
+                      <a
+                        href={p.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+                        onClick={(e) => e.stopPropagation()}>
+                        <GitFork size={11} /> Source
+                      </a>
+                    )}
+                    {p.demo_href && (
+                      <a
+                        href={p.demo_href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-primary hover:text-primary/80 transition-colors"
+                        onClick={(e) => e.stopPropagation()}>
+                        Demo <ArrowUpRight size={11} />
+                      </a>
+                    )}
+                  </div>
                 </div>
-              </a>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
 
-        <Pagination currentPage={page} totalPages={totalPages} to="/projects" />
+          <Pagination currentPage={page} totalPages={totalPages} to="/projects" />
+        </section>
       </div>
     </SiteShell>
   );
