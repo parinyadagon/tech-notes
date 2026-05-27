@@ -45,7 +45,7 @@ export default async function SeriesDetailPage({ params }: { params: Promise<{ s
           <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
             Series · {articles.length} {articles.length === 1 ? "part" : "parts"}
           </p>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{series.title}</h1>
+          <h1 className="mt-4 text-h1 font-bold text-foreground">{series.title}</h1>
           {series.description && <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{series.description}</p>}
         </header>
 

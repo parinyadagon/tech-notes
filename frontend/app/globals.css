@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-ibm-plex-sans-thai), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-heading: var(--font-inter), var(--font-ibm-plex-sans-thai), ui-sans-serif, sans-serif;
+  --font-heading: var(--font-sans);
   /* Type scale — driven by CSS custom properties for responsive overrides */
   --text-h1: var(--font-size-h1);
   --text-h2: var(--font-size-h2);

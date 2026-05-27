@@ -17,7 +17,7 @@ export default async function SeriesListPage() {
     <SiteShell>
       <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-20 pb-20">
         <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Series</p>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Deep-dives.</h1>
+        <h1 className="mt-4 text-h1 font-bold text-foreground">Deep-dives.</h1>
         <p className="mt-4 max-w-xl text-muted-foreground">Multi-part explorations on topics worth covering properly.</p>
 
         <div className="mt-12">
@@ -36,8 +36,10 @@ export default async function SeriesListPage() {
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <div className="mt-4 flex-1">
-                        <h2 className="text-base font-semibold leading-snug text-foreground group-hover:underline underline-offset-4">{s.title}</h2>
-                        {s.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{s.description}</p>}
+                        <h2 className="text-[1.0625rem] font-semibold leading-snug text-foreground group-hover:underline underline-offset-4">
+                          {s.title}
+                        </h2>
+                        {s.description && <p className="mt-1.5 line-clamp-2 text-[0.9375rem] text-muted-foreground">{s.description}</p>}
                       </div>
                       <div className="mt-5 flex items-center justify-between">
                         <span className="rounded-full bg-muted px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
