@@ -42,8 +42,8 @@ export function ArticleCard({ article, showSeries = true, showMeta = true }: Pro
           </span>
         </div>
       )}
-      <h3 className="text-base font-medium leading-snug text-foreground group-hover:underline underline-offset-4">{article.title}</h3>
-      {article.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{article.description}</p>}
+      <h3 className="text-[1.0625rem] font-medium leading-snug text-foreground group-hover:underline underline-offset-4">{article.title}</h3>
+      {article.description && <p className="mt-1.5 line-clamp-2 text-[0.9375rem] text-muted-foreground">{article.description}</p>}
       {showMeta && (
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <time dateTime={article.date} className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
