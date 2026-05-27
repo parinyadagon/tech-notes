@@ -283,6 +283,14 @@
 .prose-article li {
   margin-bottom: 0.4rem;
 }
+.prose-article strong {
+  font-weight: 650;
+  color: var(--color-foreground);
+}
+.prose-article em {
+  font-style: italic;
+  color: var(--color-foreground);
+}
 .prose-article blockquote {
   border-left: 2px solid var(--color-border);
   padding-left: 1rem;
