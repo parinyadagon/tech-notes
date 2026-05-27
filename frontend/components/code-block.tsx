@@ -7,21 +7,22 @@ import { createOnigurumaEngine } from "shiki/engine/oniguruma";
 import { useTheme } from "./theme-provider";
 
 const highlighterPromise = (async () => {
-  const [ts, tsx, bash, json, css, html] = await Promise.all([
+  const [ts, tsx, bash, json, css, html, go, sql, yaml, mdx] = await Promise.all([
     import("shiki/langs/typescript.mjs"),
     import("shiki/langs/tsx.mjs"),
     import("shiki/langs/bash.mjs"),
     import("shiki/langs/json.mjs"),
     import("shiki/langs/css.mjs"),
     import("shiki/langs/html.mjs"),
+    import("shiki/langs/go.mjs"),
+    import("shiki/langs/sql.mjs"),
+    import("shiki/langs/yaml.mjs"),
+    import("shiki/langs/mdx.mjs"),
   ]);
-  const [dark, light] = await Promise.all([
-    import("shiki/themes/github-dark-dimmed.mjs"),
-    import("shiki/themes/github-light.mjs"),
-  ]);
+  const [dark, light] = await Promise.all([import("shiki/themes/github-dark-dimmed.mjs"), import("shiki/themes/github-light.mjs")]);
   return createHighlighterCore({
     themes: [dark.default, light.default],
-    langs: [ts.default, tsx.default, bash.default, json.default, css.default, html.default],
+    langs: [ts.default, tsx.default, bash.default, json.default, css.default, html.default, go.default, sql.default, yaml.default, mdx.default],
     engine: createOnigurumaEngine(() => import("shiki/wasm")),
   });
 })();
@@ -73,14 +74,11 @@ export function CodeBlock({ code, lang = "ts" }: Props) {
   return (
     <div className="group relative my-6">
       <div className="flex items-center justify-between rounded-t-lg border border-b-0 border-border bg-muted/40 px-3 py-1.5">
-        <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-          {lang}
-        </span>
+        <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{lang}</span>
         <button
           onClick={handleCopy}
           aria-label="Copy code"
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        >
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
           {copied ? <Check size={12} /> : <Copy size={12} />}
           {copied ? "Copied" : "Copy"}
         </button>

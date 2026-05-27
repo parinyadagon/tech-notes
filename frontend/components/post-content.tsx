@@ -12,11 +12,15 @@ export function ArticleContent({ source }: { source: string }) {
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw]}
         components={{
+          pre({ children }) {
+            // Let CodeBlock handle all its own styling — strip the default <pre> wrapper
+            return <>{children}</>;
+          },
           code({ className, children, ...props }) {
             const match = /language-(\w+)/.exec(className || "");
             const isBlock = !props.node?.position || String(children).includes("\n");
-            if (match && isBlock) {
-              return <CodeBlock code={String(children).replace(/\n$/, "")} lang={match[1]} />;
+            if (isBlock) {
+              return <CodeBlock code={String(children).replace(/\n$/, "")} lang={match?.[1] ?? "text"} />;
             }
             return (
               <code className={className} {...props}>
