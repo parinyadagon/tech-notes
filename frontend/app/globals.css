@@ -9,7 +9,14 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-ibm-plex-sans-thai), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-inter), var(--font-ibm-plex-sans-thai), ui-sans-serif, sans-serif;
+  /* Type scale — driven by CSS custom properties for responsive overrides */
+  --text-h1: var(--font-size-h1);
+  --text-h2: var(--font-size-h2);
+  --text-h3: var(--font-size-h3);
+  --text-h4: var(--font-size-h4);
+  --text-body: var(--font-size-body);
+  --text-caption: var(--font-size-caption);
   --color-subtle: var(--subtle);
   --color-code-bg: var(--code-bg);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -53,6 +60,13 @@
 /* Light */
 :root {
   --radius: 6px;
+  /* Type scale — Major Third (×1.25), base 17px */
+  --font-size-h1: 2.5rem; /* 40px */
+  --font-size-h2: 1.875rem; /* 30px */
+  --font-size-h3: 1.375rem; /* 22px */
+  --font-size-h4: 1.125rem; /* 18px */
+  --font-size-body: 1.0625rem; /* 17px */
+  --font-size-caption: 0.875rem; /* 14px */
   /* 60% — warm off-white (parchment) */
   --background: oklch(0.97 0.005 90);
   --card: oklch(0.985 0.004 90);
@@ -77,6 +91,7 @@
   --ring: oklch(0.5 0.1 235);
   --subtle: oklch(0.62 0.01 240);
   --code-bg: oklch(0.93 0.006 90);
+  --prose-body: oklch(0.34 0.008 255); /* softer body text — readable but less harsh than foreground */
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -90,6 +105,18 @@
   --sidebar-accent-foreground: oklch(0.32 0.085 235);
   --sidebar-border: oklch(0.9 0.006 90);
   --sidebar-ring: oklch(0.5 0.1 235);
+}
+
+/* Mobile type scale — scales down at ≤768px */
+@media (max-width: 768px) {
+  :root {
+    --font-size-h1: 1.875rem; /* 30px */
+    --font-size-h2: 1.5rem; /* 24px */
+    --font-size-h3: 1.1875rem; /* 19px */
+    --font-size-h4: 1.0625rem; /* 17px */
+    --font-size-body: 1rem; /* 16px */
+    --font-size-caption: 0.8125rem; /* 13px */
+  }
 }
 
 /* Dark — deep slate-charcoal */
@@ -118,6 +145,7 @@
   --ring: oklch(0.62 0.09 235);
   --subtle: oklch(0.53 0.01 240);
   --code-bg: oklch(0.17 0.006 255);
+  --prose-body: oklch(0.8 0.005 90); /* softer warm off-white for dark mode body text */
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -153,40 +181,83 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-size: var(--font-size-body);
+    line-height: 1.8;
   }
   ::selection {
     background-color: oklch(from var(--foreground) l c h / 0.18);
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+    font-feature-settings: "cv11", "ss01";
+    color: var(--color-foreground);
+  }
+  h1 {
+    font-size: var(--font-size-h1);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+  h2 {
+    font-size: var(--font-size-h2);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  h3 {
+    font-size: var(--font-size-h3);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+  h4 {
+    font-size: var(--font-size-h4);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
   }
 }
 
 /* Article prose */
 .prose-article {
-  color: var(--color-foreground);
-  font-size: 1.0625rem;
-  line-height: 1.75;
+  color: var(--prose-body);
+  font-size: var(--font-size-body);
+  line-height: 1.8; /* 1.8 required for Thai glyph breathing room */
 }
 .prose-article h1,
 .prose-article h2,
 .prose-article h3,
 .prose-article h4 {
+  font-family: var(--font-heading);
   color: var(--color-foreground);
-  font-weight: 600;
-  letter-spacing: -0.02em;
   scroll-margin-top: 6rem;
 }
 .prose-article h1 {
-  font-size: 2.25rem;
-  line-height: 1.15;
+  font-size: var(--font-size-h1);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   margin-top: 0;
   margin-bottom: 1.5rem;
 }
 .prose-article h2 {
-  font-size: 1.5rem;
+  font-size: var(--font-size-h2);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   margin-top: 2.75rem;
   margin-bottom: 1rem;
 }
 .prose-article h3 {
-  font-size: 1.2rem;
+  font-size: var(--font-size-h3);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
   margin-top: 2rem;
   margin-bottom: 0.75rem;
 }
@@ -194,14 +265,16 @@
   margin-bottom: 1.25rem;
 }
 .prose-article a {
-  color: var(--color-foreground);
+  color: var(--color-accent-foreground);
   text-decoration: underline;
-  text-decoration-color: var(--color-border);
+  text-decoration-color: color-mix(in oklch, currentColor 35%, transparent);
   text-underline-offset: 3px;
-  transition: text-decoration-color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    text-decoration-color 0.15s ease;
 }
 .prose-article a:hover {
-  text-decoration-color: var(--color-foreground);
+  text-decoration-color: currentColor;
 }
 .prose-article ul,
 .prose-article ol {
