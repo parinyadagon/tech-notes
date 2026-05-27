@@ -95,24 +95,22 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </Link>
         {article.series && <SeriesBanner series={article.series} />}
         <header className="mt-10 mb-10">
-          <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+          <h1 className="text-3xl sm:text-4xl font-semibold leading-tight tracking-tight text-foreground">{article.title}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">
             <time dateTime={article.date}>{formatDate(article.date)}</time>
             <span className="text-border">·</span>
             <span>{article.reading_time}</span>
+            {article.tags && article.tags.length > 0 && (
+              <>
+                <span className="text-border">·</span>
+                {article.tags.map((tag) => (
+                  <span key={tag.id} className="rounded-full border border-border px-2.5 py-0.5 text-[10px]">
+                    {tag.name}
+                  </span>
+                ))}
+              </>
+            )}
           </div>
-          <h1 className="mt-4 text-3xl sm:text-4xl font-semibold leading-tight tracking-tight text-foreground">{article.title}</h1>
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{article.description}</p>
-          {article.tags && article.tags.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {article.tags.map((tag) => (
-                <span
-                  key={tag.id}
-                  className="inline-block rounded-full border border-border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                  {tag.name}
-                </span>
-              ))}
-            </div>
-          )}
         </header>
         <ArticleContent source={article.content} />
         <ShareButtons url={`${SITE_URL}/articles/${article.slug}`} title={article.title} />
