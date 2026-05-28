@@ -105,28 +105,31 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground">
           <ArrowLeft size={12} /> Back to all articles
         </Link>
-        <header className="mt-10 mb-10">
-          <h1 className="text-3xl sm:text-4xl font-semibold leading-tight tracking-tight text-foreground">{article.title}</h1>
-          <div className="mt-3 flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+        <header className="mt-12 mb-12 border-b border-border pb-8">
+          <h1 className="max-w-3xl text-3xl font-semibold leading-tight text-foreground sm:text-4xl">{article.title}</h1>
+          <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">
             <time dateTime={article.date}>{formatDate(article.date)}</time>
-            <span className="text-border">·</span>
+            <span aria-hidden="true" className="text-border">
+              /
+            </span>
             <span>{article.reading_time}</span>
-            <span className="text-border">ยท</span>
-            <span className="inline-flex items-center gap-1">
+            <span aria-hidden="true" className="text-border">
+              /
+            </span>
+            <span className="inline-flex items-center gap-1.5">
               <Eye size={12} />
               {formatViews(article.view_count)} views
             </span>
-            {article.tags && article.tags.length > 0 && (
-              <>
-                <span className="text-border">·</span>
-                {article.tags.map((tag) => (
-                  <span key={tag.id} className="rounded-full border border-border px-2.5 py-0.5 text-[10px]">
-                    {tag.name}
-                  </span>
-                ))}
-              </>
-            )}
           </div>
+          {article.tags && article.tags.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {article.tags.map((tag) => (
+                <span key={tag.id} className="rounded-full border border-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  {tag.name}
+                </span>
+              ))}
+            </div>
+          )}
         </header>
         <ArticleContent source={article.content} />
         <ShareButtons url={`${SITE_URL}/articles/${article.slug}`} title={article.title} />

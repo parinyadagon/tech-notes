@@ -45,7 +45,7 @@ export function EditArticleForm({ article }: { article: Article }) {
           </span>
         </div>
         <div className="flex gap-2">
-          <Link href={`/secure/articles/${article.slug}/preview`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <Link href={`/articles/${article.slug}/preview`} className={buttonVariants({ variant: "outline", size: "sm" })}>
             <Eye size={14} />
             Preview
           </Link>
