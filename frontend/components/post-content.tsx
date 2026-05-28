@@ -1,7 +1,9 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+import { CodeBlock } from "./code-block";
 
 const sanitizeSchema = {
   ...defaultSchema,
@@ -33,11 +35,14 @@ export function ArticleContent({ source }: { source: string }) {
     <div className="prose-article">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
+        rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema], rehypeHighlight]}
         components={{
-          code({ className, children, ...props }) {
+          pre({ children }) {
+            return <CodeBlock>{children}</CodeBlock>;
+          },
+          code({ className, children }) {
             return (
-              <code className={className} {...props}>
+              <code className={className}>
                 {children}
               </code>
             );

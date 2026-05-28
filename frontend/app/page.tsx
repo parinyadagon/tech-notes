@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { SiteShell } from "@/components/site-shell";
 import { Pagination } from "@/components/pagination";
 import { ArticleCard } from "@/components/article-card";
@@ -9,6 +10,7 @@ const PAGE_SIZE = 5;
 export const revalidate = 300;
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const { page: pageParam } = await searchParams;
   const page = Math.max(1, Number(pageParam ?? "1") || 1);
 
@@ -19,6 +21,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   return (
     <SiteShell>
       <script
+        nonce={nonce}
+        suppressHydrationWarning
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({

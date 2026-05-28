@@ -19,4 +19,13 @@ describe("ArticleContent", () => {
     expect(container.querySelector("[onerror]")).not.toBeInTheDocument();
     expect(container.querySelector("a")?.getAttribute("href") ?? "").not.toContain("javascript:");
   });
+
+  it("renders fenced code blocks with a language label and copy button", () => {
+    render(<ArticleContent source={"```ts\nconst value = 1;\n```"} />);
+
+    expect(screen.getByText("ts")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy code" })).toBeInTheDocument();
+    expect(document.querySelector("pre code")).toHaveTextContent("const value = 1;");
+    expect(document.querySelector(".hljs-keyword")).toHaveTextContent("const");
+  });
 });

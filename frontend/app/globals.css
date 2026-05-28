@@ -320,3 +320,43 @@
   font-family: var(--font-mono);
   background: transparent;
 }
+.prose-article .code-block pre {
+  margin: 0;
+  border-radius: 0 0 8px 8px;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.prose-article .code-block pre code {
+  border: 0;
+  padding: 0;
+}
+.prose-article .hljs-keyword,
+.prose-article .hljs-selector-tag,
+.prose-article .hljs-title.function_ {
+  color: oklch(0.62 0.17 292);
+}
+.prose-article .hljs-string,
+.prose-article .hljs-regexp,
+.prose-article .hljs-template-variable {
+  color: oklch(0.58 0.13 150);
+}
+.prose-article .hljs-number,
+.prose-article .hljs-literal,
+.prose-article .hljs-symbol {
+  color: oklch(0.67 0.16 55);
+}
+.prose-article .hljs-comment {
+  color: var(--color-muted-foreground);
+  font-style: italic;
+}
+.prose-article .hljs-title,
+.prose-article .hljs-name,
+.prose-article .hljs-attr,
+.prose-article .hljs-property {
+  color: oklch(0.62 0.11 235);
+}
+.prose-article .hljs-built_in,
+.prose-article .hljs-type,
+.prose-article .hljs-class .hljs-title {
+  color: oklch(0.7 0.12 200);
+}

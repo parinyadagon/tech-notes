@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 
@@ -57,6 +58,7 @@ function findSiblings(all: Article[], slug: string) {
 }
 
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const { slug } = await params;
   let article: Article;
   try {
@@ -76,6 +78,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       <ReadingProgress />
       <article className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 pb-16">
         <script
+          nonce={nonce}
+          suppressHydrationWarning
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
