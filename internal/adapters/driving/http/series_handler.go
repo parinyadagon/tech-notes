@@ -20,7 +20,6 @@ func NewSeriesHandler(seriesSvc port.SeriesService, log *zap.Logger) *SeriesHand
 	return &SeriesHandler{seriesSvc: seriesSvc, log: log}
 }
 
-// List GET /api/series — public
 func (h *SeriesHandler) List(c echo.Context) error {
 	list, err := h.seriesSvc.List(c.Request().Context())
 	if err != nil {
@@ -29,9 +28,24 @@ func (h *SeriesHandler) List(c echo.Context) error {
 	return httphelper.OK(c, list)
 }
 
-// GetBySlug GET /api/series/:slug — public (includes ordered articles)
+func (h *SeriesHandler) ListSecure(c echo.Context) error {
+	list, err := h.seriesSvc.ListSecure(c.Request().Context())
+	if err != nil {
+		return httphelper.HandleError(c, err)
+	}
+	return httphelper.OK(c, list)
+}
+
 func (h *SeriesHandler) GetBySlug(c echo.Context) error {
 	s, err := h.seriesSvc.GetBySlug(c.Request().Context(), c.Param("slug"))
+	if err != nil {
+		return httphelper.HandleError(c, err)
+	}
+	return httphelper.OK(c, s)
+}
+
+func (h *SeriesHandler) GetSecureBySlug(c echo.Context) error {
+	s, err := h.seriesSvc.GetSecureBySlug(c.Request().Context(), c.Param("slug"))
 	if err != nil {
 		return httphelper.HandleError(c, err)
 	}
@@ -44,7 +58,6 @@ type createSeriesRequest struct {
 	Description string `json:"description"`
 }
 
-// Create POST /api/series — admin only
 func (h *SeriesHandler) Create(c echo.Context) error {
 	var req createSeriesRequest
 	if err := httphelper.BindAndValidate(c, &req); err != nil {
@@ -62,15 +75,14 @@ func (h *SeriesHandler) Create(c echo.Context) error {
 }
 
 type updateSeriesRequest struct {
-	Title       *string `json:"title"`
+	Title       *string `json:"title" validate:"omitempty,min=1"`
 	Description *string `json:"description"`
 }
 
-// Update PUT /api/series/:slug — admin only
 func (h *SeriesHandler) Update(c echo.Context) error {
 	var req updateSeriesRequest
-	if err := c.Bind(&req); err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, "invalid request body")
+	if err := httphelper.BindAndValidate(c, &req); err != nil {
+		return err
 	}
 	s, err := h.seriesSvc.Update(c.Request().Context(), c.Param("slug"), domain.UpdateSeriesInput{
 		Title:       req.Title,
@@ -82,7 +94,6 @@ func (h *SeriesHandler) Update(c echo.Context) error {
 	return httphelper.OK(c, s)
 }
 
-// Delete DELETE /api/series/:slug — admin only
 func (h *SeriesHandler) Delete(c echo.Context) error {
 	if err := h.seriesSvc.Delete(c.Request().Context(), c.Param("slug")); err != nil {
 		return httphelper.HandleError(c, err)
@@ -91,15 +102,14 @@ func (h *SeriesHandler) Delete(c echo.Context) error {
 }
 
 type assignSeriesRequest struct {
-	SeriesSlug *string `json:"series_slug"` // null / "" = remove
-	Position   *int    `json:"position"`
+	SeriesSlug *string `json:"series_slug"`
+	Position   *int    `json:"position" validate:"omitempty,min=1"`
 }
 
-// AssignArticle PATCH /api/articles/:slug/series — admin/author
 func (h *SeriesHandler) AssignArticle(c echo.Context) error {
 	var req assignSeriesRequest
-	if err := c.Bind(&req); err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, "invalid request body")
+	if err := httphelper.BindAndValidate(c, &req); err != nil {
+		return err
 	}
 	if err := h.seriesSvc.AssignArticle(c.Request().Context(), c.Param("slug"), domain.AssignSeriesInput{
 		SeriesSlug: req.SeriesSlug,
@@ -119,7 +129,6 @@ type batchAssignArticlesRequest struct {
 	Articles []batchAssignArticleItem `json:"articles" validate:"required,min=1"`
 }
 
-// BatchAssignArticles POST /api/series/:slug/articles/batch — admin/author
 func (h *SeriesHandler) BatchAssignArticles(c echo.Context) error {
 	var req batchAssignArticlesRequest
 	if err := httphelper.BindAndValidate(c, &req); err != nil {

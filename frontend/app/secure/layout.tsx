@@ -5,6 +5,8 @@ import { getMe, ApiError } from "@/lib/api.server";
 import { SecureNav } from "./_components/secure-nav";
 
 export const metadata: Metadata = {
+  title: "Secure",
+  description: "Secure publishing tools for managing Tech Notes content.",
   robots: { index: false, follow: false },
 };
 

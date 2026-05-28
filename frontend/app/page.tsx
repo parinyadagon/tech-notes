@@ -6,6 +6,8 @@ import { SITE_URL } from "@/lib/config";
 
 const PAGE_SIZE = 5;
 
+export const revalidate = 300;
+
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { page: pageParam } = await searchParams;
   const page = Math.max(1, Number(pageParam ?? "1") || 1);
@@ -26,7 +28,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             description: "Writing about high-performance systems, software architecture, and AI.",
             url: SITE_URL,
             blogArticle: articles.slice(0, 10).map((article) => ({
-              "@type": "BlogArticleing",
+              "@type": "BlogPosting",
               headline: article.title,
               description: article.description,
               datePublished: article.date,

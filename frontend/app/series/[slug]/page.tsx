@@ -6,13 +6,16 @@ import { SiteShell } from "@/components/site-shell";
 import { ArticleCard } from "@/components/article-card";
 import { getSeries } from "@/lib/api.server";
 
+export const revalidate = 300;
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   try {
     const series = await getSeries(slug);
+    const description = series.description || `Read the ${series.title} series on Tech Notes.`;
     return {
       title: series.title,
-      description: series.description,
+      description,
       alternates: { canonical: `/series/${slug}` },
     };
   } catch {

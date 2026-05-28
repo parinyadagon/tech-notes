@@ -23,6 +23,8 @@ export const metadata: Metadata = {
 
 const PAGE_SIZE = 5;
 
+export const revalidate = 300;
+
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { page: pageParam } = await searchParams;
   const page = Math.max(1, Number(pageParam ?? "1") || 1);

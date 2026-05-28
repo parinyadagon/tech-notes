@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { getSeriesList } from "@/lib/api.server";
+import { getSecureSeriesList } from "@/lib/api.server";
 import { DeleteSeriesButton } from "./_components/delete-series-button";
 
 export default async function SecureSeriesPage() {
-  const seriesList = await getSeriesList().catch(() => []);
+  const seriesList = await getSecureSeriesList().catch(() => []);
 
   return (
     <section>

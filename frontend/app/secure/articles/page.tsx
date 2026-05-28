@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Layers, Pencil, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { getAdminArticles } from "@/lib/api.server";
+import { getSecureArticles } from "@/lib/api.server";
 import { DeleteArticleButton } from "./_components/delete-post-button";
 
 export default async function SecureArticlesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { status } = await searchParams;
-  const { data: articlesRaw } = await getAdminArticles(1, 200, undefined, status);
+  const { data: articlesRaw } = await getSecureArticles(1, 200, undefined, status);
   const articles = articlesRaw ?? [];
   const sorted = [...articles].sort((a, b) => (a.date < b.date ? 1 : -1));
 

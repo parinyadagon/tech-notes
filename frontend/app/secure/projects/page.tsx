@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Pencil, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { getAdminProjects } from "@/lib/api.server";
+import { getSecureProjects } from "@/lib/api.server";
 import { DeleteProjectButton } from "./_components/delete-project-button";
 
 export default async function SecureProjectsPage() {
-  const { data: projectsRaw } = await getAdminProjects(1, 200);
+  const { data: projectsRaw } = await getSecureProjects(1, 200);
   const projects = projectsRaw ?? [];
 
   return (

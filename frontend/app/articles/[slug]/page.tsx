@@ -9,20 +9,22 @@ import { getArticle, getArticles, type Article } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
 import { ShareButtons } from "@/components/share-buttons";
 import { ArticleContent } from "@/components/post-content";
-import { SeriesBanner } from "@/components/series-banner";
+
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   try {
     const article = await getArticle(slug);
+    const description = article.description || `Read ${article.title} on Tech Notes.`;
     return {
       title: article.title,
-      description: article.description,
+      description,
       alternates: { canonical: `/articles/${slug}` },
       openGraph: {
         type: "article",
         title: article.title,
-        description: article.description,
+        description,
         url: `/articles/${slug}`,
         publishedTime: article.date,
         authors: [SITE_URL],
@@ -32,7 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       twitter: {
         card: "summary_large_image",
         title: article.title,
-        description: article.description,
+        description,
         images: [`/articles/${slug}/opengraph-image`],
       },
     };
@@ -78,7 +80,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "BlogArticleing",
+              "@type": "BlogArticle",
               headline: article.title,
               description: article.description,
               datePublished: article.date,
@@ -93,7 +95,6 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground">
           <ArrowLeft size={12} /> Back to all articles
         </Link>
-        {article.series && <SeriesBanner series={article.series} />}
         <header className="mt-10 mb-10">
           <h1 className="text-3xl sm:text-4xl font-semibold leading-tight tracking-tight text-foreground">{article.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">

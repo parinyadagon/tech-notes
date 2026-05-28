@@ -52,7 +52,7 @@ func main() {
 
 	// Services (core use cases)
 	authSvc := service.NewAuthService(userRepo, sessionRepo)
-	articleSvc := service.NewArticleService(articleRepo, categoryRepo)
+	articleSvc := service.NewArticleService(articleRepo, categoryRepo, seriesRepo)
 	projectSvc := service.NewProjectService(projectRepo)
 	seriesSvc := service.NewSeriesService(seriesRepo, articleRepo)
 

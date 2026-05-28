@@ -8,7 +8,7 @@ import {
   deleteSeries,
   assignArticleToSeries,
   batchAssignArticlesToSeries,
-  getAdminArticles,
+  getSecureArticles,
   ApiError,
 } from "@/lib/api.server";
 
@@ -125,7 +125,7 @@ export async function fetchAvailableArticlesAction(params: {
 }): Promise<FetchAvailableArticlesResult> {
   const { excludeSlugs, page, limit, search, tag } = params;
   const excludeSet = new Set(excludeSlugs);
-  const res = await getAdminArticles(page, limit, tag, undefined, search);
+  const res = await getSecureArticles(page, limit, tag, undefined, search);
   const articles = (res.data ?? [])
     .filter((a) => !excludeSet.has(a.slug))
     .map((a) => ({

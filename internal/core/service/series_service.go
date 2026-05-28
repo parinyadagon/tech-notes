@@ -18,15 +18,32 @@ func NewSeriesService(seriesRepo port.SeriesRepository, articleRepo port.Article
 }
 
 func (s *seriesService) List(ctx context.Context) ([]*domain.Series, error) {
+	return s.seriesRepo.ListPublished(ctx)
+}
+
+func (s *seriesService) ListSecure(ctx context.Context) ([]*domain.Series, error) {
 	return s.seriesRepo.List(ctx)
 }
 
 func (s *seriesService) GetBySlug(ctx context.Context, slug string) (*domain.Series, error) {
+	return s.getBySlug(ctx, slug, true)
+}
+
+func (s *seriesService) GetSecureBySlug(ctx context.Context, slug string) (*domain.Series, error) {
+	return s.getBySlug(ctx, slug, false)
+}
+
+func (s *seriesService) getBySlug(ctx context.Context, slug string, publishedOnly bool) (*domain.Series, error) {
 	series, err := s.seriesRepo.FindBySlug(ctx, slug)
 	if err != nil {
 		return nil, err
 	}
-	articles, err := s.seriesRepo.FindArticles(ctx, series.ID)
+	var articles []*domain.Article
+	if publishedOnly {
+		articles, err = s.seriesRepo.FindPublishedArticles(ctx, series.ID)
+	} else {
+		articles, err = s.seriesRepo.FindArticles(ctx, series.ID)
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -114,13 +114,25 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 }
 
 func (r *articleRepository) FindBySlug(ctx context.Context, slug string) (*domain.Article, error) {
+	return r.findBySlug(ctx, slug, "")
+}
+
+func (r *articleRepository) FindPublishedBySlug(ctx context.Context, slug string) (*domain.Article, error) {
+	return r.findBySlug(ctx, slug, string(domain.ArticleStatusPublished))
+}
+
+func (r *articleRepository) findBySlug(ctx context.Context, slug, status string) (*domain.Article, error) {
 	a := &domain.Article{}
 	var authorID sql.NullInt64
 	var seriesID sql.NullInt64
 	var seriesPos sql.NullInt16
-	err := r.db.QueryRowContext(ctx,
-		`SELECT id, slug, title, description, content, reading_time, date, author_id, status, series_id, series_position, created_at, updated_at FROM articles WHERE slug=?`, slug,
-	).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorID, &a.Status, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt)
+	query := `SELECT id, slug, title, description, content, reading_time, date, author_id, status, series_id, series_position, created_at, updated_at FROM articles WHERE slug=?`
+	args := []interface{}{slug}
+	if status != "" {
+		query += ` AND status=?`
+		args = append(args, status)
+	}
+	err := r.db.QueryRowContext(ctx, query, args...).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorID, &a.Status, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt)
 	if err == sql.ErrNoRows {
 		return nil, domain.ErrNotFound
 	}

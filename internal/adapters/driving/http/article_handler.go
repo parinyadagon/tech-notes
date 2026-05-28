@@ -1,8 +1,6 @@
 package handler
 
 import (
-	"net/http"
-
 	"github.com/labstack/echo/v4"
 	"go.uber.org/zap"
 
@@ -32,7 +30,7 @@ func (h *ArticleHandler) List(c echo.Context) error {
 	return httphelper.Paged(c, articles, total, page, limit)
 }
 
-func (h *ArticleHandler) ListAdmin(c echo.Context) error {
+func (h *ArticleHandler) ListSecure(c echo.Context) error {
 	page, limit := httphelper.ParsePagination(c)
 	tag := c.QueryParam("tag")
 	status := c.QueryParam("status") // "draft", "published", or "" for all
@@ -52,21 +50,29 @@ func (h *ArticleHandler) GetBySlug(c echo.Context) error {
 	return httphelper.OK(c, article)
 }
 
+func (h *ArticleHandler) GetSecureBySlug(c echo.Context) error {
+	article, err := h.articleSvc.GetSecureBySlug(c.Request().Context(), c.Param("slug"))
+	if err != nil {
+		return httphelper.HandleError(c, err)
+	}
+	return httphelper.OK(c, article)
+}
+
 type createArticleRequest struct {
-	Slug        string   `json:"slug"`
-	Title       string   `json:"title"`
+	Slug        string   `json:"slug" validate:"required,min=1,max=255"`
+	Title       string   `json:"title" validate:"required,min=1,max=500"`
 	Description string   `json:"description"`
-	Content     string   `json:"content"`
+	Content     string   `json:"content" validate:"required"`
 	ReadingTime string   `json:"reading_time"`
-	Date        string   `json:"date"`
+	Date        string   `json:"date" validate:"required,datetime=2006-01-02"`
 	Tags        []string `json:"tags"`
-	Status      string   `json:"status"`
+	Status      string   `json:"status" validate:"omitempty,oneof=draft published"`
 }
 
 func (h *ArticleHandler) Create(c echo.Context) error {
 	var req createArticleRequest
-	if err := c.Bind(&req); err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, "invalid request body")
+	if err := httphelper.BindAndValidate(c, &req); err != nil {
+		return err
 	}
 	user := middleware.CurrentUser(c)
 	article, err := h.articleSvc.Create(c.Request().Context(), domain.CreateArticleInput{
@@ -87,19 +93,19 @@ func (h *ArticleHandler) Create(c echo.Context) error {
 }
 
 type updateArticleRequest struct {
-	Title       *string  `json:"title"`
+	Title       *string  `json:"title" validate:"omitempty,min=1,max=500"`
 	Description *string  `json:"description"`
-	Content     *string  `json:"content"`
+	Content     *string  `json:"content" validate:"omitempty,min=1"`
 	ReadingTime *string  `json:"reading_time"`
-	Date        *string  `json:"date"`
+	Date        *string  `json:"date" validate:"omitempty,datetime=2006-01-02"`
 	Tags        []string `json:"tags"`
-	Status      *string  `json:"status"`
+	Status      *string  `json:"status" validate:"omitempty,oneof=draft published"`
 }
 
 func (h *ArticleHandler) Update(c echo.Context) error {
 	var req updateArticleRequest
-	if err := c.Bind(&req); err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, "invalid request body")
+	if err := httphelper.BindAndValidate(c, &req); err != nil {
+		return err
 	}
 	user := middleware.CurrentUser(c)
 	article, err := h.articleSvc.Update(

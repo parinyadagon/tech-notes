@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/series" },
 };
 
+export const revalidate = 300;
+
 export default async function SeriesListPage() {
   const seriesList = await getSeriesList().catch(() => []);
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { getSeries } from "@/lib/api.server";
+import { getSecureSeries } from "@/lib/api.server";
 import { SeriesArticleList } from "../_components/series-article-list";
 import { AddArticleToSeries } from "../_components/add-article-to-series";
 
@@ -10,7 +10,7 @@ export default async function ManageSeriesPage({ params }: { params: Promise<{ s
 
   let series;
   try {
-    series = await getSeries(slug);
+    series = await getSecureSeries(slug);
   } catch {
     notFound();
   }

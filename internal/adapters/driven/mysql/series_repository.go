@@ -19,11 +19,23 @@ func NewSeriesRepository(db *sql.DB) port.SeriesRepository {
 }
 
 func (r *seriesRepository) List(ctx context.Context) ([]*domain.Series, error) {
+	return r.list(ctx, false)
+}
+
+func (r *seriesRepository) ListPublished(ctx context.Context) ([]*domain.Series, error) {
+	return r.list(ctx, true)
+}
+
+func (r *seriesRepository) list(ctx context.Context, publishedOnly bool) ([]*domain.Series, error) {
+	articleJoin := `LEFT JOIN articles a ON a.series_id = s.id`
+	if publishedOnly {
+		articleJoin += ` AND a.status = 'published'`
+	}
 	rows, err := r.db.QueryContext(ctx,
 		`SELECT s.id, s.slug, s.title, s.description, s.created_at, s.updated_at,
 		        COUNT(a.id) AS article_count
 		 FROM series s
-		 LEFT JOIN articles a ON a.series_id = s.id
+		 `+articleJoin+`
 		 GROUP BY s.id, s.slug, s.title, s.description, s.created_at, s.updated_at
 		 ORDER BY s.title ASC`)
 	if err != nil {
@@ -111,9 +123,21 @@ func (r *seriesRepository) Delete(ctx context.Context, slug string) error {
 }
 
 func (r *seriesRepository) FindArticles(ctx context.Context, seriesID uint) ([]*domain.Article, error) {
+	return r.findArticles(ctx, seriesID, false)
+}
+
+func (r *seriesRepository) FindPublishedArticles(ctx context.Context, seriesID uint) ([]*domain.Article, error) {
+	return r.findArticles(ctx, seriesID, true)
+}
+
+func (r *seriesRepository) findArticles(ctx context.Context, seriesID uint, publishedOnly bool) ([]*domain.Article, error) {
+	where := `series_id=?`
+	if publishedOnly {
+		where += ` AND status='published'`
+	}
 	rows, err := r.db.QueryContext(ctx,
 		`SELECT id, slug, title, description, reading_time, date, author_id, status, series_id, series_position, created_at, updated_at
-		 FROM articles WHERE series_id=? ORDER BY series_position ASC`, seriesID,
+		 FROM articles WHERE `+where+` ORDER BY series_position ASC`, seriesID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("find series articles: %w", err)

@@ -11,11 +11,12 @@ import (
 type articleService struct {
 	articleRepo  port.ArticleRepository
 	categoryRepo port.CategoryRepository
+	seriesRepo   port.SeriesRepository
 }
 
 // NewArticleService constructs an ArticleService.
-func NewArticleService(articleRepo port.ArticleRepository, categoryRepo port.CategoryRepository) port.ArticleService {
-	return &articleService{articleRepo: articleRepo, categoryRepo: categoryRepo}
+func NewArticleService(articleRepo port.ArticleRepository, categoryRepo port.CategoryRepository, seriesRepo port.SeriesRepository) port.ArticleService {
+	return &articleService{articleRepo: articleRepo, categoryRepo: categoryRepo, seriesRepo: seriesRepo}
 }
 
 func (s *articleService) List(ctx context.Context, page, limit int, tag, status, search string) ([]*domain.Article, int, error) {
@@ -23,7 +24,19 @@ func (s *articleService) List(ctx context.Context, page, limit int, tag, status,
 }
 
 func (s *articleService) GetBySlug(ctx context.Context, slug string) (*domain.Article, error) {
-	return s.articleRepo.FindBySlug(ctx, slug)
+	article, err := s.articleRepo.FindPublishedBySlug(ctx, slug)
+	if err != nil {
+		return nil, err
+	}
+	return s.withSeriesSummary(ctx, article, true)
+}
+
+func (s *articleService) GetSecureBySlug(ctx context.Context, slug string) (*domain.Article, error) {
+	article, err := s.articleRepo.FindBySlug(ctx, slug)
+	if err != nil {
+		return nil, err
+	}
+	return s.withSeriesSummary(ctx, article, false)
 }
 
 func (s *articleService) Create(ctx context.Context, input domain.CreateArticleInput) (*domain.Article, error) {
@@ -33,8 +46,12 @@ func (s *articleService) Create(ctx context.Context, input domain.CreateArticleI
 	}
 	authorID := input.AuthorID
 	status := domain.ArticleStatusDraft
-	if input.Status == string(domain.ArticleStatusPublished) {
+	switch input.Status {
+	case "", string(domain.ArticleStatusDraft):
+	case string(domain.ArticleStatusPublished):
 		status = domain.ArticleStatusPublished
+	default:
+		return nil, domain.ErrInvalidInput
 	}
 	article := &domain.Article{
 		Slug:        input.Slug,
@@ -141,4 +158,25 @@ func dereferTags(tags []*domain.Tag) []domain.Tag {
 		out[i] = *t
 	}
 	return out
+}
+
+func (s *articleService) withSeriesSummary(ctx context.Context, article *domain.Article, publishedOnly bool) (*domain.Article, error) {
+	if article.SeriesID == nil || s.seriesRepo == nil {
+		return article, nil
+	}
+	series, err := s.seriesRepo.FindByID(ctx, *article.SeriesID)
+	if err != nil {
+		return nil, err
+	}
+	var articles []*domain.Article
+	if publishedOnly {
+		articles, err = s.seriesRepo.FindPublishedArticles(ctx, series.ID)
+	} else {
+		articles, err = s.seriesRepo.FindArticles(ctx, series.ID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	buildSeriesSummary(article, series.Slug, series.Title, articles)
+	return article, nil
 }

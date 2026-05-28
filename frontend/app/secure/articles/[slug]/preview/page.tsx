@@ -2,11 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, Globe } from "lucide-react";
-import { getArticle } from "@/lib/api.server";
+import { getSecureArticle } from "@/lib/api.server";
 import { ArticleContent } from "@/components/post-content";
 import { buttonVariants } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Preview article", robots: { index: false } };
+export const metadata: Metadata = {
+  title: "Preview article",
+  description: "Preview a secure Tech Notes article before publishing.",
+  robots: { index: false },
+};
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
@@ -17,7 +21,7 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
 
   let article;
   try {
-    article = await getArticle(slug);
+    article = await getSecureArticle(slug);
   } catch {
     notFound();
   }

@@ -20,11 +20,15 @@ func (s *projectService) List(ctx context.Context, page, limit int) ([]*domain.P
 	return s.projectRepo.List(ctx, page, limit)
 }
 
-func (s *projectService) ListAdmin(ctx context.Context, page, limit int) ([]*domain.Project, int, error) {
-	return s.projectRepo.ListAdmin(ctx, page, limit)
+func (s *projectService) ListSecure(ctx context.Context, page, limit int) ([]*domain.Project, int, error) {
+	return s.projectRepo.ListSecure(ctx, page, limit)
 }
 
 func (s *projectService) GetByName(ctx context.Context, name string) (*domain.Project, error) {
+	return s.projectRepo.FindPublishedByName(ctx, name)
+}
+
+func (s *projectService) GetSecureByName(ctx context.Context, name string) (*domain.Project, error) {
 	return s.projectRepo.FindByName(ctx, name)
 }
 

@@ -105,7 +105,8 @@ func NewRouter(
 	// POST/PUT/DELETE — admin or author;
 	//   admin can edit any article, author can only edit their own (enforced in service)
 	art := api.Group("/articles")
-	art.GET("/admin", articleH.ListAdmin, requireAuth, requireContentRole)
+	art.GET("/secure", articleH.ListSecure, requireAuth, requireContentRole)
+	art.GET("/secure/:slug", articleH.GetSecureBySlug, requireAuth, requireContentRole)
 	art.GET("", articleH.List)
 	art.GET("/:slug", articleH.GetBySlug)
 	art.POST("", articleH.Create, requireAuth, requireContentRole, writeRateLimiter)
@@ -115,6 +116,8 @@ func NewRouter(
 
 	// ── Series ────────────────────────────────────────────────────────────
 	ser := api.Group("/series")
+	ser.GET("/secure", seriesH.ListSecure, requireAuth, requireContentRole)
+	ser.GET("/secure/:slug", seriesH.GetSecureBySlug, requireAuth, requireContentRole)
 	ser.GET("", seriesH.List)
 	ser.GET("/:slug", seriesH.GetBySlug)
 	ser.POST("", seriesH.Create, requireAuth, requireAdmin, writeRateLimiter)
@@ -126,7 +129,8 @@ func NewRouter(
 	// Same rules as Articles
 	proj := api.Group("/projects")
 	proj.GET("", projectH.List)
-	proj.GET("/admin", projectH.ListAdmin, requireAuth, requireContentRole)
+	proj.GET("/secure", projectH.ListSecure, requireAuth, requireContentRole)
+	proj.GET("/secure/:name", projectH.GetSecureByName, requireAuth, requireContentRole)
 	proj.GET("/:name", projectH.GetByName)
 	proj.POST("", projectH.Create, requireAuth, requireContentRole, writeRateLimiter)
 	proj.PUT("/:name", projectH.Update, requireAuth, requireContentRole, writeRateLimiter)

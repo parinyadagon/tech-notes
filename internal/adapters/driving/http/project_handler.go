@@ -28,9 +28,9 @@ func (h *ProjectHandler) List(c echo.Context) error {
 	return httphelper.Paged(c, projects, total, page, limit)
 }
 
-func (h *ProjectHandler) ListAdmin(c echo.Context) error {
+func (h *ProjectHandler) ListSecure(c echo.Context) error {
 	page, limit := httphelper.ParsePagination(c)
-	projects, total, err := h.projectSvc.ListAdmin(c.Request().Context(), page, limit)
+	projects, total, err := h.projectSvc.ListSecure(c.Request().Context(), page, limit)
 	if err != nil {
 		return httphelper.HandleError(c, err)
 	}
@@ -39,6 +39,14 @@ func (h *ProjectHandler) ListAdmin(c echo.Context) error {
 
 func (h *ProjectHandler) GetByName(c echo.Context) error {
 	project, err := h.projectSvc.GetByName(c.Request().Context(), c.Param("name"))
+	if err != nil {
+		return httphelper.HandleError(c, err)
+	}
+	return httphelper.OK(c, project)
+}
+
+func (h *ProjectHandler) GetSecureByName(c echo.Context) error {
+	project, err := h.projectSvc.GetSecureByName(c.Request().Context(), c.Param("name"))
 	if err != nil {
 		return httphelper.HandleError(c, err)
 	}

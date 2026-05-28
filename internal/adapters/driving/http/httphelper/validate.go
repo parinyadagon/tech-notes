@@ -20,6 +20,10 @@ func fieldMessage(fe validator.FieldError) string {
 		return fmt.Sprintf("%s must be at least %s characters.", fe.Field(), fe.Param())
 	case "max":
 		return fmt.Sprintf("%s must be no more than %s characters.", fe.Field(), fe.Param())
+	case "oneof":
+		return fmt.Sprintf("%s must be one of: %s.", fe.Field(), fe.Param())
+	case "datetime":
+		return fmt.Sprintf("%s must match format %s.", fe.Field(), fe.Param())
 	default:
 		return fmt.Sprintf("%s is invalid.", fe.Field())
 	}

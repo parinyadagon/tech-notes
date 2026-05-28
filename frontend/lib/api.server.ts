@@ -1,7 +1,8 @@
 /**
  * Server-side only API client.
- * All requests are made server-to-server (no CORS), forwarding the session
- * cookie from the incoming browser request via next/headers.
+ * Requests are made server-to-server (no CORS). Secure requests forward the
+ * session cookie from the incoming browser request via next/headers; public
+ * reads skip cookies so Next can cache/revalidate them.
  *
  * DO NOT import this file in client components.
  */
@@ -89,6 +90,14 @@ export type ApiResponse<T> = { data: T };
 // ---------------------------------------------------------------------------
 
 const BASE_URL = process.env.API_URL ?? "http://localhost:8080";
+const PUBLIC_REVALIDATE_SECONDS = 300;
+
+type ServerFetchInit = RequestInit & {
+  auth?: boolean;
+  next?: {
+    revalidate?: number | false;
+  };
+};
 
 export class ApiError extends Error {
   constructor(
@@ -100,19 +109,18 @@ export class ApiError extends Error {
   }
 }
 
-async function serverFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const cookieStore = await cookies();
-  const sessionId = cookieStore.get("session_id")?.value;
+async function serverFetch<T>(path: string, init?: ServerFetchInit): Promise<T> {
+  const { auth = true, ...fetchInit } = init ?? {};
+  const sessionId = auth ? (await cookies()).get("session_id")?.value : undefined;
 
   const res = await fetch(`${BASE_URL}${path}`, {
-    ...init,
+    ...fetchInit,
     headers: {
       "Content-Type": "application/json",
       ...(sessionId ? { Cookie: `session_id=${sessionId}` } : {}),
-      ...(init?.headers ?? {}),
+      ...(fetchInit.headers ?? {}),
     },
-    // Disable Next.js data cache for all API calls so data is always fresh.
-    cache: "no-store",
+    cache: fetchInit.cache ?? (auth ? "no-store" : undefined),
   });
 
   if (!res.ok) {
@@ -177,19 +185,24 @@ export async function getMe(): Promise<User> {
 export async function getArticles(page = 1, limit = 10, tag?: string): Promise<PagedResponse<Article>> {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (tag) params.set("tag", tag);
-  return serverFetch<PagedResponse<Article>>(`/api/articles?${params}`);
+  return serverFetch<PagedResponse<Article>>(`/api/articles?${params}`, { auth: false, next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
 }
 
-export async function getAdminArticles(page = 1, limit = 200, tag?: string, status?: string, search?: string): Promise<PagedResponse<Article>> {
+export async function getSecureArticles(page = 1, limit = 200, tag?: string, status?: string, search?: string): Promise<PagedResponse<Article>> {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (tag) params.set("tag", tag);
   if (status) params.set("status", status);
   if (search) params.set("search", search);
-  return serverFetch<PagedResponse<Article>>(`/api/articles/admin?${params}`);
+  return serverFetch<PagedResponse<Article>>(`/api/articles/secure?${params}`);
 }
 
 export async function getArticle(slug: string): Promise<Article> {
-  const res = await serverFetch<ApiResponse<Article>>(`/api/articles/${slug}`);
+  const res = await serverFetch<ApiResponse<Article>>(`/api/articles/${slug}`, { auth: false, next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
+  return res.data;
+}
+
+export async function getSecureArticle(slug: string): Promise<Article> {
+  const res = await serverFetch<ApiResponse<Article>>(`/api/articles/secure/${slug}`);
   return res.data;
 }
 
@@ -232,16 +245,21 @@ export async function deleteArticle(slug: string): Promise<void> {
 
 export async function getProjects(page = 1, limit = 10): Promise<PagedResponse<Project>> {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
-  return serverFetch<PagedResponse<Project>>(`/api/projects?${params}`);
+  return serverFetch<PagedResponse<Project>>(`/api/projects?${params}`, { auth: false, next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
 }
 
-export async function getAdminProjects(page = 1, limit = 200): Promise<PagedResponse<Project>> {
+export async function getSecureProjects(page = 1, limit = 200): Promise<PagedResponse<Project>> {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
-  return serverFetch<PagedResponse<Project>>(`/api/projects/admin?${params}`);
+  return serverFetch<PagedResponse<Project>>(`/api/projects/secure?${params}`);
 }
 
 export async function getProject(name: string): Promise<Project> {
-  const res = await serverFetch<ApiResponse<Project>>(`/api/projects/${name}`);
+  const res = await serverFetch<ApiResponse<Project>>(`/api/projects/${name}`, { auth: false, next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
+  return res.data;
+}
+
+export async function getSecureProject(name: string): Promise<Project> {
+  const res = await serverFetch<ApiResponse<Project>>(`/api/projects/secure/${name}`);
   return res.data;
 }
 
@@ -281,12 +299,22 @@ export async function deleteProject(name: string): Promise<void> {
 // ---------------------------------------------------------------------------
 
 export async function getSeriesList(): Promise<Series[]> {
-  const res = await serverFetch<ApiResponse<Series[]>>("/api/series");
+  const res = await serverFetch<ApiResponse<Series[]>>("/api/series", { auth: false, next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
+  return res.data ?? [];
+}
+
+export async function getSecureSeriesList(): Promise<Series[]> {
+  const res = await serverFetch<ApiResponse<Series[]>>("/api/series/secure");
   return res.data ?? [];
 }
 
 export async function getSeries(slug: string): Promise<Series> {
-  const res = await serverFetch<ApiResponse<Series>>(`/api/series/${slug}`);
+  const res = await serverFetch<ApiResponse<Series>>(`/api/series/${slug}`, { auth: false, next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
+  return res.data;
+}
+
+export async function getSecureSeries(slug: string): Promise<Series> {
+  const res = await serverFetch<ApiResponse<Series>>(`/api/series/secure/${slug}`);
   return res.data;
 }
 

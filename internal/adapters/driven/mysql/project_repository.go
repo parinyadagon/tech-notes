@@ -69,7 +69,7 @@ func (r *projectRepository) List(ctx context.Context, page, limit int) ([]*domai
 	return projects, total, nil
 }
 
-func (r *projectRepository) ListAdmin(ctx context.Context, page, limit int) ([]*domain.Project, int, error) {
+func (r *projectRepository) ListSecure(ctx context.Context, page, limit int) ([]*domain.Project, int, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -107,10 +107,22 @@ func (r *projectRepository) ListAdmin(ctx context.Context, page, limit int) ([]*
 }
 
 func (r *projectRepository) FindByName(ctx context.Context, name string) (*domain.Project, error) {
+	return r.findByName(ctx, name, "")
+}
+
+func (r *projectRepository) FindPublishedByName(ctx context.Context, name string) (*domain.Project, error) {
+	return r.findByName(ctx, name, "published")
+}
+
+func (r *projectRepository) findByName(ctx context.Context, name, status string) (*domain.Project, error) {
 	p := &domain.Project{}
-	row := r.db.QueryRowContext(ctx,
-		`SELECT id, name, description, href, demo_href, year, status, author_id, created_at, updated_at FROM projects WHERE name=?`, name,
-	)
+	query := `SELECT id, name, description, href, demo_href, year, status, author_id, created_at, updated_at FROM projects WHERE name=?`
+	args := []interface{}{name}
+	if status != "" {
+		query += ` AND status=?`
+		args = append(args, status)
+	}
+	row := r.db.QueryRowContext(ctx, query, args...)
 	if err := scanProject(row, p); err == sql.ErrNoRows {
 		return nil, domain.ErrNotFound
 	} else if err != nil {

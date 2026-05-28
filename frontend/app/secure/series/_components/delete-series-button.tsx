@@ -13,7 +13,15 @@ export function DeleteSeriesButton({ slug, title }: { slug: string; title: strin
     return (
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted-foreground">Delete &quot;{title}&quot;?</span>
-        <Button variant="destructive" size="sm" disabled={pending} onClick={() => startTransition(() => deleteSeriesAction(slug))}>
+        <Button
+          variant="destructive"
+          size="sm"
+          disabled={pending}
+          onClick={() =>
+            startTransition(() => {
+              void deleteSeriesAction(slug);
+            })
+          }>
           {pending ? "Deleting…" : "Yes, delete"}
         </Button>
         <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>

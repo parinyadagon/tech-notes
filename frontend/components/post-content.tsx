@@ -1,27 +1,41 @@
-"use client";
-
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
-import { CodeBlock } from "./code-block";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+
+const sanitizeSchema = {
+  ...defaultSchema,
+  tagNames: [
+    ...(defaultSchema.tagNames ?? []),
+    "details",
+    "summary",
+    "kbd",
+    "mark",
+    "sub",
+    "sup",
+  ],
+  attributes: {
+    ...defaultSchema.attributes,
+    "*": ["className", "title"],
+    a: ["href", "title", "target", "rel"],
+    code: ["className"],
+    th: ["align"],
+    td: ["align"],
+  },
+  protocols: {
+    ...defaultSchema.protocols,
+    href: ["http", "https", "mailto", "tel"],
+  },
+};
 
 export function ArticleContent({ source }: { source: string }) {
   return (
     <div className="prose-article">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
+        rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
         components={{
-          pre({ children }) {
-            // Let CodeBlock handle all its own styling — strip the default <pre> wrapper
-            return <>{children}</>;
-          },
           code({ className, children, ...props }) {
-            const match = /language-(\w+)/.exec(className || "");
-            const isBlock = !props.node?.position || String(children).includes("\n");
-            if (isBlock) {
-              return <CodeBlock code={String(children).replace(/\n$/, "")} lang={match?.[1] ?? "text"} />;
-            }
             return (
               <code className={className} {...props}>
                 {children}
