@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"time"
 
 	"personal-bloggx/internal/core/domain"
 	"personal-bloggx/internal/core/port"
@@ -61,7 +62,7 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 		return nil, 0, fmt.Errorf("count articles: %w", err)
 	}
 
-	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, a.status, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
+	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, a.status, a.view_count, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
 		` FROM articles a LEFT JOIN series s ON s.id = a.series_id` + join + where + ` ORDER BY a.date DESC LIMIT ? OFFSET ?`
 	largs := append(append([]interface{}{}, fargs...), limit, offset)
 	rows, err := r.db.QueryContext(ctx, listSQL, largs...)
@@ -78,7 +79,7 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 		var seriesPos sql.NullInt16
 		var seriesSlug sql.NullString
 		var seriesTitle sql.NullString
-		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.Status, &seriesID, &seriesPos, &seriesSlug, &seriesTitle, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &seriesSlug, &seriesTitle, &a.CreatedAt, &a.UpdatedAt); err != nil {
 			return nil, 0, fmt.Errorf("scan article row: %w", err)
 		}
 		if authorID.Valid {
@@ -126,13 +127,13 @@ func (r *articleRepository) findBySlug(ctx context.Context, slug, status string)
 	var authorID sql.NullInt64
 	var seriesID sql.NullInt64
 	var seriesPos sql.NullInt16
-	query := `SELECT id, slug, title, description, content, reading_time, date, author_id, status, series_id, series_position, created_at, updated_at FROM articles WHERE slug=?`
+	query := `SELECT id, slug, title, description, content, reading_time, date, author_id, status, view_count, series_id, series_position, created_at, updated_at FROM articles WHERE slug=?`
 	args := []interface{}{slug}
 	if status != "" {
 		query += ` AND status=?`
 		args = append(args, status)
 	}
-	err := r.db.QueryRowContext(ctx, query, args...).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorID, &a.Status, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt)
+	err := r.db.QueryRowContext(ctx, query, args...).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorID, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt)
 	if err == sql.ErrNoRows {
 		return nil, domain.ErrNotFound
 	}
@@ -193,6 +194,73 @@ func (r *articleRepository) Delete(ctx context.Context, slug string) error {
 		return fmt.Errorf("delete article: %w", err)
 	}
 	return nil
+}
+
+func (r *articleRepository) RecordView(ctx context.Context, slug, visitorHash string, viewedAt time.Time, dedupeWindow time.Duration) (*domain.ArticleViewResult, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("begin record article view: %w", err)
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	var articleID uint
+	var viewCount uint64
+	err = tx.QueryRowContext(
+		ctx,
+		`SELECT id, view_count FROM articles WHERE slug=? AND status=? FOR UPDATE`,
+		slug,
+		domain.ArticleStatusPublished,
+	).Scan(&articleID, &viewCount)
+	if err == sql.ErrNoRows {
+		return nil, domain.ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find article for view: %w", err)
+	}
+
+	var lastViewedAt time.Time
+	err = tx.QueryRowContext(
+		ctx,
+		`SELECT last_viewed_at FROM article_view_dedupe WHERE article_id=? AND visitor_hash=? FOR UPDATE`,
+		articleID,
+		visitorHash,
+	).Scan(&lastViewedAt)
+	if err != nil && err != sql.ErrNoRows {
+		return nil, fmt.Errorf("find article view dedupe: %w", err)
+	}
+	if err == nil && lastViewedAt.Add(dedupeWindow).After(viewedAt) {
+		if err := tx.Commit(); err != nil {
+			return nil, fmt.Errorf("commit skipped article view: %w", err)
+		}
+		return &domain.ArticleViewResult{Counted: false, ViewCount: viewCount}, nil
+	}
+
+	if _, err := tx.ExecContext(ctx, `UPDATE articles SET view_count=view_count+1 WHERE id=?`, articleID); err != nil {
+		return nil, fmt.Errorf("increment article view count: %w", err)
+	}
+	if _, err := tx.ExecContext(
+		ctx,
+		`INSERT INTO article_view_daily (article_id, view_date, view_count) VALUES (?, ?, 1)
+		 ON DUPLICATE KEY UPDATE view_count=view_count+1`,
+		articleID,
+		viewedAt.UTC().Format("2006-01-02"),
+	); err != nil {
+		return nil, fmt.Errorf("increment daily article view count: %w", err)
+	}
+	if _, err := tx.ExecContext(
+		ctx,
+		`INSERT INTO article_view_dedupe (article_id, visitor_hash, last_viewed_at) VALUES (?, ?, ?)
+		 ON DUPLICATE KEY UPDATE last_viewed_at=VALUES(last_viewed_at)`,
+		articleID,
+		visitorHash,
+		viewedAt.UTC(),
+	); err != nil {
+		return nil, fmt.Errorf("upsert article view dedupe: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit article view: %w", err)
+	}
+	return &domain.ArticleViewResult{Counted: true, ViewCount: viewCount + 1}, nil
 }
 
 func dereferDomainTags(tags []*domain.Tag) []domain.Tag {

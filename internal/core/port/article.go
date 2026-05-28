@@ -2,6 +2,7 @@ package port
 
 import (
 	"context"
+	"time"
 
 	"personal-bloggx/internal/core/domain"
 )
@@ -14,6 +15,7 @@ type ArticleService interface {
 	Create(ctx context.Context, input domain.CreateArticleInput) (*domain.Article, error)
 	Update(ctx context.Context, slug string, input domain.UpdateArticleInput, callerID uint, callerRole domain.Role) (*domain.Article, error)
 	Delete(ctx context.Context, slug string, callerID uint, callerRole domain.Role) error
+	RecordView(ctx context.Context, slug, visitorHash string) (*domain.ArticleViewResult, error)
 }
 
 // ArticleRepository is the output port for article persistence.
@@ -24,6 +26,7 @@ type ArticleRepository interface {
 	Create(ctx context.Context, article *domain.Article) error
 	Update(ctx context.Context, article *domain.Article) error
 	Delete(ctx context.Context, slug string) error
+	RecordView(ctx context.Context, slug, visitorHash string, viewedAt time.Time, dedupeWindow time.Duration) (*domain.ArticleViewResult, error)
 }
 
 // CategoryRepository is the output port for tag/category persistence.

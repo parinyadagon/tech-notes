@@ -27,6 +27,7 @@ type Article struct {
 	Date           time.Time      `json:"date"`
 	AuthorID       *uint          `json:"author_id"`
 	Status         ArticleStatus  `json:"status"`
+	ViewCount      uint64         `json:"view_count"`
 	Tags           []Tag          `json:"tags"`
 	Series         *SeriesSummary `json:"series,omitempty"`
 	SeriesID       *uint          `json:"-"`
@@ -59,4 +60,9 @@ type UpdateArticleInput struct {
 	Status         *string  // nil = no change
 	SeriesSlug     *string  // nil = no change, "" = remove from series
 	SeriesPosition *int     // nil = no change
+}
+
+type ArticleViewResult struct {
+	Counted   bool   `json:"counted"`
+	ViewCount uint64 `json:"view_count"`
 }

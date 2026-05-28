@@ -16,7 +16,9 @@ import (
 )
 
 type articleServiceStub struct {
-	createCalled bool
+	createCalled     bool
+	recordViewCalled bool
+	recordViewHash   string
 }
 
 func (s *articleServiceStub) List(context.Context, int, int, string, string, string) ([]*domain.Article, int, error) {
@@ -37,6 +39,11 @@ func (s *articleServiceStub) Update(context.Context, string, domain.UpdateArticl
 }
 func (s *articleServiceStub) Delete(context.Context, string, uint, domain.Role) error {
 	return nil
+}
+func (s *articleServiceStub) RecordView(_ context.Context, _ string, visitorHash string) (*domain.ArticleViewResult, error) {
+	s.recordViewCalled = true
+	s.recordViewHash = visitorHash
+	return &domain.ArticleViewResult{Counted: true, ViewCount: 1}, nil
 }
 
 func TestArticleCreateRejectsInvalidPayloadBeforeService(t *testing.T) {
@@ -94,5 +101,28 @@ func TestArticleCreateAcceptsValidPayload(t *testing.T) {
 	}
 	if !svc.createCalled {
 		t.Fatal("service should be called for valid payload")
+	}
+}
+
+func TestArticleRecordViewSendsHashedVisitor(t *testing.T) {
+	e := echo.New()
+	svc := &articleServiceStub{}
+	h := NewArticleHandler(svc, zap.NewNop(), "test-salt")
+	req := httptest.NewRequest(http.MethodPost, "/api/articles/post/views", nil)
+	req.Header.Set("User-Agent", "test-agent")
+	req.RemoteAddr = "192.0.2.1:12345"
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+	c.SetParamNames("slug")
+	c.SetParamValues("post")
+
+	if err := h.RecordView(c); err != nil {
+		t.Fatalf("RecordView returned error: %v", err)
+	}
+	if !svc.recordViewCalled {
+		t.Fatal("service should be called")
+	}
+	if len(svc.recordViewHash) != 64 || strings.Contains(svc.recordViewHash, "192.0.2.1") || strings.Contains(svc.recordViewHash, "test-agent") {
+		t.Fatalf("expected sha256 visitor hash, got %q", svc.recordViewHash)
 	}
 }

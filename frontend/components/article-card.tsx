@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Layers } from "lucide-react";
+import { Eye, Layers } from "lucide-react";
 
 type Tag = { id: number; name: string };
 type SeriesSummary = { slug: string; title: string; position: number };
@@ -11,6 +11,7 @@ export type ArticleCardData = {
   description?: string;
   date: string;
   reading_time?: string;
+  view_count?: number;
   tags?: Tag[];
   series?: SeriesSummary;
 };
@@ -27,6 +28,10 @@ function formatDate(iso: string) {
     day: "2-digit",
     year: "numeric",
   });
+}
+
+function formatViews(count: number) {
+  return new Intl.NumberFormat("en-US", { notation: count >= 10000 ? "compact" : "standard" }).format(count);
 }
 
 export function ArticleCard({ article, showSeries = true, showMeta = true }: Props) {
@@ -50,6 +55,10 @@ export function ArticleCard({ article, showSeries = true, showMeta = true }: Pro
             {formatDate(article.date)}
           </time>
           {article.reading_time && <span className="font-mono text-[11px] text-muted-foreground">· {article.reading_time}</span>}
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+            <Eye size={11} />
+            {formatViews(article.view_count ?? 0)} views
+          </span>
           {article.tags && article.tags.length > 0 && (
             <>
               <span className="h-3 w-px bg-border" />

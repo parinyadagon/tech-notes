@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 
 import { ReadingProgress } from "@/components/reading-progress";
+import { ArticleViewTracker } from "@/components/article-view-tracker";
 import { getArticle, getArticles, type Article } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
 import { ShareButtons } from "@/components/share-buttons";
@@ -48,6 +49,10 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
 }
 
+function formatViews(count: number) {
+  return new Intl.NumberFormat("en-US", { notation: count >= 10000 ? "compact" : "standard" }).format(count);
+}
+
 function findSiblings(all: Article[], slug: string) {
   const sorted = [...all].sort((a, b) => (a.date < b.date ? 1 : -1));
   const idx = sorted.findIndex((a) => a.slug === slug);
@@ -76,6 +81,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   return (
     <SiteShell>
       <ReadingProgress />
+      <ArticleViewTracker slug={article.slug} />
       <article className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 pb-16">
         <script
           nonce={nonce}
@@ -105,6 +111,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
             <time dateTime={article.date}>{formatDate(article.date)}</time>
             <span className="text-border">·</span>
             <span>{article.reading_time}</span>
+            <span className="text-border">ยท</span>
+            <span className="inline-flex items-center gap-1">
+              <Eye size={12} />
+              {formatViews(article.view_count)} views
+            </span>
             {article.tags && article.tags.length > 0 && (
               <>
                 <span className="text-border">·</span>

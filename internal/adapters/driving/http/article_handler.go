@@ -1,6 +1,10 @@
 package handler
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"strings"
+
 	"github.com/labstack/echo/v4"
 	"go.uber.org/zap"
 
@@ -11,12 +15,17 @@ import (
 )
 
 type ArticleHandler struct {
-	articleSvc port.ArticleService
-	log        *zap.Logger
+	articleSvc      port.ArticleService
+	log             *zap.Logger
+	articleViewSalt string
 }
 
-func NewArticleHandler(articleSvc port.ArticleService, log *zap.Logger) *ArticleHandler {
-	return &ArticleHandler{articleSvc: articleSvc, log: log}
+func NewArticleHandler(articleSvc port.ArticleService, log *zap.Logger, articleViewSalt ...string) *ArticleHandler {
+	salt := "development-article-view-salt"
+	if len(articleViewSalt) > 0 && articleViewSalt[0] != "" {
+		salt = articleViewSalt[0]
+	}
+	return &ArticleHandler{articleSvc: articleSvc, log: log, articleViewSalt: salt}
 }
 
 func (h *ArticleHandler) List(c echo.Context) error {
@@ -56,6 +65,14 @@ func (h *ArticleHandler) GetSecureBySlug(c echo.Context) error {
 		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, article)
+}
+
+func (h *ArticleHandler) RecordView(c echo.Context) error {
+	result, err := h.articleSvc.RecordView(c.Request().Context(), c.Param("slug"), h.visitorHash(c))
+	if err != nil {
+		return httphelper.HandleError(c, err)
+	}
+	return httphelper.OK(c, result)
 }
 
 type createArticleRequest struct {
@@ -135,4 +152,14 @@ func (h *ArticleHandler) Delete(c echo.Context) error {
 		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, map[string]string{"message": "article deleted"})
+}
+
+func (h *ArticleHandler) visitorHash(c echo.Context) string {
+	identity := strings.Join([]string{
+		h.articleViewSalt,
+		c.RealIP(),
+		c.Request().UserAgent(),
+	}, "|")
+	sum := sha256.Sum256([]byte(identity))
+	return hex.EncodeToString(sum[:])
 }

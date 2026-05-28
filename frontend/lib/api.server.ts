@@ -46,6 +46,7 @@ export type Article = {
   date: string; // ISO date string
   author_id: number | null;
   status: "draft" | "published";
+  view_count: number;
   tags: Tag[];
   series?: SeriesSummary;
   series_position?: number;
@@ -198,6 +199,16 @@ export async function getSecureArticles(page = 1, limit = 200, tag?: string, sta
 
 export async function getArticle(slug: string): Promise<Article> {
   const res = await serverFetch<ApiResponse<Article>>(`/api/articles/${slug}`, { auth: false, next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
+  return res.data;
+}
+
+export async function recordArticleView(slug: string, headers?: HeadersInit): Promise<{ counted: boolean; view_count: number }> {
+  const res = await serverFetch<ApiResponse<{ counted: boolean; view_count: number }>>(`/api/articles/${slug}/views`, {
+    method: "POST",
+    auth: false,
+    cache: "no-store",
+    headers,
+  });
   return res.data;
 }
 

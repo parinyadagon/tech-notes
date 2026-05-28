@@ -8,6 +8,8 @@ import (
 	"personal-bloggx/internal/core/port"
 )
 
+const articleViewDedupeWindow = 30 * time.Minute
+
 type articleService struct {
 	articleRepo  port.ArticleRepository
 	categoryRepo port.CategoryRepository
@@ -138,6 +140,13 @@ func (s *articleService) Delete(ctx context.Context, slug string, callerID uint,
 		return domain.ErrForbidden
 	}
 	return s.articleRepo.Delete(ctx, slug)
+}
+
+func (s *articleService) RecordView(ctx context.Context, slug, visitorHash string) (*domain.ArticleViewResult, error) {
+	if slug == "" || visitorHash == "" {
+		return nil, domain.ErrInvalidInput
+	}
+	return s.articleRepo.RecordView(ctx, slug, visitorHash, time.Now().UTC(), articleViewDedupeWindow)
 }
 
 func (s *articleService) resolveTags(ctx context.Context, names []string) ([]*domain.Tag, error) {

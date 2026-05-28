@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"testing"
+	"time"
 
 	"personal-bloggx/internal/core/domain"
 )
@@ -29,6 +30,9 @@ func (r *articleRepoSpy) FindPublishedBySlug(context.Context, string) (*domain.A
 func (r *articleRepoSpy) Create(context.Context, *domain.Article) error { return nil }
 func (r *articleRepoSpy) Update(context.Context, *domain.Article) error { return nil }
 func (r *articleRepoSpy) Delete(context.Context, string) error          { return nil }
+func (r *articleRepoSpy) RecordView(context.Context, string, string, time.Time, time.Duration) (*domain.ArticleViewResult, error) {
+	return &domain.ArticleViewResult{}, nil
+}
 
 type categoryRepoStub struct{}
 
@@ -108,6 +112,9 @@ func (r *articleRepoSpyWithSeries) FindPublishedBySlug(context.Context, string) 
 func (r *articleRepoSpyWithSeries) Create(context.Context, *domain.Article) error { return nil }
 func (r *articleRepoSpyWithSeries) Update(context.Context, *domain.Article) error { return nil }
 func (r *articleRepoSpyWithSeries) Delete(context.Context, string) error          { return nil }
+func (r *articleRepoSpyWithSeries) RecordView(context.Context, string, string, time.Time, time.Duration) (*domain.ArticleViewResult, error) {
+	return &domain.ArticleViewResult{}, nil
+}
 
 type projectRepoSpy struct {
 	publishedCalled bool

@@ -36,6 +36,7 @@ func NewRouter(
 	seriesSvc port.SeriesService,
 	corsOrigin string,
 	env string,
+	articleViewSalt string,
 	log *zap.Logger,
 ) *echo.Echo {
 	e := echo.New()
@@ -63,7 +64,7 @@ func NewRouter(
 	}))
 
 	authH := NewAuthHandler(authSvc, log)
-	articleH := NewArticleHandler(articleSvc, log)
+	articleH := NewArticleHandler(articleSvc, log, articleViewSalt)
 	projectH := NewProjectHandler(projectSvc, log)
 	seriesH := NewSeriesHandler(seriesSvc, log)
 
@@ -109,6 +110,7 @@ func NewRouter(
 	art.GET("/secure/:slug", articleH.GetSecureBySlug, requireAuth, requireContentRole)
 	art.GET("", articleH.List)
 	art.GET("/:slug", articleH.GetBySlug)
+	art.POST("/:slug/views", articleH.RecordView)
 	art.POST("", articleH.Create, requireAuth, requireContentRole, writeRateLimiter)
 	art.PUT("/:slug", articleH.Update, requireAuth, requireContentRole, writeRateLimiter)
 	art.DELETE("/:slug", articleH.Delete, requireAuth, requireContentRole, writeRateLimiter)

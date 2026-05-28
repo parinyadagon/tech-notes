@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Layers, Pencil, Plus } from "lucide-react";
+import { Eye, Layers, Pencil, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { getSecureArticles } from "@/lib/api.server";
 import { DeleteArticleButton } from "./_components/delete-post-button";
@@ -67,6 +67,10 @@ export default async function SecureArticlesPage({ searchParams }: { searchParam
                         : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
                     }`}>
                     {article.status}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                    <Eye size={11} />
+                    {article.view_count.toLocaleString("en-US")} views
                   </span>
                 </div>
                 <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
