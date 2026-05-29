@@ -57,8 +57,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                         href={p.href}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
-                        onClick={(e) => e.stopPropagation()}>
+                        className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors">
                         <GitFork size={11} /> Source
                       </a>
                     )}
@@ -67,8 +66,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                         href={p.demo_href}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-primary hover:text-primary/80 transition-colors"
-                        onClick={(e) => e.stopPropagation()}>
+                        className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-primary hover:text-primary/80 transition-colors">
                         Demo <ArrowUpRight size={11} />
                       </a>
                     )}

@@ -62,6 +62,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     applyTheme(theme);
+    try {
+      document.cookie = `${STORAGE_KEY}=${theme}; path=/; max-age=${COOKIE_MAX_AGE}; samesite=lax`;
+    } catch {
+      // ignore
+    }
   }, [theme, resolvedTheme]);
 
   const setTheme = useCallback((next: Theme) => {

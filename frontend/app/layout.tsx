@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, IBM_Plex_Sans_Thai } from "next/font/google";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { SITE_URL } from "@/lib/config";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -61,24 +61,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const theme = (await cookies()).get("blog-theme")?.value;
   const initialThemeClass = theme === "dark" ? "dark " : "";
+  const initialColorScheme = theme === "dark" ? "dark" : "light";
 
   return (
     <html
       lang="en"
       className={`${initialThemeClass}${inter.variable} ${jetbrainsMono.variable} ${ibmPlexSansThai.variable} h-full antialiased`}
+      style={{ colorScheme: initialColorScheme }}
       suppressHydrationWarning>
-      <head>
-        <script
-          nonce={nonce}
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('blog-theme');var c=document.cookie.match(/(?:^|; )blog-theme=([^;]+)/);var v=t||(c?decodeURIComponent(c[1]):'system');var d=v==='dark'||(v==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light'}catch(e){}})();`,
-          }}
-        />
-      </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <PageTransitionProvider>{children}</PageTransitionProvider>
