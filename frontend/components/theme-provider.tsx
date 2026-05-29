@@ -1,48 +1,86 @@
 "use client";
 
-import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
 
-type Theme = "dark" | "light";
+export type Theme = "dark" | "light";
+export type ResolvedTheme = "dark" | "light";
+type StoredTheme = Theme | "system";
 
 type ThemeContextValue = {
   theme: Theme;
+  resolvedTheme: ResolvedTheme;
+  setTheme: (theme: Theme) => void;
   toggle: () => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 const STORAGE_KEY = "blog-theme";
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+function isStoredTheme(value: string | null): value is StoredTheme {
+  return value === "dark" || value === "light" || value === "system";
+}
+
+function getSystemTheme(): ResolvedTheme {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function resolveTheme(theme: StoredTheme): ResolvedTheme {
+  return theme === "system" ? getSystemTheme() : theme;
+}
+
+function applyTheme(theme: StoredTheme) {
+  const resolved = resolveTheme(theme);
+  document.documentElement.classList.toggle("dark", resolved === "dark");
+  document.documentElement.style.colorScheme = resolved;
+}
 
 function subscribe(callback: () => void) {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
   window.addEventListener("storage", callback);
-  return () => window.removeEventListener("storage", callback);
+  media.addEventListener("change", callback);
+
+  return () => {
+    window.removeEventListener("storage", callback);
+    media.removeEventListener("change", callback);
+  };
 }
 
 function getSnapshot(): Theme {
-  const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
-  return stored ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const stored = localStorage.getItem(STORAGE_KEY);
+  return isStoredTheme(stored) ? resolveTheme(stored) : getSystemTheme();
 }
 
 function getServerSnapshot(): Theme {
-  return "dark";
+  return "light";
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const resolvedTheme = typeof window === "undefined" ? "dark" : resolveTheme(theme);
 
-  const toggle = useCallback(() => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme, resolvedTheme]);
+
+  const setTheme = useCallback((next: Theme) => {
     try {
       localStorage.setItem(STORAGE_KEY, next);
+      document.cookie = `${STORAGE_KEY}=${next}; path=/; max-age=${COOKIE_MAX_AGE}; samesite=lax`;
     } catch {
       // ignore
     }
-    document.documentElement.classList.toggle("dark", next === "dark");
-    // Notify same-tab subscribers to re-read the snapshot
-    window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY, newValue: next }));
-  }, [theme]);
 
-  return <ThemeContext.Provider value={{ theme, toggle }}>{children}</ThemeContext.Provider>;
+    applyTheme(next);
+    window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY, newValue: next }));
+  }, []);
+
+  const toggle = useCallback(() => {
+    setTheme(resolvedTheme === "dark" ? "light" : "dark");
+  }, [resolvedTheme, setTheme]);
+
+  return <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggle }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {

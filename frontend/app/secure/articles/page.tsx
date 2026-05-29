@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Eye, Layers, Pencil, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { getSecureArticles } from "@/lib/api.server";
+import { ArticleStatusTabs } from "./_components/article-status-tabs";
 import { DeleteArticleButton } from "./_components/delete-post-button";
 
 export default async function SecureArticlesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
@@ -9,12 +10,6 @@ export default async function SecureArticlesPage({ searchParams }: { searchParam
   const { data: articlesRaw } = await getSecureArticles(1, 200, undefined, status);
   const articles = articlesRaw ?? [];
   const sorted = [...articles].sort((a, b) => (a.date < b.date ? 1 : -1));
-
-  const tabs = [
-    { label: "All", value: undefined },
-    { label: "Published", value: "published" },
-    { label: "Drafts", value: "draft" },
-  ];
 
   return (
     <section>
@@ -25,23 +20,7 @@ export default async function SecureArticlesPage({ searchParams }: { searchParam
         </Link>
       </div>
 
-      {/* Filter tabs */}
-      <div className="mb-4 flex gap-1 border-b border-border">
-        {tabs.map((tab) => {
-          const href = tab.value ? `/secure/articles?status=${tab.value}` : "/secure/articles";
-          const active = (status ?? undefined) === tab.value;
-          return (
-            <Link
-              key={tab.label}
-              href={href}
-              className={`px-3 py-1.5 text-sm font-medium transition-colors ${
-                active ? "border-b-2 border-foreground text-foreground" : "text-muted-foreground hover:text-foreground"
-              }`}>
-              {tab.label}
-            </Link>
-          );
-        })}
-      </div>
+      <ArticleStatusTabs status={status} />
 
       {sorted.length === 0 ? (
         <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">

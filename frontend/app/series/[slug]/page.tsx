@@ -63,7 +63,7 @@ export default async function SeriesDetailPage({ params }: { params: Promise<{ s
               className="pointer-events-none absolute left-4.75 top-5 bottom-5 w-px bg-linear-to-b from-muted-foreground/30 via-muted-foreground/15 to-transparent"
             />
             {articles.map((article, i) => (
-              <li key={article.id} className="relative pl-12">
+              <li key={article.id} className="content-reveal relative pl-12" style={{ animationDelay: `${80 + i * 60}ms` }}>
                 {/* Numbered dot */}
                 <div className="absolute left-0 top-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-muted-foreground/40 bg-card font-mono text-xs font-bold text-muted-foreground">
                   {i + 1}

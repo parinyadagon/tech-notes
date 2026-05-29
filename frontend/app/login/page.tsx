@@ -10,7 +10,7 @@ export default function LoginPage() {
   const [state, action, pending] = useActionState(loginAction, { email: "" });
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="page-enter flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm space-y-8">
         <div>
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Secure</p>

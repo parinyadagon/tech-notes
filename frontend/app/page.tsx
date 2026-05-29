@@ -55,8 +55,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <section className="border-t border-border pt-8">
           <h2 className="sr-only">Articles</h2>
           <ul className="space-y-3">
-            {articles.map((article) => (
-              <li key={article.id}>
+            {articles.map((article, index) => (
+              <li key={article.id} className="content-reveal" style={{ animationDelay: `${80 + index * 60}ms` }}>
                 <ArticleCard article={article} />
               </li>
             ))}

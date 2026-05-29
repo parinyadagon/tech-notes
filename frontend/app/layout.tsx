@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, IBM_Plex_Sans_Thai } from "next/font/google";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { SITE_URL } from "@/lib/config";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { PageTransitionProvider } from "@/components/page-transition-provider";
 
 const ibmPlexSansThai = IBM_Plex_Sans_Thai({
   variable: "--font-ibm-plex-sans-thai",
@@ -61,19 +62,27 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const theme = (await cookies()).get("blog-theme")?.value;
+  const initialThemeClass = theme === "dark" ? "dark " : "";
 
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} ${ibmPlexSansThai.variable} h-full antialiased`} suppressHydrationWarning>
-      <body className="min-h-full flex flex-col">
-        {/* Blocking script — runs synchronously before first paint to avoid flash */}
+    <html
+      lang="en"
+      className={`${initialThemeClass}${inter.variable} ${jetbrainsMono.variable} ${ibmPlexSansThai.variable} h-full antialiased`}
+      suppressHydrationWarning>
+      <head>
         <script
           nonce={nonce}
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('blog-theme');if(t==='dark'||(t===null&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('blog-theme');var c=document.cookie.match(/(?:^|; )blog-theme=([^;]+)/);var v=t||(c?decodeURIComponent(c[1]):'system');var d=v==='dark'||(v==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light'}catch(e){}})();`,
           }}
         />
-        <ThemeProvider>{children}</ThemeProvider>
+      </head>
+      <body className="min-h-full flex flex-col">
+        <ThemeProvider>
+          <PageTransitionProvider>{children}</PageTransitionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -30,7 +30,7 @@ export default async function SeriesListPage() {
               {seriesList.map((s, i) => {
                 const partCount = s.articles?.length ?? 0;
                 return (
-                  <li key={s.id}>
+                  <li key={s.id} className="content-reveal" style={{ animationDelay: `${80 + i * 60}ms` }}>
                     <Link
                       href={`/series/${s.slug}`}
                       className="group relative flex h-full flex-col rounded-xl border border-border/50 bg-card p-6 transition-all duration-200 hover:border-border hover:-translate-y-0.5 hover:shadow-md">

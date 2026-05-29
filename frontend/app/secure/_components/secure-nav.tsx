@@ -2,18 +2,37 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
+import { Tabs, TabsList, TabsTrigger } from "@/components/animate-ui/components/animate/tabs";
 import { Button } from "@/components/ui/button";
 import type { User } from "@/lib/api.server";
 
 const tabs = [
-  { href: "/secure/articles", label: "Articles" },
-  { href: "/secure/projects", label: "Projects" },
-  { href: "/secure/series", label: "Series" },
+  { href: "/secure/articles", label: "Articles", value: "articles" },
+  { href: "/secure/projects", label: "Projects", value: "projects" },
+  { href: "/secure/series", label: "Series", value: "series" },
 ] as const;
+
+type SecureTabValue = (typeof tabs)[number]["value"];
+
+function isSecureTabValue(value: string): value is SecureTabValue {
+  return tabs.some((tab) => tab.value === value);
+}
 
 export function SecureNav({ user }: { user: User }) {
   const pathname = usePathname();
+  const routeActiveTab = useMemo(() => tabs.find((tab) => pathname.startsWith(tab.href))?.value ?? "articles", [pathname]);
+  const [activeTab, setActiveTab] = useState(routeActiveTab);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setActiveTab(routeActiveTab));
+    return () => cancelAnimationFrame(frame);
+  }, [routeActiveTab]);
+
+  const handleValueChange = (value: string) => {
+    if (isSecureTabValue(value)) setActiveTab(value);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -33,21 +52,21 @@ export function SecureNav({ user }: { user: User }) {
         </form>
       </div>
 
-      <nav className="flex gap-1 border-b border-border">
-        {tabs.map((t) => {
-          const isActive = pathname.startsWith(t.href);
-          return (
-            <Link
-              key={t.href}
-              href={t.href}
-              className={`-mb-px border-b-2 px-3 py-2 text-sm transition-colors ${
-                isActive ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-              }`}>
-              {t.label}
-            </Link>
-          );
-        })}
-      </nav>
+      <Tabs value={activeTab} onValueChange={handleValueChange}>
+        <TabsList className="w-fit">
+          {tabs.map((tab) => (
+            <TabsTrigger key={tab.href} value={tab.value} asChild>
+              <Link
+                href={tab.href}
+                data-no-transition="true"
+                onClick={() => setActiveTab(tab.value)}
+                className="min-w-20">
+                {tab.label}
+              </Link>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
     </div>
   );
 }

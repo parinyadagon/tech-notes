@@ -45,8 +45,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         <section className="border-t border-border pt-8">
           <h2 className="sr-only">Projects</h2>
           <ul className="space-y-3">
-            {projects.map((p) => (
-              <li key={p.id}>
+            {projects.map((p, index) => (
+              <li key={p.id} className="content-reveal" style={{ animationDelay: `${80 + index * 60}ms` }}>
                 <div className="group block rounded-lg border border-border/50 bg-card p-5 transition-all duration-200 hover:border-border hover:-translate-y-0.5 hover:shadow-md">
                   <h2 className="text-base font-medium leading-snug text-foreground">{p.name}</h2>
                   {p.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{p.description}</p>}
