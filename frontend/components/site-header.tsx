@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Moon, Sun } from "lucide-react";
-import { ThemeToggler } from "@/components/animate-ui/primitives/effects/theme-toggler";
-import { useTheme } from "./theme-provider";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 
 const navLinks = [
   { href: "/", label: "Articles" },
@@ -15,7 +13,6 @@ const navLinks = [
 ] as const;
 
 export function SiteHeader() {
-  const { theme, resolvedTheme, setTheme } = useTheme();
   const pathname = usePathname();
 
   return (
@@ -39,17 +36,13 @@ export function SiteHeader() {
               </Link>
             );
           })}
-          <ThemeToggler theme={theme} resolvedTheme={resolvedTheme} setTheme={(next) => setTheme(next === "system" ? resolvedTheme : next)}>
-            {({ effective, toggleTheme }) => (
-              <button
-                onClick={() => toggleTheme(effective === "dark" ? "light" : "dark")}
-                aria-label={`Switch theme, current theme is ${effective}`}
-                title={`Theme: ${effective}`}
-                className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
-                {effective === "dark" ? <Moon size={15} /> : <Sun size={15} />}
-              </button>
-            )}
-          </ThemeToggler>
+          <AnimatedThemeToggler
+            variant="circle"
+            duration={700}
+            aria-label="Switch theme"
+            title="Switch theme"
+            className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-[15px]"
+          />
         </nav>
       </div>
     </header>

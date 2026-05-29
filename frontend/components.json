@@ -25,6 +25,7 @@
     "@animate-ui": "https://animate-ui.com/r/{name}.json",
     "@bundui": {
       "url": "https://bundui.io/api/registry/{name}.json"
-    }
+    },
+    "@magicui": "https://magicui.design/r/{name}"
   }
 }
