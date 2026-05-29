@@ -33,22 +33,32 @@ export default async function SeriesListPage() {
                   <li key={s.id} className="content-reveal" style={{ animationDelay: `${80 + i * 60}ms` }}>
                     <Link
                       href={`/series/${s.slug}`}
-                      className="group relative flex h-full flex-col rounded-xl border border-border/50 bg-card p-6 transition-all duration-200 hover:border-border hover:-translate-y-0.5 hover:shadow-md">
-                      <span className="select-none font-mono text-4xl font-bold leading-none tabular-nums text-muted-foreground/50">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      <div className="mt-4 flex-1">
-                        <h2 className="text-[1.0625rem] font-semibold leading-snug text-foreground group-hover:underline underline-offset-4">
-                          {s.title}
-                        </h2>
-                        {s.description && <p className="mt-1.5 line-clamp-2 text-[0.9375rem] text-muted-foreground">{s.description}</p>}
-                      </div>
-                      <div className="mt-5 flex items-center justify-between">
-                        <span className="rounded-full bg-muted px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                          {partCount} {partCount === 1 ? "part" : "parts"}
+                      className="group relative block h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-lg border border-border/50 bg-card/70 transition-transform duration-200 ease-out motion-reduce:transition-none sm:translate-x-1.5 sm:translate-y-1.5 sm:rotate-1 sm:group-hover:translate-x-2.5 sm:group-hover:translate-y-2.5 sm:group-hover:rotate-2 motion-reduce:transform-none"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-lg border border-border/40 bg-muted/35 transition-transform duration-200 ease-out motion-reduce:transition-none sm:translate-x-3 sm:translate-y-3 sm:rotate-2 sm:group-hover:translate-x-4 sm:group-hover:translate-y-4 sm:group-hover:rotate-3 motion-reduce:transform-none"
+                      />
+                      <span className="relative z-10 flex h-full flex-col rounded-lg border border-border/60 bg-card p-6 shadow-sm transition-all duration-200 ease-out group-hover:-translate-y-1 group-hover:border-border group-hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none">
+                        <span className="select-none font-mono text-4xl font-bold leading-none tabular-nums text-muted-foreground/50">
+                          {String(i + 1).padStart(2, "0")}
                         </span>
-                        <ArrowRight size={14} className="text-muted-foreground transition-transform group-hover:translate-x-1" />
-                      </div>
+                        <span className="mt-4 flex-1">
+                          <h2 className="text-[1.0625rem] font-semibold leading-snug text-foreground group-hover:underline underline-offset-4">
+                            {s.title}
+                          </h2>
+                          {s.description && <p className="mt-1.5 line-clamp-2 text-[0.9375rem] text-muted-foreground">{s.description}</p>}
+                        </span>
+                        <span className="mt-5 flex items-center justify-between">
+                          <span className="rounded-full bg-muted px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                            {partCount} {partCount === 1 ? "part" : "parts"}
+                          </span>
+                          <ArrowRight size={14} className="text-muted-foreground transition-transform group-hover:translate-x-1 motion-reduce:transform-none" />
+                        </span>
+                      </span>
                     </Link>
                   </li>
                 );
