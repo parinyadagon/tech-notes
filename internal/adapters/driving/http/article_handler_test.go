@@ -19,10 +19,27 @@ type articleServiceStub struct {
 	createCalled     bool
 	recordViewCalled bool
 	recordViewHash   string
+	listPage         int
+	listLimit        int
+	listTag          string
+	listStatus       string
+	listSearch       string
+	updateSlug       string
+	updateInput      domain.UpdateArticleInput
+	updateCallerID   uint
+	updateCallerRole domain.Role
+	deleteSlug       string
+	deleteCallerID   uint
+	deleteCallerRole domain.Role
 }
 
-func (s *articleServiceStub) List(context.Context, int, int, string, string, string) ([]*domain.Article, int, error) {
-	return nil, 0, nil
+func (s *articleServiceStub) List(_ context.Context, page, limit int, tag, status, search string) ([]*domain.Article, int, error) {
+	s.listPage = page
+	s.listLimit = limit
+	s.listTag = tag
+	s.listStatus = status
+	s.listSearch = search
+	return []*domain.Article{{ID: 1, Slug: "post"}}, 1, nil
 }
 func (s *articleServiceStub) GetBySlug(context.Context, string) (*domain.Article, error) {
 	return nil, domain.ErrNotFound
@@ -34,10 +51,17 @@ func (s *articleServiceStub) Create(context.Context, domain.CreateArticleInput) 
 	s.createCalled = true
 	return &domain.Article{}, nil
 }
-func (s *articleServiceStub) Update(context.Context, string, domain.UpdateArticleInput, uint, domain.Role) (*domain.Article, error) {
+func (s *articleServiceStub) Update(_ context.Context, slug string, input domain.UpdateArticleInput, callerID uint, callerRole domain.Role) (*domain.Article, error) {
+	s.updateSlug = slug
+	s.updateInput = input
+	s.updateCallerID = callerID
+	s.updateCallerRole = callerRole
 	return &domain.Article{}, nil
 }
-func (s *articleServiceStub) Delete(context.Context, string, uint, domain.Role) error {
+func (s *articleServiceStub) Delete(_ context.Context, slug string, callerID uint, callerRole domain.Role) error {
+	s.deleteSlug = slug
+	s.deleteCallerID = callerID
+	s.deleteCallerRole = callerRole
 	return nil
 }
 func (s *articleServiceStub) RecordView(_ context.Context, _ string, visitorHash string) (*domain.ArticleViewResult, error) {
@@ -85,6 +109,44 @@ func TestArticleCreateRejectsInvalidPayloadBeforeService(t *testing.T) {
 	}
 }
 
+func TestArticleListUsesPublishedStatusAndSearch(t *testing.T) {
+	e := echo.New()
+	svc := &articleServiceStub{}
+	h := NewArticleHandler(svc, zap.NewNop())
+	req := httptest.NewRequest(http.MethodGet, "/api/articles?page=2&limit=25&tag=go&search=systems", nil)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+
+	if err := h.List(c); err != nil {
+		t.Fatalf("List returned error: %v", err)
+	}
+	if svc.listPage != 2 || svc.listLimit != 25 || svc.listTag != "go" || svc.listStatus != string(domain.ArticleStatusPublished) || svc.listSearch != "systems" {
+		t.Fatalf("unexpected List args: page=%d limit=%d tag=%q status=%q search=%q", svc.listPage, svc.listLimit, svc.listTag, svc.listStatus, svc.listSearch)
+	}
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+}
+
+func TestArticleListSecureForwardsStatusAndSearch(t *testing.T) {
+	e := echo.New()
+	svc := &articleServiceStub{}
+	h := NewArticleHandler(svc, zap.NewNop())
+	req := httptest.NewRequest(http.MethodGet, "/api/secure/articles?status=draft&search=notes", nil)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+
+	if err := h.ListSecure(c); err != nil {
+		t.Fatalf("ListSecure returned error: %v", err)
+	}
+	if svc.listStatus != string(domain.ArticleStatusDraft) || svc.listSearch != "notes" {
+		t.Fatalf("unexpected ListSecure status/search: %q/%q", svc.listStatus, svc.listSearch)
+	}
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+}
+
 func TestArticleCreateAcceptsValidPayload(t *testing.T) {
 	e := echo.New()
 	svc := &articleServiceStub{}
@@ -101,6 +163,58 @@ func TestArticleCreateAcceptsValidPayload(t *testing.T) {
 	}
 	if !svc.createCalled {
 		t.Fatal("service should be called for valid payload")
+	}
+}
+
+func TestArticleUpdatePassesCallerAndPayloadToService(t *testing.T) {
+	e := echo.New()
+	svc := &articleServiceStub{}
+	h := NewArticleHandler(svc, zap.NewNop())
+	body := `{"title":"Updated","content":"Body","date":"2026-05-30","status":"published"}`
+	req := httptest.NewRequest(http.MethodPut, "/api/articles/post", bytes.NewBufferString(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+	c.SetParamNames("slug")
+	c.SetParamValues("post")
+	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAuthor})
+
+	if err := h.Update(c); err != nil {
+		t.Fatalf("Update returned error: %v", err)
+	}
+	if svc.updateSlug != "post" || svc.updateCallerID != 7 || svc.updateCallerRole != domain.RoleAuthor {
+		t.Fatalf("unexpected Update routing args: slug=%q caller=%d/%q", svc.updateSlug, svc.updateCallerID, svc.updateCallerRole)
+	}
+	if svc.updateInput.Title == nil || *svc.updateInput.Title != "Updated" {
+		t.Fatalf("expected title payload forwarded, got %#v", svc.updateInput.Title)
+	}
+	if svc.updateInput.Status == nil || *svc.updateInput.Status != string(domain.ArticleStatusPublished) {
+		t.Fatalf("expected status payload forwarded, got %#v", svc.updateInput.Status)
+	}
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+}
+
+func TestArticleDeletePassesCallerToService(t *testing.T) {
+	e := echo.New()
+	svc := &articleServiceStub{}
+	h := NewArticleHandler(svc, zap.NewNop())
+	req := httptest.NewRequest(http.MethodDelete, "/api/articles/post", nil)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+	c.SetParamNames("slug")
+	c.SetParamValues("post")
+	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAdmin})
+
+	if err := h.Delete(c); err != nil {
+		t.Fatalf("Delete returned error: %v", err)
+	}
+	if svc.deleteSlug != "post" || svc.deleteCallerID != 7 || svc.deleteCallerRole != domain.RoleAdmin {
+		t.Fatalf("unexpected Delete args: slug=%q caller=%d/%q", svc.deleteSlug, svc.deleteCallerID, svc.deleteCallerRole)
+	}
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
 	}
 }
 
