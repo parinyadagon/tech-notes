@@ -7,6 +7,7 @@ import (
 	"go.uber.org/zap"
 
 	"personal-bloggx/internal/adapters/driving/http/httphelper"
+	"personal-bloggx/internal/adapters/driving/http/middleware"
 	"personal-bloggx/internal/core/domain"
 	"personal-bloggx/internal/core/port"
 )
@@ -111,10 +112,11 @@ func (h *SeriesHandler) AssignArticle(c echo.Context) error {
 	if err := httphelper.BindAndValidate(c, &req); err != nil {
 		return err
 	}
+	user := middleware.CurrentUser(c)
 	if err := h.seriesSvc.AssignArticle(c.Request().Context(), c.Param("slug"), domain.AssignSeriesInput{
 		SeriesSlug: req.SeriesSlug,
 		Position:   req.Position,
-	}); err != nil {
+	}, user.ID, user.Role); err != nil {
 		return httphelper.HandleError(c, err)
 	}
 	return c.NoContent(http.StatusNoContent)
@@ -134,6 +136,7 @@ func (h *SeriesHandler) BatchAssignArticles(c echo.Context) error {
 	if err := httphelper.BindAndValidate(c, &req); err != nil {
 		return err
 	}
+	user := middleware.CurrentUser(c)
 	items := make([]domain.BatchAssignItem, len(req.Articles))
 	for i, a := range req.Articles {
 		items[i] = domain.BatchAssignItem{ArticleSlug: a.Slug, Position: a.Position}
@@ -141,7 +144,7 @@ func (h *SeriesHandler) BatchAssignArticles(c echo.Context) error {
 	if err := h.seriesSvc.BatchAssignArticles(c.Request().Context(), domain.BatchAssignArticlesInput{
 		SeriesSlug: c.Param("slug"),
 		Articles:   items,
-	}); err != nil {
+	}, user.ID, user.Role); err != nil {
 		return httphelper.HandleError(c, err)
 	}
 	return c.NoContent(http.StatusNoContent)

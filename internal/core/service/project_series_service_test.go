@@ -231,14 +231,15 @@ func TestSeriesServiceCreateRequiresSlugAndTitle(t *testing.T) {
 
 func TestSeriesServiceAssignArticleRemovesSeriesWhenSlugIsEmpty(t *testing.T) {
 	seriesID := uint(1)
+	ownerID := uint(7)
 	position := 2
 	articleRepo := &articleRepositoryRecorder{
-		article: &domain.Article{Slug: "post", SeriesID: &seriesID, SeriesPosition: &position},
+		article: &domain.Article{Slug: "post", AuthorID: &ownerID, SeriesID: &seriesID, SeriesPosition: &position},
 	}
 	svc := NewSeriesService(&seriesRepositoryRecorder{}, articleRepo)
 	empty := ""
 
-	if err := svc.AssignArticle(context.Background(), "post", domain.AssignSeriesInput{SeriesSlug: &empty}); err != nil {
+	if err := svc.AssignArticle(context.Background(), "post", domain.AssignSeriesInput{SeriesSlug: &empty}, 7, domain.RoleAuthor); err != nil {
 		t.Fatalf("AssignArticle returned error: %v", err)
 	}
 	if articleRepo.updated == nil {
@@ -250,7 +251,8 @@ func TestSeriesServiceAssignArticleRemovesSeriesWhenSlugIsEmpty(t *testing.T) {
 }
 
 func TestSeriesServiceAssignArticleAppendsAfterExistingArticles(t *testing.T) {
-	articleRepo := &articleRepositoryRecorder{article: &domain.Article{Slug: "new-post"}}
+	ownerID := uint(7)
+	articleRepo := &articleRepositoryRecorder{article: &domain.Article{Slug: "new-post", AuthorID: &ownerID}}
 	seriesRepo := &seriesRepositoryRecorder{
 		series:   &domain.Series{ID: 9, Slug: "series", Title: "Series"},
 		articles: []*domain.Article{{Slug: "first"}, {Slug: "second"}},
@@ -258,7 +260,7 @@ func TestSeriesServiceAssignArticleAppendsAfterExistingArticles(t *testing.T) {
 	svc := NewSeriesService(seriesRepo, articleRepo)
 	seriesSlug := "series"
 
-	if err := svc.AssignArticle(context.Background(), "new-post", domain.AssignSeriesInput{SeriesSlug: &seriesSlug}); err != nil {
+	if err := svc.AssignArticle(context.Background(), "new-post", domain.AssignSeriesInput{SeriesSlug: &seriesSlug}, 7, domain.RoleAuthor); err != nil {
 		t.Fatalf("AssignArticle returned error: %v", err)
 	}
 	if seriesRepo.findArticlesID != 9 {
@@ -272,12 +274,48 @@ func TestSeriesServiceAssignArticleAppendsAfterExistingArticles(t *testing.T) {
 	}
 }
 
+func TestSeriesServicePreventsAuthorAssigningSomeoneElsesArticle(t *testing.T) {
+	ownerID := uint(7)
+	articleRepo := &articleRepositoryRecorder{
+		article: &domain.Article{Slug: "post", AuthorID: &ownerID},
+	}
+	seriesRepo := &seriesRepositoryRecorder{series: &domain.Series{ID: 9, Slug: "series"}}
+	svc := NewSeriesService(seriesRepo, articleRepo)
+	seriesSlug := "series"
+
+	err := svc.AssignArticle(context.Background(), "post", domain.AssignSeriesInput{SeriesSlug: &seriesSlug}, 8, domain.RoleAuthor)
+	if !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected forbidden, got %v", err)
+	}
+	if articleRepo.updated != nil {
+		t.Fatal("article should not be updated when caller is not owner")
+	}
+}
+
+func TestSeriesServiceAllowsAdminAssigningSomeoneElsesArticle(t *testing.T) {
+	ownerID := uint(7)
+	articleRepo := &articleRepositoryRecorder{
+		article: &domain.Article{Slug: "post", AuthorID: &ownerID},
+	}
+	seriesRepo := &seriesRepositoryRecorder{series: &domain.Series{ID: 9, Slug: "series"}}
+	svc := NewSeriesService(seriesRepo, articleRepo)
+	seriesSlug := "series"
+
+	if err := svc.AssignArticle(context.Background(), "post", domain.AssignSeriesInput{SeriesSlug: &seriesSlug}, 1, domain.RoleAdmin); err != nil {
+		t.Fatalf("AssignArticle returned error: %v", err)
+	}
+	if articleRepo.updated == nil || articleRepo.updated.SeriesID == nil || *articleRepo.updated.SeriesID != 9 {
+		t.Fatalf("expected admin assignment to update article, got %#v", articleRepo.updated)
+	}
+}
+
 func TestSeriesServiceBatchAssignArticlesSetsPositions(t *testing.T) {
+	ownerID := uint(7)
 	seriesRepo := &seriesRepositoryRecorder{series: &domain.Series{ID: 9, Slug: "series"}}
 	articleRepo := &batchArticleRepositoryRecorder{
 		articles: map[string]*domain.Article{
-			"first":  {Slug: "first"},
-			"second": {Slug: "second"},
+			"first":  {Slug: "first", AuthorID: &ownerID},
+			"second": {Slug: "second", AuthorID: &ownerID},
 		},
 	}
 	svc := NewSeriesService(seriesRepo, articleRepo)
@@ -288,7 +326,7 @@ func TestSeriesServiceBatchAssignArticlesSetsPositions(t *testing.T) {
 			{ArticleSlug: "first", Position: 1},
 			{ArticleSlug: "second", Position: 2},
 		},
-	})
+	}, 7, domain.RoleAuthor)
 	if err != nil {
 		t.Fatalf("BatchAssignArticles returned error: %v", err)
 	}
@@ -305,6 +343,32 @@ func TestSeriesServiceBatchAssignArticlesSetsPositions(t *testing.T) {
 	}
 	if articleRepo.updated["second"].SeriesPosition == nil || *articleRepo.updated["second"].SeriesPosition != 2 {
 		t.Fatalf("expected second position 2, got %#v", articleRepo.updated["second"].SeriesPosition)
+	}
+}
+
+func TestSeriesServicePreventsBatchAssigningSomeoneElsesArticle(t *testing.T) {
+	ownerID := uint(7)
+	articleRepo := &batchArticleRepositoryRecorder{
+		articles: map[string]*domain.Article{
+			"first":  {Slug: "first", AuthorID: &ownerID},
+			"second": {Slug: "second", AuthorID: &ownerID},
+		},
+	}
+	seriesRepo := &seriesRepositoryRecorder{series: &domain.Series{ID: 9, Slug: "series"}}
+	svc := NewSeriesService(seriesRepo, articleRepo)
+
+	err := svc.BatchAssignArticles(context.Background(), domain.BatchAssignArticlesInput{
+		SeriesSlug: "series",
+		Articles: []domain.BatchAssignItem{
+			{ArticleSlug: "first", Position: 1},
+			{ArticleSlug: "second", Position: 2},
+		},
+	}, 8, domain.RoleAuthor)
+	if !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected forbidden, got %v", err)
+	}
+	if len(articleRepo.updated) != 0 {
+		t.Fatalf("articles should not be updated when caller is not owner, got %#v", articleRepo.updated)
 	}
 }
 

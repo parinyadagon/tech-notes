@@ -10,13 +10,18 @@ import (
 	"github.com/labstack/echo/v4"
 	"go.uber.org/zap"
 
+	"personal-bloggx/internal/adapters/driving/http/middleware"
 	"personal-bloggx/internal/core/domain"
 )
 
 type seriesServiceHandlerStub struct {
-	assignSlug  string
-	assignInput domain.AssignSeriesInput
-	batchInput  domain.BatchAssignArticlesInput
+	assignSlug       string
+	assignInput      domain.AssignSeriesInput
+	assignCallerID   uint
+	assignCallerRole domain.Role
+	batchInput       domain.BatchAssignArticlesInput
+	batchCallerID    uint
+	batchCallerRole  domain.Role
 }
 
 func (s *seriesServiceHandlerStub) List(context.Context) ([]*domain.Series, error) {
@@ -47,14 +52,18 @@ func (s *seriesServiceHandlerStub) Delete(context.Context, string) error {
 	return nil
 }
 
-func (s *seriesServiceHandlerStub) AssignArticle(_ context.Context, articleSlug string, input domain.AssignSeriesInput) error {
+func (s *seriesServiceHandlerStub) AssignArticle(_ context.Context, articleSlug string, input domain.AssignSeriesInput, callerID uint, callerRole domain.Role) error {
 	s.assignSlug = articleSlug
 	s.assignInput = input
+	s.assignCallerID = callerID
+	s.assignCallerRole = callerRole
 	return nil
 }
 
-func (s *seriesServiceHandlerStub) BatchAssignArticles(_ context.Context, input domain.BatchAssignArticlesInput) error {
+func (s *seriesServiceHandlerStub) BatchAssignArticles(_ context.Context, input domain.BatchAssignArticlesInput, callerID uint, callerRole domain.Role) error {
 	s.batchInput = input
+	s.batchCallerID = callerID
+	s.batchCallerRole = callerRole
 	return nil
 }
 
@@ -69,6 +78,7 @@ func TestSeriesAssignArticlePassesPayloadToService(t *testing.T) {
 	c := e.NewContext(req, rec)
 	c.SetParamNames("slug")
 	c.SetParamValues("post")
+	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAuthor})
 
 	if err := h.AssignArticle(c); err != nil {
 		t.Fatalf("AssignArticle returned error: %v", err)
@@ -81,6 +91,9 @@ func TestSeriesAssignArticlePassesPayloadToService(t *testing.T) {
 	}
 	if svc.assignInput.Position == nil || *svc.assignInput.Position != 3 {
 		t.Fatalf("expected position payload, got %#v", svc.assignInput.Position)
+	}
+	if svc.assignCallerID != 7 || svc.assignCallerRole != domain.RoleAuthor {
+		t.Fatalf("expected caller forwarded, got id=%d role=%q", svc.assignCallerID, svc.assignCallerRole)
 	}
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("expected 204, got %d", rec.Code)
@@ -98,6 +111,7 @@ func TestSeriesBatchAssignMapsArticlesToDomainInput(t *testing.T) {
 	c := e.NewContext(req, rec)
 	c.SetParamNames("slug")
 	c.SetParamValues("series")
+	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAuthor})
 
 	if err := h.BatchAssignArticles(c); err != nil {
 		t.Fatalf("BatchAssignArticles returned error: %v", err)
@@ -113,6 +127,9 @@ func TestSeriesBatchAssignMapsArticlesToDomainInput(t *testing.T) {
 	}
 	if svc.batchInput.Articles[1].ArticleSlug != "second" || svc.batchInput.Articles[1].Position != 2 {
 		t.Fatalf("unexpected second item: %#v", svc.batchInput.Articles[1])
+	}
+	if svc.batchCallerID != 7 || svc.batchCallerRole != domain.RoleAuthor {
+		t.Fatalf("expected caller forwarded, got id=%d role=%q", svc.batchCallerID, svc.batchCallerRole)
 	}
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("expected 204, got %d", rec.Code)

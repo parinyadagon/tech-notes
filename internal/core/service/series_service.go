@@ -93,10 +93,13 @@ func (s *seriesService) Delete(ctx context.Context, slug string) error {
 	return s.seriesRepo.Delete(ctx, slug)
 }
 
-func (s *seriesService) AssignArticle(ctx context.Context, articleSlug string, input domain.AssignSeriesInput) error {
+func (s *seriesService) AssignArticle(ctx context.Context, articleSlug string, input domain.AssignSeriesInput, callerID uint, callerRole domain.Role) error {
 	article, err := s.articleRepo.FindBySlug(ctx, articleSlug)
 	if err != nil {
 		return err
+	}
+	if !canManageArticle(article, callerID, callerRole) {
+		return domain.ErrForbidden
 	}
 
 	if input.SeriesSlug == nil || *input.SeriesSlug == "" {
@@ -133,16 +136,24 @@ func (s *seriesService) AssignArticle(ctx context.Context, articleSlug string, i
 	return s.articleRepo.Update(ctx, article)
 }
 
-func (s *seriesService) BatchAssignArticles(ctx context.Context, input domain.BatchAssignArticlesInput) error {
+func (s *seriesService) BatchAssignArticles(ctx context.Context, input domain.BatchAssignArticlesInput, callerID uint, callerRole domain.Role) error {
 	series, err := s.seriesRepo.FindBySlug(ctx, input.SeriesSlug)
 	if err != nil {
 		return err
 	}
+	articles := make([]*domain.Article, 0, len(input.Articles))
 	for _, item := range input.Articles {
 		article, err := s.articleRepo.FindBySlug(ctx, item.ArticleSlug)
 		if err != nil {
 			return err
 		}
+		if !canManageArticle(article, callerID, callerRole) {
+			return domain.ErrForbidden
+		}
+		articles = append(articles, article)
+	}
+	for i, item := range input.Articles {
+		article := articles[i]
 		pos := item.Position
 		article.SeriesID = &series.ID
 		article.SeriesPosition = &pos
@@ -151,6 +162,13 @@ func (s *seriesService) BatchAssignArticles(ctx context.Context, input domain.Ba
 		}
 	}
 	return nil
+}
+
+func canManageArticle(article *domain.Article, callerID uint, callerRole domain.Role) bool {
+	if callerRole == domain.RoleAdmin {
+		return true
+	}
+	return article.AuthorID != nil && *article.AuthorID == callerID
 }
 
 // buildSeriesSummary populates SeriesSummary on an article given all series articles.
