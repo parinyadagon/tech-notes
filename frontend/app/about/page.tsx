@@ -21,11 +21,11 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <SiteShell>
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-20">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 sm:pt-16 lg:pt-20">
         <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">About</p>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">A few notes on the author.</h1>
 
-        <div className="prose-article mt-10">
+        <div className="prose-article mt-8 sm:mt-10">
           <p>
             I&apos;m a software engineer interested in the seams between systems — where databases meet caches, where models meet UI, where good ideas
             meet production constraints.

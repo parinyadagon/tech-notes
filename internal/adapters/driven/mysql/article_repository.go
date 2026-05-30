@@ -49,11 +49,12 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 	}
 	if search != "" {
 		if where == "" {
-			where = ` WHERE a.title LIKE ?`
+			where = ` WHERE (a.title LIKE ? OR a.description LIKE ?)`
 		} else {
-			where += ` AND a.title LIKE ?`
+			where += ` AND (a.title LIKE ? OR a.description LIKE ?)`
 		}
-		fargs = append(fargs, "%"+search+"%")
+		term := "%" + search + "%"
+		fargs = append(fargs, term, term)
 	}
 
 	var total int

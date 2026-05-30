@@ -8,6 +8,7 @@ type PaginationProps = {
   currentPage: number;
   totalPages: number;
   to: "/" | "/projects";
+  query?: Record<string, string | undefined>;
 };
 
 function getPageItems(current: number, total: number): Array<number | "ellipsis"> {
@@ -24,7 +25,17 @@ function getPageItems(current: number, total: number): Array<number | "ellipsis"
   return items;
 }
 
-export function Pagination({ currentPage, totalPages, to }: PaginationProps) {
+function getHref(to: PaginationProps["to"], page: number, query?: PaginationProps["query"]) {
+  const params = new URLSearchParams();
+  if (page > 1) params.set("page", String(page));
+  Object.entries(query ?? {}).forEach(([key, value]) => {
+    if (value) params.set(key, value);
+  });
+  const qs = params.toString();
+  return qs ? `${to}?${qs}` : to;
+}
+
+export function Pagination({ currentPage, totalPages, to, query }: PaginationProps) {
   if (totalPages <= 1) return null;
 
   const items = getPageItems(currentPage, totalPages);
@@ -38,7 +49,7 @@ export function Pagination({ currentPage, totalPages, to }: PaginationProps) {
     >
       {hasPrev ? (
         <Link
-          href={`${to}?page=${currentPage - 1}`}
+          href={getHref(to, currentPage - 1, query)}
           className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronLeft size={14} /> Prev
@@ -56,7 +67,7 @@ export function Pagination({ currentPage, totalPages, to }: PaginationProps) {
           ) : (
             <Link
               key={item}
-              href={`${to}?page=${item}`}
+              href={getHref(to, item, query)}
               className={cn(
                 "inline-flex h-7 w-7 items-center justify-center rounded-md font-mono text-xs transition-colors",
                 item === currentPage
@@ -72,7 +83,7 @@ export function Pagination({ currentPage, totalPages, to }: PaginationProps) {
 
       {hasNext ? (
         <Link
-          href={`${to}?page=${currentPage + 1}`}
+          href={getHref(to, currentPage + 1, query)}
           className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
         >
           Next <ChevronRight size={14} />

@@ -11,7 +11,7 @@ export default function ErrorPage({ error, unstable_retry }: { error: Error & { 
 
   return (
     <SiteShell>
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-20 pb-16">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 pb-14 sm:pt-16 sm:pb-16 lg:pt-20">
         <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">500</p>
         <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Something went wrong.</h1>
         <p className="mt-4 text-muted-foreground">An unexpected error occurred. Please try again or return home.</p>

@@ -5,16 +5,25 @@ import { useEffect, useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/animate-ui/components/animate/tabs";
 
 const statusTabs = [
-  { href: "/secure/articles", label: "All", value: "all" },
-  { href: "/secure/articles?status=published", label: "Published", value: "published" },
-  { href: "/secure/articles?status=draft", label: "Drafts", value: "draft" },
+  { label: "All", value: "all" },
+  { label: "Published", value: "published" },
+  { label: "Drafts", value: "draft" },
 ] as const;
 
 type ArticleStatusTabsProps = {
   status?: string;
+  search?: string;
 };
 
-export function ArticleStatusTabs({ status }: ArticleStatusTabsProps) {
+function getHref(status: string, search?: string) {
+  const params = new URLSearchParams();
+  if (status === "published" || status === "draft") params.set("status", status);
+  if (search) params.set("search", search);
+  const qs = params.toString();
+  return qs ? `/secure/articles?${qs}` : "/secure/articles";
+}
+
+export function ArticleStatusTabs({ status, search }: ArticleStatusTabsProps) {
   const routeActiveStatus = status === "published" || status === "draft" ? status : "all";
   const [activeStatus, setActiveStatus] = useState(routeActiveStatus);
 
@@ -29,7 +38,7 @@ export function ArticleStatusTabs({ status }: ArticleStatusTabsProps) {
         {statusTabs.map((tab) => (
           <TabsTrigger key={tab.value} value={tab.value} asChild>
             <Link
-              href={tab.href}
+              href={getHref(tab.value, search)}
               data-no-transition="true"
               onClick={() => setActiveStatus(tab.value)}
               className="min-w-24">

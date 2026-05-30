@@ -183,9 +183,10 @@ export async function getMe(): Promise<User> {
 // Articles
 // ---------------------------------------------------------------------------
 
-export async function getArticles(page = 1, limit = 10, tag?: string): Promise<PagedResponse<Article>> {
+export async function getArticles(page = 1, limit = 10, tag?: string, search?: string): Promise<PagedResponse<Article>> {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (tag) params.set("tag", tag);
+  if (search) params.set("search", search);
   return serverFetch<PagedResponse<Article>>(`/api/articles?${params}`, { auth: false, next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
 }
 

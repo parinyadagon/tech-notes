@@ -23,7 +23,7 @@ export default async function SecureLayout({ children }: { children: React.React
 
   return (
     <SiteShell>
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-16">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-10 sm:pt-14 lg:pt-16">
         <SecureNav user={user} />
         <div className="py-8">{children}</div>
       </div>

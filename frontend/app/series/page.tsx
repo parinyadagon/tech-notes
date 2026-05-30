@@ -17,30 +17,30 @@ export default async function SeriesListPage() {
 
   return (
     <SiteShell>
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-20 pb-20">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20">
         <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Series</p>
         <h1 className="mt-4 text-h1 font-bold text-foreground">Deep-dives.</h1>
         <p className="mt-4 max-w-xl text-muted-foreground">Multi-part explorations on topics worth covering properly.</p>
 
-        <div className="mt-12">
+        <div className="mt-8 sm:mt-10 lg:mt-12">
           {seriesList.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No series yet.</p>
+            <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No series yet.</p>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2">
               {seriesList.map((s, i) => {
                 const partCount = s.articles?.length ?? 0;
                 return (
-                  <li key={s.id} className="content-reveal" style={{ animationDelay: `${80 + i * 60}ms` }}>
+                  <li key={s.id} className="content-reveal pr-3 pb-3" style={{ animationDelay: `${80 + i * 60}ms` }}>
                     <Link
                       href={`/series/${s.slug}`}
                       className="group relative block h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
                       <span
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-lg border border-border/50 bg-card/70 transition-transform duration-200 ease-out motion-reduce:transition-none sm:translate-x-1.5 sm:translate-y-1.5 sm:rotate-1 sm:group-hover:translate-x-2.5 sm:group-hover:translate-y-2.5 sm:group-hover:rotate-2 motion-reduce:transform-none"
+                        className="absolute inset-0 translate-x-1 translate-y-1 rotate-1 rounded-lg border border-border/50 bg-card/70 transition-transform duration-200 ease-out group-hover:translate-x-1.5 group-hover:translate-y-1.5 group-hover:rotate-2 motion-reduce:transition-none motion-reduce:transform-none sm:translate-x-1.5 sm:translate-y-1.5 sm:group-hover:translate-x-2.5 sm:group-hover:translate-y-2.5"
                       />
                       <span
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-lg border border-border/40 bg-muted/35 transition-transform duration-200 ease-out motion-reduce:transition-none sm:translate-x-3 sm:translate-y-3 sm:rotate-2 sm:group-hover:translate-x-4 sm:group-hover:translate-y-4 sm:group-hover:rotate-3 motion-reduce:transform-none"
+                        className="absolute inset-0 translate-x-2 translate-y-2 rotate-2 rounded-lg border border-border/40 bg-muted/35 transition-transform duration-200 ease-out group-hover:translate-x-2.5 group-hover:translate-y-2.5 group-hover:rotate-3 motion-reduce:transition-none motion-reduce:transform-none sm:translate-x-3 sm:translate-y-3 sm:group-hover:translate-x-4 sm:group-hover:translate-y-4"
                       />
                       <span className="relative z-10 flex h-full flex-col rounded-lg border border-border/60 bg-card p-6 shadow-sm transition-all duration-200 ease-out group-hover:-translate-y-1 group-hover:border-border group-hover:shadow-md motion-reduce:transform-none motion-reduce:transition-none">
                         <span className="select-none font-mono text-4xl font-bold leading-none tabular-nums text-muted-foreground/50">

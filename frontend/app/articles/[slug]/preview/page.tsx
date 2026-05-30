@@ -51,7 +51,7 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
   return (
     <SiteShell>
       <ReadingProgress />
-      <article className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 pb-16">
+      <article className="mx-auto max-w-3xl px-4 sm:px-6 pt-8 pb-14 sm:pt-10 sm:pb-16 lg:pt-12">
         <script
           nonce={nonce}
           suppressHydrationWarning
@@ -74,7 +74,7 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
           className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground">
           <ArrowLeft size={12} /> Back to edit
         </Link>
-        <header className="mt-12 mb-12 border-b border-border pb-8">
+        <header className="mt-8 mb-10 border-b border-border pb-6 sm:mt-10 sm:mb-12 sm:pb-8 lg:mt-12">
           <h1 className="max-w-3xl text-3xl font-semibold leading-tight text-foreground sm:text-4xl">{article.title}</h1>
           <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">
             <time dateTime={article.date}>{formatDate(article.date)}</time>

@@ -36,7 +36,7 @@ export default async function SeriesDetailPage({ params }: { params: Promise<{ s
 
   return (
     <SiteShell>
-      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 pb-20">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-8 pb-16 sm:pt-10 sm:pb-20 lg:pt-12">
         <Link
           href="/series"
           className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground">
@@ -44,7 +44,7 @@ export default async function SeriesDetailPage({ params }: { params: Promise<{ s
         </Link>
 
         {/* Header */}
-        <header className="mt-10 mb-12">
+        <header className="mt-8 mb-10 sm:mt-10 sm:mb-12">
           <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
             Series · {articles.length} {articles.length === 1 ? "part" : "parts"}
           </p>
@@ -54,7 +54,7 @@ export default async function SeriesDetailPage({ params }: { params: Promise<{ s
 
         {/* Timeline */}
         {articles.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No articles in this series yet.</p>
+          <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No articles in this series yet.</p>
         ) : (
           <ol className="relative space-y-4">
             {/* Connecting line */}

@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { Eye, Layers, Pencil, Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { ArticleSearchForm } from "@/components/article-search-form";
 import { getSecureArticles } from "@/lib/api.server";
 import { ArticleStatusTabs } from "./_components/article-status-tabs";
 import { DeleteArticleButton } from "./_components/delete-post-button";
 
-export default async function SecureArticlesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const { status } = await searchParams;
-  const { data: articlesRaw } = await getSecureArticles(1, 200, undefined, status);
+export default async function SecureArticlesPage({ searchParams }: { searchParams: Promise<{ status?: string; search?: string }> }) {
+  const { status, search: searchParam } = await searchParams;
+  const search = searchParam?.trim() || undefined;
+  const { data: articlesRaw } = await getSecureArticles(1, 200, undefined, status, search);
   const articles = articlesRaw ?? [];
   const sorted = [...articles].sort((a, b) => (a.date < b.date ? 1 : -1));
 
@@ -20,11 +22,14 @@ export default async function SecureArticlesPage({ searchParams }: { searchParam
         </Link>
       </div>
 
-      <ArticleStatusTabs status={status} />
+      <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <ArticleStatusTabs status={status} search={search} />
+        <ArticleSearchForm action="/secure/articles" status={status} search={search} compact />
+      </div>
 
       {sorted.length === 0 ? (
         <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          No articles yet. Create one to get started.
+          {search ? "No articles matched your search." : "No articles yet. Create one to get started."}
         </p>
       ) : (
         <ul className="divide-y divide-border border-y border-border">
