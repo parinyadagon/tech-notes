@@ -9,12 +9,13 @@ export const metadata: Metadata = {
     title: "About — Tech Notes",
     description: "About the author behind Tech Notes.",
     url: "/about",
-    images: [{ url: "/og", width: 1200, height: 630, alt: "About — Tech Notes" }],
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "About — Tech Notes" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "About — Tech Notes",
     description: "About the author behind Tech Notes.",
+    images: ["/opengraph-image"],
   },
 };
 

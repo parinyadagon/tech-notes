@@ -14,11 +14,16 @@ import { ArticleContent } from "@/components/post-content";
 
 export const revalidate = 300;
 
+function getArticleAuthorName(article: Article) {
+  return article.author?.username ?? "Tech Notes";
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   try {
     const article = await getArticle(slug);
     const description = article.description || `Read ${article.title} on Tech Notes.`;
+    const authorName = getArticleAuthorName(article);
     return {
       title: article.title,
       description,
@@ -29,7 +34,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         description,
         url: `/articles/${slug}`,
         publishedTime: article.date,
-        authors: [SITE_URL],
+        modifiedTime: article.updated_at,
+        authors: [authorName],
         tags: article.tags.map((t) => t.name),
         images: [{ url: `/articles/${slug}/opengraph-image`, width: 1200, height: 630, alt: article.title }],
       },
@@ -77,6 +83,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const { data: allRaw } = article.series ? { data: null } : await getArticles(1, 1000);
   const all = allRaw ?? [];
   const { previous, next } = findSiblings(all, slug);
+  const articleUrl = `${SITE_URL}/articles/${article.slug}`;
+  const articleImageUrl = `${articleUrl}/opengraph-image`;
+  const authorName = getArticleAuthorName(article);
 
   return (
     <SiteShell>
@@ -94,8 +103,22 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               headline: article.title,
               description: article.description,
               datePublished: article.date,
-              url: `${SITE_URL}/articles/${article.slug}`,
-              author: { "@type": "Person", name: "Tech Notes" },
+              dateModified: article.updated_at,
+              url: articleUrl,
+              image: articleImageUrl,
+              mainEntityOfPage: {
+                "@type": "WebPage",
+                "@id": articleUrl,
+              },
+              author: { "@type": "Person", name: authorName, url: `${SITE_URL}/about` },
+              publisher: {
+                "@type": "Organization",
+                name: "Tech Notes",
+                logo: {
+                  "@type": "ImageObject",
+                  url: `${SITE_URL}/opengraph-image`,
+                },
+              },
               keywords: article.tags.map((t) => t.name).join(", "),
             }),
           }}
@@ -132,7 +155,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           )}
         </header>
         <ArticleContent source={article.content} />
-        <ShareButtons url={`${SITE_URL}/articles/${article.slug}`} title={article.title} />
+        <ShareButtons url={articleUrl} title={article.title} />
         {article.series ? (
           // Series navigation — replaces date-based prev/next
           <nav aria-label="Series navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">

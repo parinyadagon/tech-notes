@@ -52,6 +52,9 @@ func TestArticleRepositoryListSearchesTitleAndDescription(t *testing.T) {
 	if len(articles) != 1 || articles[0].Slug != "search-result" {
 		t.Fatalf("expected hydrated article row, got %#v", articles)
 	}
+	if articles[0].Author == nil || articles[0].Author.ID != 7 || articles[0].Author.Username != "parinya" {
+		t.Fatalf("expected hydrated author summary, got %#v", articles[0].Author)
+	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("unmet sql expectations: %v", err)
 	}
@@ -110,13 +113,44 @@ func TestArticleRepositoryListByAuthorScopesCountAndList(t *testing.T) {
 	}
 }
 
+func TestArticleRepositoryFindPublishedBySlugHydratesAuthor(t *testing.T) {
+	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
+	if err != nil {
+		t.Fatalf("new sql mock: %v", err)
+	}
+	defer db.Close()
+
+	repo := NewArticleRepository(db, categoryRepoStub{})
+	mock.ExpectQuery(articleFindSQL(` AND a.status=?`)).
+		WithArgs("post", string(domain.ArticleStatusPublished)).
+		WillReturnRows(articleDetailRows())
+
+	article, err := repo.FindPublishedBySlug(context.Background(), "post")
+	if err != nil {
+		t.Fatalf("FindPublishedBySlug returned error: %v", err)
+	}
+	if article.AuthorID == nil || *article.AuthorID != 7 {
+		t.Fatalf("expected author_id 7, got %#v", article.AuthorID)
+	}
+	if article.Author == nil || article.Author.ID != 7 || article.Author.Username != "parinya" {
+		t.Fatalf("expected hydrated author summary, got %#v", article.Author)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet sql expectations: %v", err)
+	}
+}
+
 func articleCountSQL(join, where string) string {
 	return `SELECT COUNT(DISTINCT a.id) FROM articles a` + join + where
 }
 
 func articleListSQL(join, where string) string {
-	return `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, a.status, a.view_count, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
-		` FROM articles a LEFT JOIN series s ON s.id = a.series_id` + join + where + ` ORDER BY a.date DESC LIMIT ? OFFSET ?`
+	return `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
+		` FROM articles a LEFT JOIN users u ON u.id = a.author_id LEFT JOIN series s ON s.id = a.series_id` + join + where + ` ORDER BY a.date DESC LIMIT ? OFFSET ?`
+}
+
+func articleFindSQL(extraWhere string) string {
+	return `SELECT a.id, a.slug, a.title, a.description, a.content, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, a.created_at, a.updated_at FROM articles a LEFT JOIN users u ON u.id = a.author_id WHERE a.slug=?` + extraWhere
 }
 
 func articleRows() *sqlmock.Rows {
@@ -129,6 +163,8 @@ func articleRows() *sqlmock.Rows {
 		"reading_time",
 		"date",
 		"author_id",
+		"author_user_id",
+		"author_username",
 		"status",
 		"view_count",
 		"series_id",
@@ -144,11 +180,52 @@ func articleRows() *sqlmock.Rows {
 		"Description match",
 		"3 min read",
 		now,
-		nil,
+		uint(7),
+		uint(7),
+		"parinya",
 		string(domain.ArticleStatusPublished),
 		uint64(7),
 		nil,
 		nil,
+		nil,
+		nil,
+		now,
+		now,
+	)
+}
+
+func articleDetailRows() *sqlmock.Rows {
+	now := time.Date(2026, 5, 30, 12, 0, 0, 0, time.UTC)
+	return sqlmock.NewRows([]string{
+		"id",
+		"slug",
+		"title",
+		"description",
+		"content",
+		"reading_time",
+		"date",
+		"author_id",
+		"author_user_id",
+		"author_username",
+		"status",
+		"view_count",
+		"series_id",
+		"series_position",
+		"created_at",
+		"updated_at",
+	}).AddRow(
+		uint(1),
+		"post",
+		"Post",
+		"Description",
+		"Content",
+		"3 min read",
+		now,
+		uint(7),
+		uint(7),
+		"parinya",
+		string(domain.ArticleStatusPublished),
+		uint64(7),
 		nil,
 		nil,
 		now,

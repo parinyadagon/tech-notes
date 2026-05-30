@@ -22,6 +22,11 @@ export type Tag = {
   name: string;
 };
 
+export type ArticleAuthor = {
+  id: number;
+  username: string;
+};
+
 export type SeriesNav = {
   slug: string;
   title: string;
@@ -45,6 +50,7 @@ export type Article = {
   reading_time: string;
   date: string; // ISO date string
   author_id: number | null;
+  author?: ArticleAuthor;
   status: "draft" | "published";
   view_count: number;
   tags: Tag[];

@@ -16,6 +16,12 @@ type Tag struct {
 	Name string `json:"name"`
 }
 
+// ArticleAuthor is the public author summary returned with articles.
+type ArticleAuthor struct {
+	ID       uint   `json:"id"`
+	Username string `json:"username"`
+}
+
 // Article is the core blog article entity.
 type Article struct {
 	ID             uint           `json:"id"`
@@ -26,6 +32,7 @@ type Article struct {
 	ReadingTime    string         `json:"reading_time"`
 	Date           time.Time      `json:"date"`
 	AuthorID       *uint          `json:"author_id"`
+	Author         *ArticleAuthor `json:"author,omitempty"`
 	Status         ArticleStatus  `json:"status"`
 	ViewCount      uint64         `json:"view_count"`
 	Tags           []Tag          `json:"tags"`

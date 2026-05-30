@@ -12,12 +12,13 @@ export const metadata: Metadata = {
     title: "Projects — Tech Notes",
     description: "Things I've built — projects spanning high-performance systems, developer tools, and AI.",
     url: "/projects",
-    images: [{ url: "/og", width: 1200, height: 630, alt: "Projects — Tech Notes" }],
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Projects — Tech Notes" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Projects — Tech Notes",
     description: "Things I've built — projects spanning high-performance systems, developer tools, and AI.",
+    images: ["/opengraph-image"],
   },
 };
 

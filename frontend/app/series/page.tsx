@@ -8,6 +8,18 @@ export const metadata: Metadata = {
   title: "Series",
   description: "Collections of related articles published in order.",
   alternates: { canonical: "/series" },
+  openGraph: {
+    title: "Series — Tech Notes",
+    description: "Collections of related articles published in order.",
+    url: "/series",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Series — Tech Notes" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Series — Tech Notes",
+    description: "Collections of related articles published in order.",
+    images: ["/opengraph-image"],
+  },
 };
 
 export const revalidate = 300;

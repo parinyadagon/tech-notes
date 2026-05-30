@@ -17,6 +17,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title: series.title,
       description,
       alternates: { canonical: `/series/${slug}` },
+      openGraph: {
+        title: `${series.title} — Tech Notes`,
+        description,
+        url: `/series/${slug}`,
+        images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${series.title} — Tech Notes` }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: `${series.title} — Tech Notes`,
+        description,
+        images: ["/opengraph-image"],
+      },
     };
   } catch {
     return { title: "Series Not Found" };

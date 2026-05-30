@@ -79,8 +79,8 @@ func (r *articleRepository) list(ctx context.Context, page, limit int, tag, stat
 		return nil, 0, fmt.Errorf("count articles: %w", err)
 	}
 
-	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, a.status, a.view_count, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
-		` FROM articles a LEFT JOIN series s ON s.id = a.series_id` + join + where + ` ORDER BY a.date DESC LIMIT ? OFFSET ?`
+	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
+		` FROM articles a LEFT JOIN users u ON u.id = a.author_id LEFT JOIN series s ON s.id = a.series_id` + join + where + ` ORDER BY a.date DESC LIMIT ? OFFSET ?`
 	largs := append(append([]interface{}{}, fargs...), limit, offset)
 	rows, err := r.db.QueryContext(ctx, listSQL, largs...)
 	if err != nil {
@@ -92,17 +92,16 @@ func (r *articleRepository) list(ctx context.Context, page, limit int, tag, stat
 	for rows.Next() {
 		a := &domain.Article{}
 		var authorID sql.NullInt64
+		var authorSummaryID sql.NullInt64
+		var authorUsername sql.NullString
 		var seriesID sql.NullInt64
 		var seriesPos sql.NullInt16
 		var seriesSlug sql.NullString
 		var seriesTitle sql.NullString
-		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &seriesSlug, &seriesTitle, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &authorSummaryID, &authorUsername, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &seriesSlug, &seriesTitle, &a.CreatedAt, &a.UpdatedAt); err != nil {
 			return nil, 0, fmt.Errorf("scan article row: %w", err)
 		}
-		if authorID.Valid {
-			uid := uint(authorID.Int64)
-			a.AuthorID = &uid
-		}
+		hydrateArticleAuthor(a, authorID, authorSummaryID, authorUsername)
 		if seriesID.Valid {
 			id := uint(seriesID.Int64)
 			a.SeriesID = &id
@@ -146,29 +145,28 @@ func (r *articleRepository) FindPublishedBySlug(ctx context.Context, slug string
 func (r *articleRepository) findBySlug(ctx context.Context, slug, status string, authorID *uint) (*domain.Article, error) {
 	a := &domain.Article{}
 	var authorIDValue sql.NullInt64
+	var authorSummaryID sql.NullInt64
+	var authorUsername sql.NullString
 	var seriesID sql.NullInt64
 	var seriesPos sql.NullInt16
-	query := `SELECT id, slug, title, description, content, reading_time, date, author_id, status, view_count, series_id, series_position, created_at, updated_at FROM articles WHERE slug=?`
+	query := `SELECT a.id, a.slug, a.title, a.description, a.content, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, a.created_at, a.updated_at FROM articles a LEFT JOIN users u ON u.id = a.author_id WHERE a.slug=?`
 	args := []interface{}{slug}
 	if status != "" {
-		query += ` AND status=?`
+		query += ` AND a.status=?`
 		args = append(args, status)
 	}
 	if authorID != nil {
-		query += ` AND author_id=?`
+		query += ` AND a.author_id=?`
 		args = append(args, *authorID)
 	}
-	err := r.db.QueryRowContext(ctx, query, args...).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorIDValue, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt)
+	err := r.db.QueryRowContext(ctx, query, args...).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorIDValue, &authorSummaryID, &authorUsername, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt)
 	if err == sql.ErrNoRows {
 		return nil, domain.ErrNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("find article: %w", err)
 	}
-	if authorIDValue.Valid {
-		uid := uint(authorIDValue.Int64)
-		a.AuthorID = &uid
-	}
+	hydrateArticleAuthor(a, authorIDValue, authorSummaryID, authorUsername)
 	if seriesID.Valid {
 		id := uint(seriesID.Int64)
 		a.SeriesID = &id
@@ -294,4 +292,17 @@ func dereferDomainTags(tags []*domain.Tag) []domain.Tag {
 		out[i] = *t
 	}
 	return out
+}
+
+func hydrateArticleAuthor(a *domain.Article, authorID, authorSummaryID sql.NullInt64, authorUsername sql.NullString) {
+	if authorID.Valid {
+		uid := uint(authorID.Int64)
+		a.AuthorID = &uid
+	}
+	if authorSummaryID.Valid && authorUsername.Valid {
+		a.Author = &domain.ArticleAuthor{
+			ID:       uint(authorSummaryID.Int64),
+			Username: authorUsername.String,
+		}
+	}
 }
