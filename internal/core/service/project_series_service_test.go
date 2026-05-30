@@ -92,6 +92,49 @@ func TestProjectServicePreventsAuthorUpdatingSomeoneElsesProject(t *testing.T) {
 	}
 }
 
+func TestProjectServiceUpdateAppliesFieldsAndStatusForOwner(t *testing.T) {
+	ownerID := uint(7)
+	repo := &projectRepositoryRecorder{
+		project: &domain.Project{
+			Name:        "tool",
+			Description: "Old description",
+			Href:        "https://github.com/old/tool",
+			DemoHref:    "",
+			Year:        "2025",
+			Status:      "draft",
+			AuthorID:    &ownerID,
+		},
+	}
+	svc := NewProjectService(repo)
+	name := "new-tool"
+	description := "New description"
+	href := "https://github.com/new/tool"
+	demoHref := "https://example.com"
+	year := "2026"
+	status := "published"
+
+	project, err := svc.Update(context.Background(), "tool", domain.UpdateProjectInput{
+		Name:        &name,
+		Description: &description,
+		Href:        &href,
+		DemoHref:    &demoHref,
+		Year:        &year,
+		Status:      &status,
+	}, 7, domain.RoleAuthor)
+	if err != nil {
+		t.Fatalf("Update returned error: %v", err)
+	}
+	if repo.updated == nil {
+		t.Fatal("repository Update should be called")
+	}
+	if project.Name != name || project.Description != description || project.Href != href || project.DemoHref != demoHref || project.Year != year {
+		t.Fatalf("expected updated project fields, got %#v", project)
+	}
+	if project.Status != "published" {
+		t.Fatalf("expected published status, got %q", project.Status)
+	}
+}
+
 func TestProjectServiceAllowsOwnerDelete(t *testing.T) {
 	ownerID := uint(7)
 	repo := &projectRepositoryRecorder{project: &domain.Project{Name: "tool", AuthorID: &ownerID}}
@@ -102,6 +145,20 @@ func TestProjectServiceAllowsOwnerDelete(t *testing.T) {
 	}
 	if repo.deletedName != "tool" {
 		t.Fatalf("expected project deleted by name, got %q", repo.deletedName)
+	}
+}
+
+func TestProjectServicePreventsAuthorDeletingSomeoneElsesProject(t *testing.T) {
+	ownerID := uint(7)
+	repo := &projectRepositoryRecorder{project: &domain.Project{Name: "tool", AuthorID: &ownerID}}
+	svc := NewProjectService(repo)
+
+	err := svc.Delete(context.Background(), "tool", 8, domain.RoleAuthor)
+	if !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected forbidden, got %v", err)
+	}
+	if repo.deletedName != "" {
+		t.Fatalf("repository Delete should not be called, got %q", repo.deletedName)
 	}
 }
 

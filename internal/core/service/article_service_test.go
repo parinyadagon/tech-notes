@@ -13,6 +13,7 @@ type articleRepositoryRecorder struct {
 	article        *domain.Article
 	created        *domain.Article
 	updated        *domain.Article
+	deletedSlug    string
 	recordedSlug   string
 	recordedHash   string
 	recordedAt     time.Time
@@ -48,7 +49,8 @@ func (r *articleRepositoryRecorder) Update(_ context.Context, article *domain.Ar
 	return nil
 }
 
-func (r *articleRepositoryRecorder) Delete(context.Context, string) error {
+func (r *articleRepositoryRecorder) Delete(_ context.Context, slug string) error {
+	r.deletedSlug = slug
 	return nil
 }
 
@@ -157,6 +159,101 @@ func TestArticleServicePreventsAuthorUpdatingSomeoneElsesArticle(t *testing.T) {
 	}
 	if articleRepo.updated != nil {
 		t.Fatal("repository Update should not be called when caller is not owner")
+	}
+}
+
+func TestArticleServiceUpdateAppliesFieldsStatusAndTags(t *testing.T) {
+	ownerID := uint(7)
+	articleRepo := &articleRepositoryRecorder{
+		article: &domain.Article{
+			ID:          42,
+			Slug:        "post",
+			Title:       "Old title",
+			Description: "Old description",
+			Content:     "Old body",
+			ReadingTime: "2 min read",
+			Date:        time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC),
+			AuthorID:    &ownerID,
+			Status:      domain.ArticleStatusDraft,
+		},
+	}
+	categoryRepo := &articleCategoryRepositoryRecorder{}
+	svc := NewArticleService(articleRepo, categoryRepo, nil)
+	title := "Updated title"
+	description := "Updated description"
+	content := "Updated body"
+	readingTime := "5 min read"
+	date := "2026-05-30"
+	status := string(domain.ArticleStatusPublished)
+
+	article, err := svc.Update(context.Background(), "post", domain.UpdateArticleInput{
+		Title:       &title,
+		Description: &description,
+		Content:     &content,
+		ReadingTime: &readingTime,
+		Date:        &date,
+		Tags:        []string{"go", "testing"},
+		Status:      &status,
+	}, 7, domain.RoleAuthor)
+	if err != nil {
+		t.Fatalf("Update returned error: %v", err)
+	}
+	if articleRepo.updated == nil {
+		t.Fatal("repository Update should be called")
+	}
+	if article.Title != title || article.Description != description || article.Content != content || article.ReadingTime != readingTime {
+		t.Fatalf("expected updated text fields, got %#v", article)
+	}
+	if article.Date.Format("2006-01-02") != date {
+		t.Fatalf("expected updated date %s, got %s", date, article.Date.Format("2006-01-02"))
+	}
+	if article.Status != domain.ArticleStatusPublished {
+		t.Fatalf("expected published status, got %q", article.Status)
+	}
+	if categoryRepo.syncedArticleID != 42 {
+		t.Fatalf("expected tags synced to article 42, got %d", categoryRepo.syncedArticleID)
+	}
+	if len(article.Tags) != 2 || article.Tags[0].Name != "go" || article.Tags[1].Name != "testing" {
+		t.Fatalf("expected returned tags, got %#v", article.Tags)
+	}
+}
+
+func TestArticleServiceRejectsInvalidUpdateStatus(t *testing.T) {
+	ownerID := uint(7)
+	articleRepo := &articleRepositoryRecorder{
+		article: &domain.Article{ID: 42, Slug: "post", AuthorID: &ownerID, Status: domain.ArticleStatusDraft},
+	}
+	svc := NewArticleService(articleRepo, &articleCategoryRepositoryRecorder{}, nil)
+	status := "archived"
+
+	_, err := svc.Update(context.Background(), "post", domain.UpdateArticleInput{Status: &status}, 7, domain.RoleAuthor)
+	if !errors.Is(err, domain.ErrInvalidInput) {
+		t.Fatalf("expected invalid input, got %v", err)
+	}
+	if articleRepo.updated != nil {
+		t.Fatal("repository Update should not be called for invalid status")
+	}
+}
+
+func TestArticleServiceDeleteAllowsOwnerAndPreventsOtherAuthors(t *testing.T) {
+	ownerID := uint(7)
+	articleRepo := &articleRepositoryRecorder{
+		article: &domain.Article{ID: 42, Slug: "post", AuthorID: &ownerID},
+	}
+	svc := NewArticleService(articleRepo, &articleCategoryRepositoryRecorder{}, nil)
+
+	if err := svc.Delete(context.Background(), "post", 8, domain.RoleAuthor); !errors.Is(err, domain.ErrForbidden) {
+		t.Fatalf("expected forbidden for non-owner author, got %v", err)
+	}
+	if articleRepo.deletedSlug != "" {
+		t.Fatalf("delete should not be called for forbidden caller, got %q", articleRepo.deletedSlug)
+	}
+
+	if err := svc.Delete(context.Background(), "post", 7, domain.RoleAuthor); err != nil {
+		t.Fatalf("Delete returned error for owner: %v", err)
+	}
+	if articleRepo.deletedSlug != "post" {
+		t.Fatalf("expected deleted slug post, got %q", articleRepo.deletedSlug)
 	}
 }
 

@@ -20,6 +20,9 @@ type projectServiceHandlerStub struct {
 	updateInput      domain.UpdateProjectInput
 	updateCallerID   uint
 	updateCallerRole domain.Role
+	deleteName       string
+	deleteCallerID   uint
+	deleteCallerRole domain.Role
 }
 
 func (s *projectServiceHandlerStub) List(context.Context, int, int) ([]*domain.Project, int, error) {
@@ -51,7 +54,10 @@ func (s *projectServiceHandlerStub) Update(_ context.Context, name string, input
 	return &domain.Project{Name: name}, nil
 }
 
-func (s *projectServiceHandlerStub) Delete(context.Context, string, uint, domain.Role) error {
+func (s *projectServiceHandlerStub) Delete(_ context.Context, name string, callerID uint, callerRole domain.Role) error {
+	s.deleteName = name
+	s.deleteCallerID = callerID
+	s.deleteCallerRole = callerRole
 	return nil
 }
 
@@ -106,5 +112,27 @@ func TestProjectUpdatePassesCallerAndPayloadToService(t *testing.T) {
 	}
 	if svc.updateInput.Status == nil || *svc.updateInput.Status != "published" {
 		t.Fatalf("expected status payload forwarded, got %#v", svc.updateInput.Status)
+	}
+}
+
+func TestProjectDeletePassesCallerToService(t *testing.T) {
+	e := echo.New()
+	svc := &projectServiceHandlerStub{}
+	h := NewProjectHandler(svc, zap.NewNop())
+	req := httptest.NewRequest(http.MethodDelete, "/api/projects/tool", nil)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+	c.SetParamNames("name")
+	c.SetParamValues("tool")
+	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAdmin})
+
+	if err := h.Delete(c); err != nil {
+		t.Fatalf("Delete returned error: %v", err)
+	}
+	if svc.deleteName != "tool" || svc.deleteCallerID != 7 || svc.deleteCallerRole != domain.RoleAdmin {
+		t.Fatalf("unexpected Delete args: name=%q caller=%d/%q", svc.deleteName, svc.deleteCallerID, svc.deleteCallerRole)
+	}
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
 	}
 }
