@@ -30,7 +30,8 @@ func (h *ProjectHandler) List(c echo.Context) error {
 
 func (h *ProjectHandler) ListSecure(c echo.Context) error {
 	page, limit := httphelper.ParsePagination(c)
-	projects, total, err := h.projectSvc.ListSecure(c.Request().Context(), page, limit)
+	user := middleware.CurrentUser(c)
+	projects, total, err := h.projectSvc.ListSecure(c.Request().Context(), page, limit, user.ID, user.Role)
 	if err != nil {
 		return httphelper.HandleError(c, err)
 	}
@@ -46,7 +47,8 @@ func (h *ProjectHandler) GetByName(c echo.Context) error {
 }
 
 func (h *ProjectHandler) GetSecureByName(c echo.Context) error {
-	project, err := h.projectSvc.GetSecureByName(c.Request().Context(), c.Param("name"))
+	user := middleware.CurrentUser(c)
+	project, err := h.projectSvc.GetSecureByName(c.Request().Context(), c.Param("name"), user.ID, user.Role)
 	if err != nil {
 		return httphelper.HandleError(c, err)
 	}

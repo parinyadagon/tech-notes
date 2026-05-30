@@ -84,6 +84,32 @@ func TestArticleRepositoryListPreservesFilterArgsBeforeSearchArgs(t *testing.T) 
 	}
 }
 
+func TestArticleRepositoryListByAuthorScopesCountAndList(t *testing.T) {
+	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
+	if err != nil {
+		t.Fatalf("new sql mock: %v", err)
+	}
+	defer db.Close()
+
+	repo := NewArticleRepository(db, categoryRepoStub{})
+	where := ` WHERE a.author_id = ? AND a.status = ? AND (a.title LIKE ? OR a.description LIKE ?)`
+	term := "%draft%"
+
+	mock.ExpectQuery(articleCountSQL("", where)).
+		WithArgs(uint(7), string(domain.ArticleStatusDraft), term, term).
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(1))
+	mock.ExpectQuery(articleListSQL("", where)).
+		WithArgs(uint(7), string(domain.ArticleStatusDraft), term, term, 10, 0).
+		WillReturnRows(articleRows())
+
+	if _, _, err := repo.ListByAuthor(context.Background(), 1, 10, "", string(domain.ArticleStatusDraft), "draft", 7); err != nil {
+		t.Fatalf("ListByAuthor returned error: %v", err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet sql expectations: %v", err)
+	}
+}
+
 func articleCountSQL(join, where string) string {
 	return `SELECT COUNT(DISTINCT a.id) FROM articles a` + join + where
 }

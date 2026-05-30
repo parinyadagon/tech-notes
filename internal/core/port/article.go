@@ -10,8 +10,9 @@ import (
 // ArticleService is the input port for article management.
 type ArticleService interface {
 	List(ctx context.Context, page, limit int, tag, status, search string) ([]*domain.Article, int, error)
+	ListSecure(ctx context.Context, page, limit int, tag, status, search string, callerID uint, callerRole domain.Role) ([]*domain.Article, int, error)
 	GetBySlug(ctx context.Context, slug string) (*domain.Article, error)
-	GetSecureBySlug(ctx context.Context, slug string) (*domain.Article, error)
+	GetSecureBySlug(ctx context.Context, slug string, callerID uint, callerRole domain.Role) (*domain.Article, error)
 	Create(ctx context.Context, input domain.CreateArticleInput) (*domain.Article, error)
 	Update(ctx context.Context, slug string, input domain.UpdateArticleInput, callerID uint, callerRole domain.Role) (*domain.Article, error)
 	Delete(ctx context.Context, slug string, callerID uint, callerRole domain.Role) error
@@ -21,7 +22,9 @@ type ArticleService interface {
 // ArticleRepository is the output port for article persistence.
 type ArticleRepository interface {
 	List(ctx context.Context, page, limit int, tag, status, search string) ([]*domain.Article, int, error)
+	ListByAuthor(ctx context.Context, page, limit int, tag, status, search string, authorID uint) ([]*domain.Article, int, error)
 	FindBySlug(ctx context.Context, slug string) (*domain.Article, error)
+	FindBySlugForAuthor(ctx context.Context, slug string, authorID uint) (*domain.Article, error)
 	FindPublishedBySlug(ctx context.Context, slug string) (*domain.Article, error)
 	Create(ctx context.Context, article *domain.Article) error
 	Update(ctx context.Context, article *domain.Article) error

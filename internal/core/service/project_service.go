@@ -20,7 +20,10 @@ func (s *projectService) List(ctx context.Context, page, limit int) ([]*domain.P
 	return s.projectRepo.List(ctx, page, limit)
 }
 
-func (s *projectService) ListSecure(ctx context.Context, page, limit int) ([]*domain.Project, int, error) {
+func (s *projectService) ListSecure(ctx context.Context, page, limit int, callerID uint, callerRole domain.Role) ([]*domain.Project, int, error) {
+	if callerRole != domain.RoleAdmin {
+		return s.projectRepo.ListSecureByAuthor(ctx, page, limit, callerID)
+	}
 	return s.projectRepo.ListSecure(ctx, page, limit)
 }
 
@@ -28,7 +31,10 @@ func (s *projectService) GetByName(ctx context.Context, name string) (*domain.Pr
 	return s.projectRepo.FindPublishedByName(ctx, name)
 }
 
-func (s *projectService) GetSecureByName(ctx context.Context, name string) (*domain.Project, error) {
+func (s *projectService) GetSecureByName(ctx context.Context, name string, callerID uint, callerRole domain.Role) (*domain.Project, error) {
+	if callerRole != domain.RoleAdmin {
+		return s.projectRepo.FindByNameForAuthor(ctx, name, callerID)
+	}
 	return s.projectRepo.FindByName(ctx, name)
 }
 

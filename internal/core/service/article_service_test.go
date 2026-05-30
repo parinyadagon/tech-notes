@@ -24,7 +24,18 @@ func (r *articleRepositoryRecorder) List(context.Context, int, int, string, stri
 	return nil, 0, nil
 }
 
+func (r *articleRepositoryRecorder) ListByAuthor(context.Context, int, int, string, string, string, uint) ([]*domain.Article, int, error) {
+	return nil, 0, nil
+}
+
 func (r *articleRepositoryRecorder) FindBySlug(context.Context, string) (*domain.Article, error) {
+	if r.article == nil {
+		return nil, domain.ErrNotFound
+	}
+	return r.article, nil
+}
+
+func (r *articleRepositoryRecorder) FindBySlugForAuthor(context.Context, string, uint) (*domain.Article, error) {
 	if r.article == nil {
 		return nil, domain.ErrNotFound
 	}

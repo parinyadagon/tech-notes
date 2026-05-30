@@ -24,7 +24,18 @@ func (r *projectRepositoryRecorder) ListSecure(context.Context, int, int) ([]*do
 	return nil, 0, nil
 }
 
+func (r *projectRepositoryRecorder) ListSecureByAuthor(context.Context, int, int, uint) ([]*domain.Project, int, error) {
+	return nil, 0, nil
+}
+
 func (r *projectRepositoryRecorder) FindByName(context.Context, string) (*domain.Project, error) {
+	if r.project == nil {
+		return nil, domain.ErrNotFound
+	}
+	return r.project, nil
+}
+
+func (r *projectRepositoryRecorder) FindByNameForAuthor(context.Context, string, uint) (*domain.Project, error) {
 	if r.project == nil {
 		return nil, domain.ErrNotFound
 	}
@@ -381,7 +392,19 @@ func (r *batchArticleRepositoryRecorder) List(context.Context, int, int, string,
 	return nil, 0, nil
 }
 
+func (r *batchArticleRepositoryRecorder) ListByAuthor(context.Context, int, int, string, string, string, uint) ([]*domain.Article, int, error) {
+	return nil, 0, nil
+}
+
 func (r *batchArticleRepositoryRecorder) FindBySlug(_ context.Context, slug string) (*domain.Article, error) {
+	article := r.articles[slug]
+	if article == nil {
+		return nil, domain.ErrNotFound
+	}
+	return article, nil
+}
+
+func (r *batchArticleRepositoryRecorder) FindBySlugForAuthor(_ context.Context, slug string, _ uint) (*domain.Article, error) {
 	article := r.articles[slug]
 	if article == nil {
 		return nil, domain.ErrNotFound

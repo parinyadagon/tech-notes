@@ -44,7 +44,8 @@ func (h *ArticleHandler) ListSecure(c echo.Context) error {
 	tag := c.QueryParam("tag")
 	status := c.QueryParam("status") // "draft", "published", or "" for all
 	search := c.QueryParam("search")
-	articles, total, err := h.articleSvc.List(c.Request().Context(), page, limit, tag, status, search)
+	user := middleware.CurrentUser(c)
+	articles, total, err := h.articleSvc.ListSecure(c.Request().Context(), page, limit, tag, status, search, user.ID, user.Role)
 	if err != nil {
 		return httphelper.HandleError(c, err)
 	}
@@ -60,7 +61,8 @@ func (h *ArticleHandler) GetBySlug(c echo.Context) error {
 }
 
 func (h *ArticleHandler) GetSecureBySlug(c echo.Context) error {
-	article, err := h.articleSvc.GetSecureBySlug(c.Request().Context(), c.Param("slug"))
+	user := middleware.CurrentUser(c)
+	article, err := h.articleSvc.GetSecureBySlug(c.Request().Context(), c.Param("slug"), user.ID, user.Role)
 	if err != nil {
 		return httphelper.HandleError(c, err)
 	}

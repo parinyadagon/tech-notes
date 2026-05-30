@@ -11,14 +11,26 @@ import (
 type articleRepoSpy struct {
 	publishedCalled bool
 	secureCalled    bool
+	authorListID    uint
+	authorFindID    uint
 }
 
 func (r *articleRepoSpy) List(context.Context, int, int, string, string, string) ([]*domain.Article, int, error) {
 	return nil, 0, nil
 }
 
+func (r *articleRepoSpy) ListByAuthor(_ context.Context, _ int, _ int, _ string, _ string, _ string, authorID uint) ([]*domain.Article, int, error) {
+	r.authorListID = authorID
+	return []*domain.Article{{Slug: "draft", Status: domain.ArticleStatusDraft}}, 1, nil
+}
+
 func (r *articleRepoSpy) FindBySlug(context.Context, string) (*domain.Article, error) {
 	r.secureCalled = true
+	return &domain.Article{Slug: "draft", Status: domain.ArticleStatusDraft}, nil
+}
+
+func (r *articleRepoSpy) FindBySlugForAuthor(_ context.Context, _ string, authorID uint) (*domain.Article, error) {
+	r.authorFindID = authorID
 	return &domain.Article{Slug: "draft", Status: domain.ArticleStatusDraft}, nil
 }
 
@@ -58,12 +70,36 @@ func TestArticleServiceSeparatesPublicAndAdminReads(t *testing.T) {
 		t.Fatalf("public read should use published-only lookup, got %#v", publicArticle)
 	}
 
-	secureArticle, err := svc.GetSecureBySlug(context.Background(), "draft")
+	secureArticle, err := svc.GetSecureBySlug(context.Background(), "draft", 1, domain.RoleAdmin)
 	if err != nil {
 		t.Fatalf("GetSecureBySlug returned error: %v", err)
 	}
 	if !repo.secureCalled || secureArticle.Status != domain.ArticleStatusDraft {
 		t.Fatalf("secure read should use unrestricted lookup, got %#v", secureArticle)
+	}
+}
+
+func TestArticleServiceScopesSecureReadsForAuthors(t *testing.T) {
+	repo := &articleRepoSpy{}
+	svc := NewArticleService(repo, categoryRepoStub{}, nil)
+
+	articles, total, err := svc.ListSecure(context.Background(), 1, 10, "", string(domain.ArticleStatusDraft), "notes", 7, domain.RoleAuthor)
+	if err != nil {
+		t.Fatalf("ListSecure returned error: %v", err)
+	}
+	if total != 1 || len(articles) != 1 || repo.authorListID != 7 {
+		t.Fatalf("expected author-scoped list, total=%d articles=%#v author=%d", total, articles, repo.authorListID)
+	}
+
+	article, err := svc.GetSecureBySlug(context.Background(), "draft", 7, domain.RoleAuthor)
+	if err != nil {
+		t.Fatalf("GetSecureBySlug returned error: %v", err)
+	}
+	if article.Slug != "draft" || repo.authorFindID != 7 {
+		t.Fatalf("expected author-scoped detail, article=%#v author=%d", article, repo.authorFindID)
+	}
+	if repo.secureCalled {
+		t.Fatal("author secure reads should not use unrestricted lookup")
 	}
 }
 
@@ -84,7 +120,7 @@ func TestArticleServiceBuildsSeriesSummaryWithCorrectVisibility(t *testing.T) {
 		t.Fatalf("public summary should use published-only series articles, got %#v", publicArticle.Series)
 	}
 
-	secureArticle, err := svc.GetSecureBySlug(context.Background(), "draft")
+	secureArticle, err := svc.GetSecureBySlug(context.Background(), "draft", 1, domain.RoleAdmin)
 	if err != nil {
 		t.Fatalf("GetSecureBySlug returned error: %v", err)
 	}
@@ -103,7 +139,13 @@ type articleRepoSpyWithSeries struct {
 func (r *articleRepoSpyWithSeries) List(context.Context, int, int, string, string, string) ([]*domain.Article, int, error) {
 	return nil, 0, nil
 }
+func (r *articleRepoSpyWithSeries) ListByAuthor(context.Context, int, int, string, string, string, uint) ([]*domain.Article, int, error) {
+	return nil, 0, nil
+}
 func (r *articleRepoSpyWithSeries) FindBySlug(context.Context, string) (*domain.Article, error) {
+	return &domain.Article{Slug: "draft", Title: "Draft", Status: domain.ArticleStatusDraft, SeriesID: &r.seriesID}, nil
+}
+func (r *articleRepoSpyWithSeries) FindBySlugForAuthor(context.Context, string, uint) (*domain.Article, error) {
 	return &domain.Article{Slug: "draft", Title: "Draft", Status: domain.ArticleStatusDraft, SeriesID: &r.seriesID}, nil
 }
 func (r *articleRepoSpyWithSeries) FindPublishedBySlug(context.Context, string) (*domain.Article, error) {
@@ -119,6 +161,8 @@ func (r *articleRepoSpyWithSeries) RecordView(context.Context, string, string, t
 type projectRepoSpy struct {
 	publishedCalled bool
 	secureCalled    bool
+	authorListID    uint
+	authorFindID    uint
 }
 
 func (r *projectRepoSpy) List(context.Context, int, int) ([]*domain.Project, int, error) {
@@ -127,8 +171,16 @@ func (r *projectRepoSpy) List(context.Context, int, int) ([]*domain.Project, int
 func (r *projectRepoSpy) ListSecure(context.Context, int, int) ([]*domain.Project, int, error) {
 	return nil, 0, nil
 }
+func (r *projectRepoSpy) ListSecureByAuthor(_ context.Context, _ int, _ int, authorID uint) ([]*domain.Project, int, error) {
+	r.authorListID = authorID
+	return []*domain.Project{{Name: "draft", Status: "draft"}}, 1, nil
+}
 func (r *projectRepoSpy) FindByName(context.Context, string) (*domain.Project, error) {
 	r.secureCalled = true
+	return &domain.Project{Name: "draft", Status: "draft"}, nil
+}
+func (r *projectRepoSpy) FindByNameForAuthor(_ context.Context, _ string, authorID uint) (*domain.Project, error) {
+	r.authorFindID = authorID
 	return &domain.Project{Name: "draft", Status: "draft"}, nil
 }
 func (r *projectRepoSpy) FindPublishedByName(context.Context, string) (*domain.Project, error) {
@@ -151,12 +203,36 @@ func TestProjectServiceSeparatesPublicAndAdminReads(t *testing.T) {
 		t.Fatalf("public read should use published-only lookup, got %#v", publicProject)
 	}
 
-	secureProject, err := svc.GetSecureByName(context.Background(), "draft")
+	secureProject, err := svc.GetSecureByName(context.Background(), "draft", 1, domain.RoleAdmin)
 	if err != nil {
 		t.Fatalf("GetSecureByName returned error: %v", err)
 	}
 	if !repo.secureCalled || secureProject.Status != "draft" {
 		t.Fatalf("secure read should use unrestricted lookup, got %#v", secureProject)
+	}
+}
+
+func TestProjectServiceScopesSecureReadsForAuthors(t *testing.T) {
+	repo := &projectRepoSpy{}
+	svc := NewProjectService(repo)
+
+	projects, total, err := svc.ListSecure(context.Background(), 1, 10, 7, domain.RoleAuthor)
+	if err != nil {
+		t.Fatalf("ListSecure returned error: %v", err)
+	}
+	if total != 1 || len(projects) != 1 || repo.authorListID != 7 {
+		t.Fatalf("expected author-scoped list, total=%d projects=%#v author=%d", total, projects, repo.authorListID)
+	}
+
+	project, err := svc.GetSecureByName(context.Background(), "draft", 7, domain.RoleAuthor)
+	if err != nil {
+		t.Fatalf("GetSecureByName returned error: %v", err)
+	}
+	if project.Name != "draft" || repo.authorFindID != 7 {
+		t.Fatalf("expected author-scoped detail, project=%#v author=%d", project, repo.authorFindID)
+	}
+	if repo.secureCalled {
+		t.Fatal("author secure reads should not use unrestricted lookup")
 	}
 }
 

@@ -21,6 +21,14 @@ func NewArticleRepository(db *sql.DB, categoryRepo port.CategoryRepository) port
 }
 
 func (r *articleRepository) List(ctx context.Context, page, limit int, tag, status, search string) ([]*domain.Article, int, error) {
+	return r.list(ctx, page, limit, tag, status, search, nil)
+}
+
+func (r *articleRepository) ListByAuthor(ctx context.Context, page, limit int, tag, status, search string, authorID uint) ([]*domain.Article, int, error) {
+	return r.list(ctx, page, limit, tag, status, search, &authorID)
+}
+
+func (r *articleRepository) list(ctx context.Context, page, limit int, tag, status, search string, authorID *uint) ([]*domain.Article, int, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -38,6 +46,14 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 		join = ` JOIN article_tags atag ON atag.article_id = a.id JOIN tags t ON t.id = atag.tag_id`
 		where = ` WHERE t.name = ?`
 		fargs = []interface{}{tag}
+	}
+	if authorID != nil {
+		if where == "" {
+			where = ` WHERE a.author_id = ?`
+		} else {
+			where += ` AND a.author_id = ?`
+		}
+		fargs = append(fargs, *authorID)
 	}
 	if status != "" {
 		if where == "" {
@@ -116,16 +132,20 @@ func (r *articleRepository) List(ctx context.Context, page, limit int, tag, stat
 }
 
 func (r *articleRepository) FindBySlug(ctx context.Context, slug string) (*domain.Article, error) {
-	return r.findBySlug(ctx, slug, "")
+	return r.findBySlug(ctx, slug, "", nil)
+}
+
+func (r *articleRepository) FindBySlugForAuthor(ctx context.Context, slug string, authorID uint) (*domain.Article, error) {
+	return r.findBySlug(ctx, slug, "", &authorID)
 }
 
 func (r *articleRepository) FindPublishedBySlug(ctx context.Context, slug string) (*domain.Article, error) {
-	return r.findBySlug(ctx, slug, string(domain.ArticleStatusPublished))
+	return r.findBySlug(ctx, slug, string(domain.ArticleStatusPublished), nil)
 }
 
-func (r *articleRepository) findBySlug(ctx context.Context, slug, status string) (*domain.Article, error) {
+func (r *articleRepository) findBySlug(ctx context.Context, slug, status string, authorID *uint) (*domain.Article, error) {
 	a := &domain.Article{}
-	var authorID sql.NullInt64
+	var authorIDValue sql.NullInt64
 	var seriesID sql.NullInt64
 	var seriesPos sql.NullInt16
 	query := `SELECT id, slug, title, description, content, reading_time, date, author_id, status, view_count, series_id, series_position, created_at, updated_at FROM articles WHERE slug=?`
@@ -134,15 +154,19 @@ func (r *articleRepository) findBySlug(ctx context.Context, slug, status string)
 		query += ` AND status=?`
 		args = append(args, status)
 	}
-	err := r.db.QueryRowContext(ctx, query, args...).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorID, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt)
+	if authorID != nil {
+		query += ` AND author_id=?`
+		args = append(args, *authorID)
+	}
+	err := r.db.QueryRowContext(ctx, query, args...).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorIDValue, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt)
 	if err == sql.ErrNoRows {
 		return nil, domain.ErrNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("find article: %w", err)
 	}
-	if authorID.Valid {
-		uid := uint(authorID.Int64)
+	if authorIDValue.Valid {
+		uid := uint(authorIDValue.Int64)
 		a.AuthorID = &uid
 	}
 	if seriesID.Valid {

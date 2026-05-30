@@ -24,6 +24,8 @@ type articleServiceStub struct {
 	listTag          string
 	listStatus       string
 	listSearch       string
+	listCallerID     uint
+	listCallerRole   domain.Role
 	updateSlug       string
 	updateInput      domain.UpdateArticleInput
 	updateCallerID   uint
@@ -41,10 +43,20 @@ func (s *articleServiceStub) List(_ context.Context, page, limit int, tag, statu
 	s.listSearch = search
 	return []*domain.Article{{ID: 1, Slug: "post"}}, 1, nil
 }
+func (s *articleServiceStub) ListSecure(_ context.Context, page, limit int, tag, status, search string, callerID uint, callerRole domain.Role) ([]*domain.Article, int, error) {
+	s.listPage = page
+	s.listLimit = limit
+	s.listTag = tag
+	s.listStatus = status
+	s.listSearch = search
+	s.listCallerID = callerID
+	s.listCallerRole = callerRole
+	return []*domain.Article{{ID: 1, Slug: "post"}}, 1, nil
+}
 func (s *articleServiceStub) GetBySlug(context.Context, string) (*domain.Article, error) {
 	return nil, domain.ErrNotFound
 }
-func (s *articleServiceStub) GetSecureBySlug(context.Context, string) (*domain.Article, error) {
+func (s *articleServiceStub) GetSecureBySlug(context.Context, string, uint, domain.Role) (*domain.Article, error) {
 	return nil, domain.ErrNotFound
 }
 func (s *articleServiceStub) Create(context.Context, domain.CreateArticleInput) (*domain.Article, error) {
@@ -135,12 +147,16 @@ func TestArticleListSecureForwardsStatusAndSearch(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/api/secure/articles?status=draft&search=notes", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
+	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAuthor})
 
 	if err := h.ListSecure(c); err != nil {
 		t.Fatalf("ListSecure returned error: %v", err)
 	}
 	if svc.listStatus != string(domain.ArticleStatusDraft) || svc.listSearch != "notes" {
 		t.Fatalf("unexpected ListSecure status/search: %q/%q", svc.listStatus, svc.listSearch)
+	}
+	if svc.listCallerID != 7 || svc.listCallerRole != domain.RoleAuthor {
+		t.Fatalf("unexpected ListSecure caller: %d/%q", svc.listCallerID, svc.listCallerRole)
 	}
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rec.Code)

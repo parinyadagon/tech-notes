@@ -70,6 +70,14 @@ func (r *projectRepository) List(ctx context.Context, page, limit int) ([]*domai
 }
 
 func (r *projectRepository) ListSecure(ctx context.Context, page, limit int) ([]*domain.Project, int, error) {
+	return r.listSecure(ctx, page, limit, nil)
+}
+
+func (r *projectRepository) ListSecureByAuthor(ctx context.Context, page, limit int, authorID uint) ([]*domain.Project, int, error) {
+	return r.listSecure(ctx, page, limit, &authorID)
+}
+
+func (r *projectRepository) listSecure(ctx context.Context, page, limit int, authorID *uint) ([]*domain.Project, int, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -78,15 +86,20 @@ func (r *projectRepository) ListSecure(ctx context.Context, page, limit int) ([]
 	}
 	offset := (page - 1) * limit
 
+	where := ""
+	args := []interface{}{}
+	if authorID != nil {
+		where = ` WHERE author_id=?`
+		args = append(args, *authorID)
+	}
+
 	var total int
-	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM projects`).Scan(&total); err != nil {
+	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM projects`+where, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count projects admin: %w", err)
 	}
 
-	rows, err := r.db.QueryContext(ctx,
-		`SELECT id, name, description, href, demo_href, year, status, author_id, created_at, updated_at FROM projects ORDER BY year DESC LIMIT ? OFFSET ?`,
-		limit, offset,
-	)
+	listArgs := append(append([]interface{}{}, args...), limit, offset)
+	rows, err := r.db.QueryContext(ctx, `SELECT id, name, description, href, demo_href, year, status, author_id, created_at, updated_at FROM projects`+where+` ORDER BY year DESC LIMIT ? OFFSET ?`, listArgs...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list projects admin: %w", err)
 	}
@@ -107,20 +120,28 @@ func (r *projectRepository) ListSecure(ctx context.Context, page, limit int) ([]
 }
 
 func (r *projectRepository) FindByName(ctx context.Context, name string) (*domain.Project, error) {
-	return r.findByName(ctx, name, "")
+	return r.findByName(ctx, name, "", nil)
+}
+
+func (r *projectRepository) FindByNameForAuthor(ctx context.Context, name string, authorID uint) (*domain.Project, error) {
+	return r.findByName(ctx, name, "", &authorID)
 }
 
 func (r *projectRepository) FindPublishedByName(ctx context.Context, name string) (*domain.Project, error) {
-	return r.findByName(ctx, name, "published")
+	return r.findByName(ctx, name, "published", nil)
 }
 
-func (r *projectRepository) findByName(ctx context.Context, name, status string) (*domain.Project, error) {
+func (r *projectRepository) findByName(ctx context.Context, name, status string, authorID *uint) (*domain.Project, error) {
 	p := &domain.Project{}
 	query := `SELECT id, name, description, href, demo_href, year, status, author_id, created_at, updated_at FROM projects WHERE name=?`
 	args := []interface{}{name}
 	if status != "" {
 		query += ` AND status=?`
 		args = append(args, status)
+	}
+	if authorID != nil {
+		query += ` AND author_id=?`
+		args = append(args, *authorID)
 	}
 	row := r.db.QueryRowContext(ctx, query, args...)
 	if err := scanProject(row, p); err == sql.ErrNoRows {

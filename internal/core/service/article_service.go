@@ -25,6 +25,13 @@ func (s *articleService) List(ctx context.Context, page, limit int, tag, status,
 	return s.articleRepo.List(ctx, page, limit, tag, status, search)
 }
 
+func (s *articleService) ListSecure(ctx context.Context, page, limit int, tag, status, search string, callerID uint, callerRole domain.Role) ([]*domain.Article, int, error) {
+	if callerRole == domain.RoleAdmin {
+		return s.articleRepo.List(ctx, page, limit, tag, status, search)
+	}
+	return s.articleRepo.ListByAuthor(ctx, page, limit, tag, status, search, callerID)
+}
+
 func (s *articleService) GetBySlug(ctx context.Context, slug string) (*domain.Article, error) {
 	article, err := s.articleRepo.FindPublishedBySlug(ctx, slug)
 	if err != nil {
@@ -33,8 +40,16 @@ func (s *articleService) GetBySlug(ctx context.Context, slug string) (*domain.Ar
 	return s.withSeriesSummary(ctx, article, true)
 }
 
-func (s *articleService) GetSecureBySlug(ctx context.Context, slug string) (*domain.Article, error) {
-	article, err := s.articleRepo.FindBySlug(ctx, slug)
+func (s *articleService) GetSecureBySlug(ctx context.Context, slug string, callerID uint, callerRole domain.Role) (*domain.Article, error) {
+	var (
+		article *domain.Article
+		err     error
+	)
+	if callerRole == domain.RoleAdmin {
+		article, err = s.articleRepo.FindBySlug(ctx, slug)
+	} else {
+		article, err = s.articleRepo.FindBySlugForAuthor(ctx, slug, callerID)
+	}
 	if err != nil {
 		return nil, err
 	}

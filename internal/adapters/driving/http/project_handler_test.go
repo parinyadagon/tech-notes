@@ -23,13 +23,19 @@ type projectServiceHandlerStub struct {
 	deleteName       string
 	deleteCallerID   uint
 	deleteCallerRole domain.Role
+	listCallerID     uint
+	listCallerRole   domain.Role
+	getCallerID      uint
+	getCallerRole    domain.Role
 }
 
 func (s *projectServiceHandlerStub) List(context.Context, int, int) ([]*domain.Project, int, error) {
 	return []*domain.Project{{ID: 1, Name: "tool"}}, 1, nil
 }
 
-func (s *projectServiceHandlerStub) ListSecure(context.Context, int, int) ([]*domain.Project, int, error) {
+func (s *projectServiceHandlerStub) ListSecure(_ context.Context, _ int, _ int, callerID uint, callerRole domain.Role) ([]*domain.Project, int, error) {
+	s.listCallerID = callerID
+	s.listCallerRole = callerRole
 	return []*domain.Project{{ID: 1, Name: "tool"}}, 1, nil
 }
 
@@ -37,7 +43,9 @@ func (s *projectServiceHandlerStub) GetByName(context.Context, string) (*domain.
 	return &domain.Project{Name: "tool"}, nil
 }
 
-func (s *projectServiceHandlerStub) GetSecureByName(context.Context, string) (*domain.Project, error) {
+func (s *projectServiceHandlerStub) GetSecureByName(_ context.Context, _ string, callerID uint, callerRole domain.Role) (*domain.Project, error) {
+	s.getCallerID = callerID
+	s.getCallerRole = callerRole
 	return &domain.Project{Name: "tool"}, nil
 }
 
@@ -85,6 +93,42 @@ func TestProjectCreateRejectsInvalidStatusBeforeService(t *testing.T) {
 	}
 	if svc.createCalled {
 		t.Fatal("service Create should not be called for invalid payload")
+	}
+}
+
+func TestProjectListSecurePassesCallerToService(t *testing.T) {
+	e := echo.New()
+	svc := &projectServiceHandlerStub{}
+	h := NewProjectHandler(svc, zap.NewNop())
+	req := httptest.NewRequest(http.MethodGet, "/api/projects/secure", nil)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAuthor})
+
+	if err := h.ListSecure(c); err != nil {
+		t.Fatalf("ListSecure returned error: %v", err)
+	}
+	if svc.listCallerID != 7 || svc.listCallerRole != domain.RoleAuthor {
+		t.Fatalf("unexpected ListSecure caller: %d/%q", svc.listCallerID, svc.listCallerRole)
+	}
+}
+
+func TestProjectGetSecurePassesCallerToService(t *testing.T) {
+	e := echo.New()
+	svc := &projectServiceHandlerStub{}
+	h := NewProjectHandler(svc, zap.NewNop())
+	req := httptest.NewRequest(http.MethodGet, "/api/projects/secure/tool", nil)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+	c.SetParamNames("name")
+	c.SetParamValues("tool")
+	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAuthor})
+
+	if err := h.GetSecureByName(c); err != nil {
+		t.Fatalf("GetSecureByName returned error: %v", err)
+	}
+	if svc.getCallerID != 7 || svc.getCallerRole != domain.RoleAuthor {
+		t.Fatalf("unexpected GetSecureByName caller: %d/%q", svc.getCallerID, svc.getCallerRole)
 	}
 }
 
