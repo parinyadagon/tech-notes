@@ -99,7 +99,11 @@ describe("loginAction", () => {
         setCookie: "session_id=abc123; Path=/; HttpOnly; Expires=Thu, 01 Jan 2099 00:00:00 GMT",
       });
       await loginAction({}, makeFormData(VALID));
-      expect(mockCookieSet).toHaveBeenCalledWith("session_id", "abc123", expect.objectContaining({ httpOnly: true }));
+      expect(mockCookieSet).toHaveBeenCalledWith(
+        "session_id",
+        "abc123",
+        expect.objectContaining({ httpOnly: true, secure: true, sameSite: "lax", path: "/" }),
+      );
     });
 
     it("does not set a cookie when setCookie is null", async () => {

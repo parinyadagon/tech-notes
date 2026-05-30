@@ -49,6 +49,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       if (idMatch) {
         cookieStore.set("session_id", idMatch[1], {
           httpOnly: true,
+          secure: true,
           sameSite: "lax",
           path: "/",
           ...(expiresMatch ? { expires: new Date(expiresMatch[1]) } : {}),
