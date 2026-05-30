@@ -1,0 +1,110 @@
+package handler
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/labstack/echo/v4"
+	"go.uber.org/zap"
+
+	"personal-bloggx/internal/adapters/driving/http/middleware"
+	"personal-bloggx/internal/core/domain"
+)
+
+type projectServiceHandlerStub struct {
+	createCalled     bool
+	updateName       string
+	updateInput      domain.UpdateProjectInput
+	updateCallerID   uint
+	updateCallerRole domain.Role
+}
+
+func (s *projectServiceHandlerStub) List(context.Context, int, int) ([]*domain.Project, int, error) {
+	return []*domain.Project{{ID: 1, Name: "tool"}}, 1, nil
+}
+
+func (s *projectServiceHandlerStub) ListSecure(context.Context, int, int) ([]*domain.Project, int, error) {
+	return []*domain.Project{{ID: 1, Name: "tool"}}, 1, nil
+}
+
+func (s *projectServiceHandlerStub) GetByName(context.Context, string) (*domain.Project, error) {
+	return &domain.Project{Name: "tool"}, nil
+}
+
+func (s *projectServiceHandlerStub) GetSecureByName(context.Context, string) (*domain.Project, error) {
+	return &domain.Project{Name: "tool"}, nil
+}
+
+func (s *projectServiceHandlerStub) Create(context.Context, domain.CreateProjectInput) (*domain.Project, error) {
+	s.createCalled = true
+	return &domain.Project{Name: "tool"}, nil
+}
+
+func (s *projectServiceHandlerStub) Update(_ context.Context, name string, input domain.UpdateProjectInput, callerID uint, callerRole domain.Role) (*domain.Project, error) {
+	s.updateName = name
+	s.updateInput = input
+	s.updateCallerID = callerID
+	s.updateCallerRole = callerRole
+	return &domain.Project{Name: name}, nil
+}
+
+func (s *projectServiceHandlerStub) Delete(context.Context, string, uint, domain.Role) error {
+	return nil
+}
+
+func TestProjectCreateRejectsInvalidStatusBeforeService(t *testing.T) {
+	e := echo.New()
+	svc := &projectServiceHandlerStub{}
+	h := NewProjectHandler(svc, zap.NewNop())
+	body := `{"name":"tool","description":"desc","year":"2026","status":"archived"}`
+	req := httptest.NewRequest(http.MethodPost, "/api/projects", strings.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAdmin})
+
+	err := h.Create(c)
+	if err == nil {
+		t.Fatal("expected validation error")
+	}
+	httpErr, ok := err.(*echo.HTTPError)
+	if !ok {
+		t.Fatalf("expected echo.HTTPError, got %T", err)
+	}
+	if httpErr.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", httpErr.Code)
+	}
+	if svc.createCalled {
+		t.Fatal("service Create should not be called for invalid payload")
+	}
+}
+
+func TestProjectUpdatePassesCallerAndPayloadToService(t *testing.T) {
+	e := echo.New()
+	svc := &projectServiceHandlerStub{}
+	h := NewProjectHandler(svc, zap.NewNop())
+	body := `{"name":"new-tool","year":"2027","status":"published"}`
+	req := httptest.NewRequest(http.MethodPatch, "/api/projects/tool", strings.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+	c.SetParamNames("name")
+	c.SetParamValues("tool")
+	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAuthor})
+
+	if err := h.Update(c); err != nil {
+		t.Fatalf("Update returned error: %v", err)
+	}
+	if svc.updateName != "tool" || svc.updateCallerID != 7 || svc.updateCallerRole != domain.RoleAuthor {
+		t.Fatalf("unexpected update args: name=%q caller=%d/%q", svc.updateName, svc.updateCallerID, svc.updateCallerRole)
+	}
+	if svc.updateInput.Name == nil || *svc.updateInput.Name != "new-tool" {
+		t.Fatalf("expected name payload forwarded, got %#v", svc.updateInput.Name)
+	}
+	if svc.updateInput.Status == nil || *svc.updateInput.Status != "published" {
+		t.Fatalf("expected status payload forwarded, got %#v", svc.updateInput.Status)
+	}
+}
