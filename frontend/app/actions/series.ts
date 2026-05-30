@@ -11,6 +11,7 @@ import {
   getSecureArticles,
   ApiError,
 } from "@/lib/api.server";
+import { publicActionError } from "./action-error";
 
 export type ActionState = { error?: string };
 
@@ -27,7 +28,7 @@ export async function createSeriesAction(_prev: ActionState, formData: FormData)
     if (err instanceof ApiError && err.status === 409) {
       return { error: `Slug "${slug}" already exists.` };
     }
-    return { error: err instanceof ApiError ? err.message : "Failed to create series." };
+    return { error: publicActionError(err, "Failed to create series.") };
   }
 
   revalidatePath("/secure/series");
@@ -44,7 +45,7 @@ export async function updateSeriesAction(slug: string, _prev: ActionState, formD
   try {
     await updateSeries(slug, { title, description });
   } catch (err) {
-    return { error: err instanceof ApiError ? err.message : "Failed to update series." };
+    return { error: publicActionError(err, "Failed to update series.") };
   }
 
   revalidatePath("/secure/series");
@@ -57,7 +58,7 @@ export async function deleteSeriesAction(slug: string): Promise<ActionState> {
   try {
     await deleteSeries(slug);
   } catch (err) {
-    return { error: err instanceof ApiError ? err.message : "Failed to delete series." };
+    return { error: publicActionError(err, "Failed to delete series.") };
   }
   revalidatePath("/secure/series");
   revalidatePath("/series");
@@ -73,7 +74,7 @@ export async function assignArticleAction(
   try {
     await assignArticleToSeries(articleSlug, { series_slug: seriesSlug, position });
   } catch (err) {
-    return { error: err instanceof ApiError ? err.message : "Failed to assign article." };
+    return { error: publicActionError(err, "Failed to assign article.") };
   }
   const slugToRevalidate = seriesSlug ?? currentSeriesSlug;
   revalidatePath("/secure/series");
@@ -93,7 +94,7 @@ export async function batchAssignArticlesAction(articleSlugs: string[], seriesSl
       articleSlugs.map((slug, i) => ({ slug, position: startPosition + i })),
     );
   } catch (err) {
-    return { error: err instanceof ApiError ? err.message : "Failed to assign articles." };
+    return { error: publicActionError(err, "Failed to assign articles.") };
   }
   revalidatePath("/secure/series");
   revalidatePath("/series");

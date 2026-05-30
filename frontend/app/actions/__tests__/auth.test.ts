@@ -117,10 +117,12 @@ describe("loginAction", () => {
       expect(result.general).toBe("Invalid email or password.");
     });
 
-    it("returns raw backend message on non-400/401 API error (e.g. 500)", async () => {
-      vi.mocked(loginRaw).mockRejectedValue(new ApiError(500, "Internal server error"));
+    it("returns a safe message instead of raw backend details on server errors", async () => {
+      vi.mocked(loginRaw).mockRejectedValue(new ApiError(500, "database connection string: secret"));
       const result = await loginAction({}, makeFormData(VALID));
-      expect(result.general).toBe("Internal server error");
+      expect(result.general).toBe("Unable to sign in right now. Please try again.");
+      expect(result.general).not.toContain("database");
+      expect(result.general).not.toContain("secret");
     });
 
     it("maps 400 error containing 'email' keyword to fields.email", async () => {

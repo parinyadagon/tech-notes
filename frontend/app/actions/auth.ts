@@ -67,7 +67,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       if (err.status === 401) {
         return { general: "Invalid email or password.", email };
       }
-      return { general: msg, email };
+      return { general: "Unable to sign in right now. Please try again.", email };
     }
     // Network / unknown error
     return { general: "Unable to connect. Please check your connection and try again.", email };

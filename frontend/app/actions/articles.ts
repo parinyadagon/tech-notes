@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createArticle, updateArticle, deleteArticle, ApiError } from "@/lib/api.server";
 import { slugify } from "@/lib/storage";
+import { publicActionError } from "./action-error";
 
 export type ActionState = { error?: string };
 
@@ -36,7 +37,7 @@ export async function createArticleAction(_prev: ActionState, formData: FormData
     if (err instanceof ApiError && err.status === 409) {
       return { error: `Slug "${slug}" already exists.` };
     }
-    return { error: err instanceof ApiError ? err.message : "Failed to create article." };
+    return { error: publicActionError(err, "Failed to create article.") };
   }
 
   revalidatePath("/secure/articles");
@@ -63,7 +64,7 @@ export async function updateArticleAction(slug: string, _prev: ActionState, form
       status: (formData.get("status") as "draft" | "published") || undefined,
     });
   } catch (err) {
-    return { error: err instanceof ApiError ? err.message : "Failed to update article." };
+    return { error: publicActionError(err, "Failed to update article.") };
   }
 
   revalidatePath("/secure/articles");
