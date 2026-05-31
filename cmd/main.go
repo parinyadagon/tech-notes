@@ -116,17 +116,14 @@ func main() {
 		go func() {
 			ticker := time.NewTicker(cfg.ArticleJobSweepInterval)
 			defer ticker.Stop()
-			for {
-				select {
-				case <-ticker.C:
-					count, err := articleJobSvc.SweepStaleJobs(context.Background(), time.Now().UTC(), cfg.ArticleJobStaleAfter)
-					if err != nil {
-						log.Warn("article job stale sweep failed", zap.Error(err))
-						continue
-					}
-					if count > 0 {
-						log.Warn("marked stale article jobs failed", zap.Int("count", count), zap.Duration("stale_after", cfg.ArticleJobStaleAfter))
-					}
+			for range ticker.C {
+				count, err := articleJobSvc.SweepStaleJobs(context.Background(), time.Now().UTC(), cfg.ArticleJobStaleAfter)
+				if err != nil {
+					log.Warn("article job stale sweep failed", zap.Error(err))
+					continue
+				}
+				if count > 0 {
+					log.Warn("marked stale article jobs failed", zap.Int("count", count), zap.Duration("stale_after", cfg.ArticleJobStaleAfter))
 				}
 			}
 		}()
