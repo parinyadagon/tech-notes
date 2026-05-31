@@ -65,7 +65,7 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
               datePublished: article.date,
               url: `${SITE_URL}/articles/${article.slug}`,
               author: { "@type": "Person", name: "Tech Notes" },
-              keywords: article.tags.map((t) => t.name).join(", "),
+              keywords: article.seo_keywords.join(", "),
             }),
           }}
         />

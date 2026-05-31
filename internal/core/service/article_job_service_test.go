@@ -226,13 +226,14 @@ func TestArticleJobDoneCompletedCreatesDraftArticle(t *testing.T) {
 	categoryRepo := &fakeCategoryRepo{}
 	svc := NewArticleJobService(jobRepo, articleRepo, categoryRepo, &fakeArticleQueue{})
 
-	payload := json.RawMessage(`{"schema_version":"article-generator.v1","job_id":"job-1","status":"completed","markdown":"# Hi","title":"Generated","tags":["go"]}`)
+	payload := json.RawMessage(`{"schema_version":"article-generator.v1","job_id":"job-1","status":"completed","markdown":"# Hi","title":"Generated","keywords":["golang best practices"],"tags":["go"]}`)
 	err := svc.HandleDone(context.Background(), "article.done.job-1", payload, domain.ArticleDoneEvent{
 		SchemaVersion: domain.ArticleGeneratorSchemaVersion,
 		JobID:         "job-1",
 		Status:        "completed",
 		Markdown:      "# Hi",
 		Title:         "Generated",
+		Keywords:      []string{"golang best practices"},
 		Tags:          []string{"go"},
 	})
 	if err != nil {
@@ -246,6 +247,12 @@ func TestArticleJobDoneCompletedCreatesDraftArticle(t *testing.T) {
 	}
 	if len(categoryRepo.synced) == 0 {
 		t.Fatal("expected generated tags to be synced")
+	}
+	if len(articleRepo.created[0].SeoKeywords) != 1 || articleRepo.created[0].SeoKeywords[0] != "golang best practices" {
+		t.Fatalf("expected generated SEO keywords to be saved, got %#v", articleRepo.created[0].SeoKeywords)
+	}
+	if len(categoryRepo.synced) != 2 || categoryRepo.synced[0] != "go" || categoryRepo.synced[1] != "tech" {
+		t.Fatalf("expected visible tags to exclude keywords, got %#v", categoryRepo.synced)
 	}
 }
 

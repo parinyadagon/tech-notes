@@ -81,6 +81,7 @@ type createArticleRequest struct {
 	Slug        string   `json:"slug" validate:"required,min=1,max=255"`
 	Title       string   `json:"title" validate:"required,min=1,max=500"`
 	Description string   `json:"description"`
+	SeoKeywords []string `json:"seo_keywords"`
 	Content     string   `json:"content" validate:"required"`
 	ReadingTime string   `json:"reading_time"`
 	Date        string   `json:"date" validate:"required,datetime=2006-01-02"`
@@ -98,6 +99,7 @@ func (h *ArticleHandler) Create(c echo.Context) error {
 		Slug:        req.Slug,
 		Title:       req.Title,
 		Description: req.Description,
+		SeoKeywords: req.SeoKeywords,
 		Content:     req.Content,
 		ReadingTime: req.ReadingTime,
 		Date:        req.Date,
@@ -114,6 +116,7 @@ func (h *ArticleHandler) Create(c echo.Context) error {
 type updateArticleRequest struct {
 	Title       *string  `json:"title" validate:"omitempty,min=1,max=500"`
 	Description *string  `json:"description"`
+	SeoKeywords []string `json:"seo_keywords"`
 	Content     *string  `json:"content" validate:"omitempty,min=1"`
 	ReadingTime *string  `json:"reading_time"`
 	Date        *string  `json:"date" validate:"omitempty,datetime=2006-01-02"`
@@ -133,6 +136,7 @@ func (h *ArticleHandler) Update(c echo.Context) error {
 		domain.UpdateArticleInput{
 			Title:       req.Title,
 			Description: req.Description,
+			SeoKeywords: req.SeoKeywords,
 			Content:     req.Content,
 			ReadingTime: req.ReadingTime,
 			Date:        req.Date,

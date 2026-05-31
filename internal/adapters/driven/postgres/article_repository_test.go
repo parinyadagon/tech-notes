@@ -9,6 +9,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/lib/pq"
 
 	"personal-bloggx/internal/core/domain"
 )
@@ -64,14 +65,15 @@ func TestArticleRepositoryCreateUsesReturningID(t *testing.T) {
 	}
 	defer db.Close()
 
-	mock.ExpectQuery(`INSERT INTO articles (slug, title, description, content, reading_time, date, author_id, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`).
-		WithArgs("post", "Post", "Desc", "Content", "3 min read", mustDate(t, "2026-05-31"), ptrUint(7), domain.ArticleStatusPublished).
+	mock.ExpectQuery(`INSERT INTO articles (slug, title, description, seo_keywords, content, reading_time, date, author_id, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`).
+		WithArgs("post", "Post", "Desc", pq.StringArray{"go guide"}, "Content", "3 min read", mustDate(t, "2026-05-31"), ptrUint(7), domain.ArticleStatusPublished).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(uint(42)))
 
 	article := &domain.Article{
 		Slug:        "post",
 		Title:       "Post",
 		Description: "Desc",
+		SeoKeywords: []string{"go guide"},
 		Content:     "Content",
 		ReadingTime: "3 min read",
 		Date:        mustDate(t, "2026-05-31"),
@@ -97,8 +99,8 @@ func TestArticleRepositoryCreateMapsPostgresUniqueViolation(t *testing.T) {
 	}
 	defer db.Close()
 
-	mock.ExpectQuery(`INSERT INTO articles (slug, title, description, content, reading_time, date, author_id, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`).
-		WithArgs("post", "Post", "Desc", "Content", "3 min read", mustDate(t, "2026-05-31"), ptrUint(7), domain.ArticleStatusPublished).
+	mock.ExpectQuery(`INSERT INTO articles (slug, title, description, seo_keywords, content, reading_time, date, author_id, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`).
+		WithArgs("post", "Post", "Desc", pq.StringArray{}, "Content", "3 min read", mustDate(t, "2026-05-31"), ptrUint(7), domain.ArticleStatusPublished).
 		WillReturnError(&pgconn.PgError{Code: "23505"})
 
 	repo := NewArticleRepository(db, categoryRepoStub{})
@@ -163,7 +165,7 @@ func articleCountSQL(join, where string) string {
 }
 
 func articleListSQL(join, where, limitPlaceholder, offsetPlaceholder string) string {
-	return `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
+	return `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.seo_keywords, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
 		` FROM articles a LEFT JOIN users u ON u.id = a.author_id LEFT JOIN series s ON s.id = a.series_id` + join + where + ` ORDER BY a.date DESC LIMIT ` + limitPlaceholder + ` OFFSET ` + offsetPlaceholder
 }
 
@@ -174,6 +176,7 @@ func articleRows() *sqlmock.Rows {
 		"slug",
 		"title",
 		"description",
+		"seo_keywords",
 		"reading_time",
 		"date",
 		"author_id",
@@ -192,6 +195,7 @@ func articleRows() *sqlmock.Rows {
 		"search-result",
 		"Search Result",
 		"Description match",
+		pq.StringArray{"systems"},
 		"3 min read",
 		now,
 		uint(7),

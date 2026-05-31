@@ -8,6 +8,13 @@ import { publicActionError } from "./action-error";
 
 export type ActionState = { error?: string };
 
+function parseCommaSeparatedList(value: FormDataEntryValue | null): string[] {
+  return String(value ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 // ---------------------------------------------------------------------------
 // Create
 // ---------------------------------------------------------------------------
@@ -24,13 +31,11 @@ export async function createArticleAction(_prev: ActionState, formData: FormData
       slug,
       title,
       description: String(formData.get("description") ?? ""),
+      seo_keywords: parseCommaSeparatedList(formData.get("seo_keywords")),
       content: String(formData.get("content") ?? ""),
       reading_time: String(formData.get("reading_time") ?? "5 min read"),
       date: String(formData.get("date") ?? new Date().toISOString().slice(0, 10)),
-      tags: String(formData.get("tags") ?? "")
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
+      tags: parseCommaSeparatedList(formData.get("tags")),
       status: (formData.get("status") as "draft" | "published") || "draft",
     });
   } catch (err) {
@@ -54,13 +59,11 @@ export async function updateArticleAction(slug: string, _prev: ActionState, form
     await updateArticle(slug, {
       title: String(formData.get("title") ?? ""),
       description: String(formData.get("description") ?? ""),
+      seo_keywords: parseCommaSeparatedList(formData.get("seo_keywords")),
       content: String(formData.get("content") ?? ""),
       reading_time: String(formData.get("reading_time") ?? ""),
       date: String(formData.get("date") ?? ""),
-      tags: String(formData.get("tags") ?? "")
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean),
+      tags: parseCommaSeparatedList(formData.get("tags")),
       status: (formData.get("status") as "draft" | "published") || undefined,
     });
   } catch (err) {

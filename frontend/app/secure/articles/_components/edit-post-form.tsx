@@ -75,6 +75,9 @@ export function EditArticleForm({ article }: { article: Article }) {
         <Field label="Tags (comma-separated)">
           <Input name="tags" defaultValue={article.tags?.map((t) => t.name).join(", ") ?? ""} />
         </Field>
+        <Field label="SEO keywords (comma-separated)">
+          <Input name="seo_keywords" defaultValue={article.seo_keywords?.join(", ") ?? ""} />
+        </Field>
         <Field label="Content (markdown)">
           <Textarea name="content" defaultValue={article.content} rows={18} className="font-mono text-sm" />
         </Field>

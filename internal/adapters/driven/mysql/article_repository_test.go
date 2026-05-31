@@ -145,12 +145,12 @@ func articleCountSQL(join, where string) string {
 }
 
 func articleListSQL(join, where string) string {
-	return `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
+	return `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.seo_keywords, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
 		` FROM articles a LEFT JOIN users u ON u.id = a.author_id LEFT JOIN series s ON s.id = a.series_id` + join + where + ` ORDER BY a.date DESC LIMIT ? OFFSET ?`
 }
 
 func articleFindSQL(extraWhere string) string {
-	return `SELECT a.id, a.slug, a.title, a.description, a.content, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, a.created_at, a.updated_at FROM articles a LEFT JOIN users u ON u.id = a.author_id WHERE a.slug=?` + extraWhere
+	return `SELECT a.id, a.slug, a.title, a.description, a.seo_keywords, a.content, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, a.created_at, a.updated_at FROM articles a LEFT JOIN users u ON u.id = a.author_id WHERE a.slug=?` + extraWhere
 }
 
 func articleRows() *sqlmock.Rows {
@@ -160,6 +160,7 @@ func articleRows() *sqlmock.Rows {
 		"slug",
 		"title",
 		"description",
+		"seo_keywords",
 		"reading_time",
 		"date",
 		"author_id",
@@ -178,6 +179,7 @@ func articleRows() *sqlmock.Rows {
 		"search-result",
 		"Search Result",
 		"Description match",
+		[]byte(`["systems"]`),
 		"3 min read",
 		now,
 		uint(7),
@@ -201,6 +203,7 @@ func articleDetailRows() *sqlmock.Rows {
 		"slug",
 		"title",
 		"description",
+		"seo_keywords",
 		"content",
 		"reading_time",
 		"date",
@@ -218,6 +221,7 @@ func articleDetailRows() *sqlmock.Rows {
 		"post",
 		"Post",
 		"Description",
+		[]byte(`["go guide"]`),
 		"Content",
 		"3 min read",
 		now,

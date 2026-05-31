@@ -248,6 +248,7 @@ func (s *articleJobService) saveGeneratedArticle(ctx context.Context, event doma
 		Title:       title,
 		Slug:        uniqueSlugBase(title, event.JobID),
 		Description: strings.TrimSpace(event.Description),
+		SeoKeywords: nonNilStrings(uniqueNames(event.Keywords)),
 		Content:     event.Markdown,
 		ReadingTime: readingTime(event.Markdown),
 		AuthorID:    &authorID,
@@ -271,7 +272,7 @@ func (s *articleJobService) saveGeneratedArticle(ctx context.Context, event doma
 	if err != nil {
 		return 0, "", err
 	}
-	tags, err := s.resolveGeneratedTags(ctx, job.Category, event.Tags, event.Keywords)
+	tags, err := s.resolveGeneratedTags(ctx, job.Category, event.Tags)
 	if err != nil {
 		return 0, "", err
 	}
@@ -283,8 +284,8 @@ func (s *articleJobService) saveGeneratedArticle(ctx context.Context, event doma
 	return article.ID, article.Slug, nil
 }
 
-func (s *articleJobService) resolveGeneratedTags(ctx context.Context, category string, tags, keywords []string) ([]*domain.Tag, error) {
-	names := uniqueNames(append(append([]string{}, tags...), append(keywords, category)...))
+func (s *articleJobService) resolveGeneratedTags(ctx context.Context, category string, tags []string) ([]*domain.Tag, error) {
+	names := uniqueNames(append(append([]string{}, tags...), category))
 	resolved := make([]*domain.Tag, 0, len(names))
 	for _, name := range names {
 		tag, err := s.categoryRepo.FindOrCreate(ctx, name)

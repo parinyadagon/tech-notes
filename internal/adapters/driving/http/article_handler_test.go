@@ -17,6 +17,7 @@ import (
 
 type articleServiceStub struct {
 	createCalled     bool
+	createInput      domain.CreateArticleInput
 	recordViewCalled bool
 	recordViewHash   string
 	listPage         int
@@ -59,8 +60,9 @@ func (s *articleServiceStub) GetBySlug(context.Context, string) (*domain.Article
 func (s *articleServiceStub) GetSecureBySlug(context.Context, string, uint, domain.Role) (*domain.Article, error) {
 	return nil, domain.ErrNotFound
 }
-func (s *articleServiceStub) Create(context.Context, domain.CreateArticleInput) (*domain.Article, error) {
+func (s *articleServiceStub) Create(_ context.Context, input domain.CreateArticleInput) (*domain.Article, error) {
 	s.createCalled = true
+	s.createInput = input
 	return &domain.Article{}, nil
 }
 func (s *articleServiceStub) Update(_ context.Context, slug string, input domain.UpdateArticleInput, callerID uint, callerRole domain.Role) (*domain.Article, error) {
@@ -167,7 +169,7 @@ func TestArticleCreateAcceptsValidPayload(t *testing.T) {
 	e := echo.New()
 	svc := &articleServiceStub{}
 	h := NewArticleHandler(svc, zap.NewNop())
-	body := `{"slug":"post","title":"Post","content":"Body","date":"2026-05-28","status":"published"}`
+	body := `{"slug":"post","title":"Post","content":"Body","date":"2026-05-28","status":"published","seo_keywords":["go guide","backend"]}`
 	req := httptest.NewRequest(http.MethodPost, "/api/articles", strings.NewReader(body))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
@@ -180,13 +182,16 @@ func TestArticleCreateAcceptsValidPayload(t *testing.T) {
 	if !svc.createCalled {
 		t.Fatal("service should be called for valid payload")
 	}
+	if len(svc.createInput.SeoKeywords) != 2 || svc.createInput.SeoKeywords[0] != "go guide" {
+		t.Fatalf("expected SEO keywords forwarded, got %#v", svc.createInput.SeoKeywords)
+	}
 }
 
 func TestArticleUpdatePassesCallerAndPayloadToService(t *testing.T) {
 	e := echo.New()
 	svc := &articleServiceStub{}
 	h := NewArticleHandler(svc, zap.NewNop())
-	body := `{"title":"Updated","content":"Body","date":"2026-05-30","status":"published"}`
+	body := `{"title":"Updated","content":"Body","date":"2026-05-30","status":"published","seo_keywords":[]}`
 	req := httptest.NewRequest(http.MethodPut, "/api/articles/post", bytes.NewBufferString(body))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
@@ -206,6 +211,9 @@ func TestArticleUpdatePassesCallerAndPayloadToService(t *testing.T) {
 	}
 	if svc.updateInput.Status == nil || *svc.updateInput.Status != string(domain.ArticleStatusPublished) {
 		t.Fatalf("expected status payload forwarded, got %#v", svc.updateInput.Status)
+	}
+	if svc.updateInput.SeoKeywords == nil || len(svc.updateInput.SeoKeywords) != 0 {
+		t.Fatalf("expected empty SEO keywords forwarded for clearing, got %#v", svc.updateInput.SeoKeywords)
 	}
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rec.Code)

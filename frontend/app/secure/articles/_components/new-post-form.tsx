@@ -62,6 +62,9 @@ export function NewArticleForm() {
         <Field label="Tags (comma-separated)">
           <Input name="tags" placeholder="systems, performance" />
         </Field>
+        <Field label="SEO keywords (comma-separated)">
+          <Input name="seo_keywords" placeholder="golang best practices, backend development" />
+        </Field>
         <Field label="Content (markdown)">
           <Textarea name="content" rows={18} className="font-mono text-sm" />
         </Field>

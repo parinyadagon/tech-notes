@@ -28,6 +28,7 @@ type Article struct {
 	Slug           string         `json:"slug"`
 	Title          string         `json:"title"`
 	Description    string         `json:"description"`
+	SeoKeywords    []string       `json:"seo_keywords"`
 	Content        string         `json:"content"`
 	ReadingTime    string         `json:"reading_time"`
 	Date           time.Time      `json:"date"`
@@ -49,6 +50,7 @@ type CreateArticleInput struct {
 	Slug        string
 	Title       string
 	Description string
+	SeoKeywords []string
 	Content     string
 	ReadingTime string
 	Date        string // "YYYY-MM-DD"
@@ -60,6 +62,7 @@ type CreateArticleInput struct {
 type UpdateArticleInput struct {
 	Title          *string
 	Description    *string
+	SeoKeywords    []string // nil = no change, []string{} = clear all SEO keywords
 	Content        *string
 	ReadingTime    *string
 	Date           *string

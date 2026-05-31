@@ -46,6 +46,7 @@ const articleForm = {
   slug: "custom-post",
   title: "Custom Post",
   description: "A short description",
+  seo_keywords: "go guide, backend seo, ",
   content: "Body",
   reading_time: "4 min read",
   date: "2026-05-30",
@@ -65,6 +66,7 @@ describe("article actions", () => {
       slug: "custom-post",
       title: "Custom Post",
       description: "A short description",
+      seo_keywords: ["go guide", "backend seo"],
       content: "Body",
       reading_time: "4 min read",
       date: "2026-05-30",
@@ -106,6 +108,7 @@ describe("article actions", () => {
     expect(updateArticle).toHaveBeenCalledWith("custom-post", {
       title: "Custom Post",
       description: "A short description",
+      seo_keywords: ["go guide", "backend seo"],
       content: "Body",
       reading_time: "4 min read",
       date: "2026-05-30",

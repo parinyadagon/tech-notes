@@ -148,3 +148,12 @@ Failed:
 If a bad generate message contains `job_id`, the worker publishes a failed done
 event and acks the command. If `job_id` is missing, the worker logs and acks
 without publishing a done event.
+
+## Keywords vs Tags
+
+- `tags` are visible blog tags. Go stores them in `tags/article_tags`, and the
+  frontend shows them as chips.
+- `keywords` are SEO metadata only. Go stores them on the article as
+  `seo_keywords` and uses them for metadata/JSON-LD, but they are not displayed
+  as visible tags.
+- The job `category` may be added as a visible tag by Go.

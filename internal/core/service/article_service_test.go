@@ -103,6 +103,7 @@ func TestArticleServiceCreateDefaultsDraftAndSyncsTags(t *testing.T) {
 		Slug:        "post",
 		Title:       "Post",
 		Description: "Description",
+		SeoKeywords: []string{"go guide", "testing guide", "go guide"},
 		Content:     "Body",
 		ReadingTime: "3 min read",
 		Date:        "2026-05-30",
@@ -124,6 +125,9 @@ func TestArticleServiceCreateDefaultsDraftAndSyncsTags(t *testing.T) {
 	}
 	if article.Date.Format("2006-01-02") != "2026-05-30" {
 		t.Fatalf("expected parsed date, got %s", article.Date.Format("2006-01-02"))
+	}
+	if len(article.SeoKeywords) != 2 || article.SeoKeywords[0] != "go guide" || article.SeoKeywords[1] != "testing guide" {
+		t.Fatalf("expected SEO keywords deduped on create, got %#v", article.SeoKeywords)
 	}
 	if categoryRepo.syncedArticleID != 42 {
 		t.Fatalf("expected tags synced to created article id 42, got %d", categoryRepo.syncedArticleID)
@@ -193,6 +197,7 @@ func TestArticleServiceUpdateAppliesFieldsStatusAndTags(t *testing.T) {
 	title := "Updated title"
 	description := "Updated description"
 	content := "Updated body"
+	seoKeywords := []string{"updated keyword"}
 	readingTime := "5 min read"
 	date := "2026-05-30"
 	status := string(domain.ArticleStatusPublished)
@@ -200,6 +205,7 @@ func TestArticleServiceUpdateAppliesFieldsStatusAndTags(t *testing.T) {
 	article, err := svc.Update(context.Background(), "post", domain.UpdateArticleInput{
 		Title:       &title,
 		Description: &description,
+		SeoKeywords: seoKeywords,
 		Content:     &content,
 		ReadingTime: &readingTime,
 		Date:        &date,
@@ -214,6 +220,9 @@ func TestArticleServiceUpdateAppliesFieldsStatusAndTags(t *testing.T) {
 	}
 	if article.Title != title || article.Description != description || article.Content != content || article.ReadingTime != readingTime {
 		t.Fatalf("expected updated text fields, got %#v", article)
+	}
+	if len(article.SeoKeywords) != 1 || article.SeoKeywords[0] != "updated keyword" {
+		t.Fatalf("expected updated SEO keywords, got %#v", article.SeoKeywords)
 	}
 	if article.Date.Format("2006-01-02") != date {
 		t.Fatalf("expected updated date %s, got %s", date, article.Date.Format("2006-01-02"))

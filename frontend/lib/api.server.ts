@@ -46,6 +46,7 @@ export type Article = {
   slug: string;
   title: string;
   description: string;
+  seo_keywords: string[];
   content: string;
   reading_time: string;
   date: string; // ISO date string
@@ -258,6 +259,7 @@ export type CreateArticlePayload = {
   slug: string;
   title: string;
   description: string;
+  seo_keywords: string[];
   content: string;
   reading_time: string;
   date: string;

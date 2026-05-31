@@ -1,0 +1,2 @@
+ALTER TABLE articles
+ADD COLUMN IF NOT EXISTS seo_keywords TEXT[] NOT NULL DEFAULT '{}';

@@ -27,6 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return {
       title: article.title,
       description,
+      keywords: article.seo_keywords,
       alternates: { canonical: `/articles/${slug}` },
       openGraph: {
         type: "article",
@@ -119,7 +120,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
                   url: `${SITE_URL}/opengraph-image`,
                 },
               },
-              keywords: article.tags.map((t) => t.name).join(", "),
+              keywords: article.seo_keywords.join(", "),
             }),
           }}
         />

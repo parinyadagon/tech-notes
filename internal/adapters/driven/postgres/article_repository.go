@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/lib/pq"
+
 	"personal-bloggx/internal/core/domain"
 	"personal-bloggx/internal/core/port"
 )
@@ -72,7 +74,7 @@ func (r *articleRepository) list(ctx context.Context, page, limit int, tag, stat
 
 	limitPlaceholder := fmt.Sprintf("$%d", len(fargs)+1)
 	offsetPlaceholder := fmt.Sprintf("$%d", len(fargs)+2)
-	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
+	listSQL := `SELECT DISTINCT a.id, a.slug, a.title, a.description, a.seo_keywords, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, s.slug, s.title, a.created_at, a.updated_at` +
 		` FROM articles a LEFT JOIN users u ON u.id = a.author_id LEFT JOIN series s ON s.id = a.series_id` + join + where + ` ORDER BY a.date DESC LIMIT ` + limitPlaceholder + ` OFFSET ` + offsetPlaceholder
 	largs := append(append([]interface{}{}, fargs...), limit, offset)
 	rows, err := r.db.QueryContext(ctx, listSQL, largs...)
@@ -91,9 +93,11 @@ func (r *articleRepository) list(ctx context.Context, page, limit int, tag, stat
 		var seriesPos sql.NullInt16
 		var seriesSlug sql.NullString
 		var seriesTitle sql.NullString
-		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.ReadingTime, &a.Date, &authorID, &authorSummaryID, &authorUsername, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &seriesSlug, &seriesTitle, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		var seoKeywords pq.StringArray
+		if err := rows.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &seoKeywords, &a.ReadingTime, &a.Date, &authorID, &authorSummaryID, &authorUsername, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &seriesSlug, &seriesTitle, &a.CreatedAt, &a.UpdatedAt); err != nil {
 			return nil, 0, fmt.Errorf("scan article row: %w", err)
 		}
+		a.SeoKeywords = []string(seoKeywords)
 		hydrateArticleAuthor(a, authorID, authorSummaryID, authorUsername)
 		if seriesID.Valid {
 			id := uint(seriesID.Int64)
@@ -142,7 +146,7 @@ func (r *articleRepository) findBySlug(ctx context.Context, slug, status string,
 	var authorUsername sql.NullString
 	var seriesID sql.NullInt64
 	var seriesPos sql.NullInt16
-	query := `SELECT a.id, a.slug, a.title, a.description, a.content, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, a.created_at, a.updated_at FROM articles a LEFT JOIN users u ON u.id = a.author_id WHERE a.slug=$1`
+	query := `SELECT a.id, a.slug, a.title, a.description, a.seo_keywords, a.content, a.reading_time, a.date, a.author_id, u.id, u.username, a.status, a.view_count, a.series_id, a.series_position, a.created_at, a.updated_at FROM articles a LEFT JOIN users u ON u.id = a.author_id WHERE a.slug=$1`
 	args := []interface{}{slug}
 	if status != "" {
 		query += fmt.Sprintf(` AND a.status=$%d`, len(args)+1)
@@ -152,13 +156,15 @@ func (r *articleRepository) findBySlug(ctx context.Context, slug, status string,
 		query += fmt.Sprintf(` AND a.author_id=$%d`, len(args)+1)
 		args = append(args, *authorID)
 	}
-	err := r.db.QueryRowContext(ctx, query, args...).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Content, &a.ReadingTime, &a.Date, &authorIDValue, &authorSummaryID, &authorUsername, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt)
+	var seoKeywords pq.StringArray
+	err := r.db.QueryRowContext(ctx, query, args...).Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &seoKeywords, &a.Content, &a.ReadingTime, &a.Date, &authorIDValue, &authorSummaryID, &authorUsername, &a.Status, &a.ViewCount, &seriesID, &seriesPos, &a.CreatedAt, &a.UpdatedAt)
 	if err == sql.ErrNoRows {
 		return nil, domain.ErrNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("find article: %w", err)
 	}
+	a.SeoKeywords = []string(seoKeywords)
 	hydrateArticleAuthor(a, authorIDValue, authorSummaryID, authorUsername)
 	if seriesID.Valid {
 		id := uint(seriesID.Int64)
@@ -178,8 +184,8 @@ func (r *articleRepository) findBySlug(ctx context.Context, slug, status string,
 
 func (r *articleRepository) Create(ctx context.Context, article *domain.Article) error {
 	err := insertAndAssignID(ctx, r.db, &article.ID,
-		`INSERT INTO articles (slug, title, description, content, reading_time, date, author_id, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		article.Slug, article.Title, article.Description, article.Content, article.ReadingTime, article.Date, article.AuthorID, article.Status,
+		`INSERT INTO articles (slug, title, description, seo_keywords, content, reading_time, date, author_id, status) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		article.Slug, article.Title, article.Description, seoKeywordsArray(article.SeoKeywords), article.Content, article.ReadingTime, article.Date, article.AuthorID, article.Status,
 	)
 	if err != nil {
 		if isUniqueViolation(err) {
@@ -192,8 +198,8 @@ func (r *articleRepository) Create(ctx context.Context, article *domain.Article)
 
 func (r *articleRepository) Update(ctx context.Context, article *domain.Article) error {
 	_, err := r.db.ExecContext(ctx,
-		`UPDATE articles SET title=$1, description=$2, content=$3, reading_time=$4, date=$5, status=$6, series_id=$7, series_position=$8, updated_at=NOW() WHERE id=$9`,
-		article.Title, article.Description, article.Content, article.ReadingTime, article.Date, article.Status,
+		`UPDATE articles SET title=$1, description=$2, seo_keywords=$3, content=$4, reading_time=$5, date=$6, status=$7, series_id=$8, series_position=$9, updated_at=NOW() WHERE id=$10`,
+		article.Title, article.Description, seoKeywordsArray(article.SeoKeywords), article.Content, article.ReadingTime, article.Date, article.Status,
 		article.SeriesID, article.SeriesPosition, article.ID,
 	)
 	if err != nil {
@@ -285,6 +291,13 @@ func dereferDomainTags(tags []*domain.Tag) []domain.Tag {
 		out[i] = *t
 	}
 	return out
+}
+
+func seoKeywordsArray(values []string) pq.StringArray {
+	if values == nil {
+		values = []string{}
+	}
+	return pq.StringArray(values)
 }
 
 func hydrateArticleAuthor(a *domain.Article, authorID, authorSummaryID sql.NullInt64, authorUsername sql.NullString) {

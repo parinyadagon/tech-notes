@@ -74,6 +74,7 @@ func (s *articleService) Create(ctx context.Context, input domain.CreateArticleI
 		Slug:        input.Slug,
 		Title:       input.Title,
 		Description: input.Description,
+		SeoKeywords: nonNilStrings(uniqueNames(input.SeoKeywords)),
 		Content:     input.Content,
 		ReadingTime: input.ReadingTime,
 		Date:        date,
@@ -109,6 +110,9 @@ func (s *articleService) Update(ctx context.Context, slug string, input domain.U
 	}
 	if input.Description != nil {
 		article.Description = *input.Description
+	}
+	if input.SeoKeywords != nil {
+		article.SeoKeywords = nonNilStrings(uniqueNames(input.SeoKeywords))
 	}
 	if input.Content != nil {
 		article.Content = *input.Content
@@ -182,6 +186,13 @@ func dereferTags(tags []*domain.Tag) []domain.Tag {
 		out[i] = *t
 	}
 	return out
+}
+
+func nonNilStrings(values []string) []string {
+	if values == nil {
+		return []string{}
+	}
+	return values
 }
 
 func (s *articleService) withSeriesSummary(ctx context.Context, article *domain.Article, publishedOnly bool) (*domain.Article, error) {
