@@ -10,6 +10,7 @@ import type { User } from "@/lib/api.server";
 
 const tabs = [
   { href: "/secure/articles", label: "Articles", value: "articles" },
+  { href: "/secure/article-jobs", label: "Generator", value: "generator" },
   { href: "/secure/projects", label: "Projects", value: "projects" },
   { href: "/secure/series", label: "Series", value: "series" },
 ] as const;

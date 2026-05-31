@@ -12,6 +12,7 @@ import (
 	"go.uber.org/zap"
 
 	"personal-bloggx/config"
+	"personal-bloggx/internal/adapters/driven/articlequeue"
 	mysqlrepo "personal-bloggx/internal/adapters/driven/mysql"
 	postgresrepo "personal-bloggx/internal/adapters/driven/postgres"
 	handler "personal-bloggx/internal/adapters/driving/http"
@@ -46,12 +47,13 @@ func main() {
 
 	// Repositories (driven adapters)
 	var (
-		userRepo     port.UserRepository
-		sessionRepo  port.SessionRepository
-		categoryRepo port.CategoryRepository
-		articleRepo  port.ArticleRepository
-		projectRepo  port.ProjectRepository
-		seriesRepo   port.SeriesRepository
+		userRepo       port.UserRepository
+		sessionRepo    port.SessionRepository
+		categoryRepo   port.CategoryRepository
+		articleRepo    port.ArticleRepository
+		projectRepo    port.ProjectRepository
+		seriesRepo     port.SeriesRepository
+		articleJobRepo port.ArticleJobRepository
 	)
 	switch cfg.DBDriver {
 	case "mysql":
@@ -68,6 +70,7 @@ func main() {
 		articleRepo = postgresrepo.NewArticleRepository(db, categoryRepo)
 		projectRepo = postgresrepo.NewProjectRepository(db)
 		seriesRepo = postgresrepo.NewSeriesRepository(db)
+		articleJobRepo = postgresrepo.NewArticleJobRepository(db)
 	default:
 		log.Fatal("unsupported database driver", zap.String("driver", cfg.DBDriver))
 	}
@@ -77,6 +80,37 @@ func main() {
 	articleSvc := service.NewArticleService(articleRepo, categoryRepo, seriesRepo)
 	projectSvc := service.NewProjectService(projectRepo)
 	seriesSvc := service.NewSeriesService(seriesRepo, articleRepo)
+	var (
+		articleJobSvc port.ArticleJobService
+		natsQueue     *articlequeue.NATSQueue
+	)
+	if cfg.DBDriver != "postgres" {
+		if cfg.ArticleGeneratorEnabled {
+			log.Fatal("article generator requires postgres")
+		}
+		articleJobSvc = service.NewDisabledArticleJobService()
+	} else {
+		queue := port.ArticleGenerationQueue(articlequeue.NewDisabledQueue())
+		if cfg.ArticleGeneratorEnabled {
+			natsQueue, err = articlequeue.NewNATSQueue(articlequeue.NATSConfig{
+				URL:      cfg.NATSURL,
+				User:     cfg.NATSUser,
+				Password: cfg.NATSPassword,
+				Stream:   cfg.NATSStream,
+			}, log)
+			if err != nil {
+				log.Fatal("article generator nats setup failed", zap.Error(err))
+			}
+			queue = natsQueue
+		}
+		articleJobSvc = service.NewArticleJobService(articleJobRepo, articleRepo, categoryRepo, queue)
+		if natsQueue != nil {
+			if err := natsQueue.StartConsumers(articleJobSvc); err != nil {
+				log.Fatal("article generator nats consumers failed", zap.Error(err))
+			}
+			defer natsQueue.Close()
+		}
+	}
 
 	// Background: remove expired sessions every hour
 	go func() {
@@ -90,7 +124,7 @@ func main() {
 	}()
 
 	// HTTP server (driving adapter)
-	e := handler.NewRouter(authSvc, articleSvc, projectSvc, seriesSvc, cfg.CORSOrigin, cfg.Env, cfg.ArticleViewSalt, log)
+	e := handler.NewRouter(authSvc, articleSvc, articleJobSvc, projectSvc, seriesSvc, cfg.CORSOrigin, cfg.Env, cfg.ArticleViewSalt, log)
 
 	// Start server in a goroutine so the main goroutine can listen for signals
 	addr := fmt.Sprintf(":%s", cfg.Port)

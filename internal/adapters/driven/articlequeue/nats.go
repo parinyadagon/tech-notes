@@ -1,0 +1,197 @@
+package articlequeue
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/nats-io/nats.go"
+	"go.uber.org/zap"
+
+	"personal-bloggx/internal/core/domain"
+	"personal-bloggx/internal/core/port"
+)
+
+const (
+	GenerateSubject = "article.generate"
+	ProgressSubject = "article.progress.*"
+	DoneSubject     = "article.done.*"
+)
+
+type NATSConfig struct {
+	URL      string
+	User     string
+	Password string
+	Stream   string
+}
+
+type NATSQueue struct {
+	conn   *nats.Conn
+	js     nats.JetStreamContext
+	stream string
+	log    *zap.Logger
+	subs   []*nats.Subscription
+}
+
+func NewNATSQueue(cfg NATSConfig, log *zap.Logger) (*NATSQueue, error) {
+	if strings.TrimSpace(cfg.Stream) == "" {
+		cfg.Stream = "ARTICLE"
+	}
+	if log == nil {
+		log = zap.NewNop()
+	}
+	options := []nats.Option{
+		nats.Name("personal-blogx-article-generator"),
+	}
+	if cfg.User != "" || cfg.Password != "" {
+		options = append(options, nats.UserInfo(cfg.User, cfg.Password))
+	}
+	conn, err := nats.Connect(cfg.URL, options...)
+	if err != nil {
+		return nil, fmt.Errorf("connect nats: %w", err)
+	}
+	js, err := conn.JetStream()
+	if err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("create jetstream context: %w", err)
+	}
+	queue := &NATSQueue{conn: conn, js: js, stream: cfg.Stream, log: log}
+	if err := queue.ensureStream(); err != nil {
+		conn.Close()
+		return nil, err
+	}
+	return queue, nil
+}
+
+func (q *NATSQueue) PublishGenerateArticle(ctx context.Context, command domain.GenerateArticleCommand) error {
+	payload, err := json.Marshal(command)
+	if err != nil {
+		return fmt.Errorf("marshal generate article command: %w", err)
+	}
+	_, err = q.js.Publish(GenerateSubject, payload, nats.Context(ctx))
+	if err != nil {
+		return fmt.Errorf("publish generate article command: %w", err)
+	}
+	q.log.Info("published article generation command", zap.String("job_id", command.JobID), zap.String("subject", GenerateSubject))
+	return nil
+}
+
+func (q *NATSQueue) StartConsumers(jobSvc port.ArticleJobService) error {
+	progressSub, err := q.js.Subscribe(ProgressSubject, q.handleProgress(jobSvc), nats.Durable("article-progress-dashboard"), nats.ManualAck(), nats.DeliverNew())
+	if err != nil {
+		return fmt.Errorf("subscribe article progress: %w", err)
+	}
+	doneSub, err := q.js.Subscribe(DoneSubject, q.handleDone(jobSvc), nats.Durable("article-done-dashboard"), nats.ManualAck(), nats.DeliverNew())
+	if err != nil {
+		_ = progressSub.Unsubscribe()
+		return fmt.Errorf("subscribe article done: %w", err)
+	}
+	q.subs = append(q.subs, progressSub, doneSub)
+	return nil
+}
+
+func (q *NATSQueue) Close() {
+	for _, sub := range q.subs {
+		_ = sub.Drain()
+	}
+	if q.conn != nil {
+		q.conn.Drain()
+		q.conn.Close()
+	}
+}
+
+func (q *NATSQueue) ensureStream() error {
+	subjects := []string{GenerateSubject, ProgressSubject, DoneSubject}
+	info, err := q.js.StreamInfo(q.stream)
+	if err == nil && info != nil {
+		if !hasAllSubjects(info.Config.Subjects, subjects) {
+			cfg := info.Config
+			cfg.Subjects = mergeSubjects(cfg.Subjects, subjects)
+			if _, err := q.js.UpdateStream(&cfg); err != nil {
+				return fmt.Errorf("update stream %s subjects: %w", q.stream, err)
+			}
+		}
+		return nil
+	}
+	if err != nil && err != nats.ErrStreamNotFound {
+		return fmt.Errorf("find stream %s: %w", q.stream, err)
+	}
+	_, err = q.js.AddStream(&nats.StreamConfig{
+		Name:     q.stream,
+		Subjects: subjects,
+		Storage:  nats.FileStorage,
+	})
+	if err != nil {
+		return fmt.Errorf("create stream %s: %w", q.stream, err)
+	}
+	return nil
+}
+
+func hasAllSubjects(existing, required []string) bool {
+	seen := make(map[string]struct{}, len(existing))
+	for _, subject := range existing {
+		seen[subject] = struct{}{}
+	}
+	for _, subject := range required {
+		if _, ok := seen[subject]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func mergeSubjects(existing, required []string) []string {
+	seen := make(map[string]struct{}, len(existing)+len(required))
+	merged := make([]string, 0, len(existing)+len(required))
+	for _, subject := range append(existing, required...) {
+		if _, ok := seen[subject]; ok {
+			continue
+		}
+		seen[subject] = struct{}{}
+		merged = append(merged, subject)
+	}
+	return merged
+}
+
+func (q *NATSQueue) handleProgress(jobSvc port.ArticleJobService) nats.MsgHandler {
+	return func(msg *nats.Msg) {
+		payload := json.RawMessage(append([]byte(nil), msg.Data...))
+		var event domain.ArticleProgressEvent
+		if err := json.Unmarshal(payload, &event); err != nil {
+			q.recordInvalid(jobSvc, msg.Subject, payload, "", err)
+			_ = msg.Ack()
+			return
+		}
+		if err := jobSvc.HandleProgress(context.Background(), msg.Subject, payload, event); err != nil {
+			q.log.Warn("failed to handle article progress event", zap.String("job_id", event.JobID), zap.Error(err))
+			_ = msg.Nak()
+			return
+		}
+		_ = msg.Ack()
+	}
+}
+
+func (q *NATSQueue) handleDone(jobSvc port.ArticleJobService) nats.MsgHandler {
+	return func(msg *nats.Msg) {
+		payload := json.RawMessage(append([]byte(nil), msg.Data...))
+		var event domain.ArticleDoneEvent
+		if err := json.Unmarshal(payload, &event); err != nil {
+			q.recordInvalid(jobSvc, msg.Subject, payload, "", err)
+			_ = msg.Ack()
+			return
+		}
+		if err := jobSvc.HandleDone(context.Background(), msg.Subject, payload, event); err != nil {
+			q.log.Warn("failed to handle article done event", zap.String("job_id", event.JobID), zap.Error(err))
+			_ = msg.Nak()
+			return
+		}
+		_ = msg.Ack()
+	}
+}
+
+func (q *NATSQueue) recordInvalid(jobSvc port.ArticleJobService, subject string, payload json.RawMessage, jobID string, err error) {
+	if recordErr := jobSvc.RecordInvalidEvent(context.Background(), subject, payload, jobID, err.Error()); recordErr != nil {
+		q.log.Warn("failed to record invalid article generator event", zap.String("subject", subject), zap.Error(recordErr))
+	}
+}

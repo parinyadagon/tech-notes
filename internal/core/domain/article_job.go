@@ -1,0 +1,96 @@
+package domain
+
+import (
+	"encoding/json"
+	"time"
+)
+
+const ArticleGeneratorSchemaVersion = "article-generator.v1"
+
+type ArticleJobStatus string
+
+const (
+	ArticleJobStatusPending   ArticleJobStatus = "pending"
+	ArticleJobStatusRunning   ArticleJobStatus = "running"
+	ArticleJobStatusCompleted ArticleJobStatus = "completed"
+	ArticleJobStatusFailed    ArticleJobStatus = "failed"
+)
+
+type ArticleJobEventType string
+
+const (
+	ArticleJobEventTypeProgress ArticleJobEventType = "progress"
+	ArticleJobEventTypeDone     ArticleJobEventType = "done"
+	ArticleJobEventTypeInvalid  ArticleJobEventType = "invalid"
+)
+
+type ArticleJob struct {
+	JobID           string           `json:"job_id"`
+	Topic           string           `json:"topic"`
+	Category        string           `json:"category"`
+	Language        string           `json:"language"`
+	Instructions    string           `json:"instructions"`
+	Status          ArticleJobStatus `json:"status"`
+	CurrentStep     string           `json:"current_step"`
+	ProgressPct     int              `json:"progress_pct"`
+	Error           string           `json:"error"`
+	ArticleID       *uint            `json:"article_id,omitempty"`
+	ArticleSlug     string           `json:"article_slug,omitempty"`
+	CreatedByUserID *uint            `json:"created_by_user_id,omitempty"`
+	CreatedAt       time.Time        `json:"created_at"`
+	UpdatedAt       time.Time        `json:"updated_at"`
+	FinishedAt      *time.Time       `json:"finished_at,omitempty"`
+}
+
+type ArticleJobEvent struct {
+	ID        uint64              `json:"id"`
+	JobID     string              `json:"job_id,omitempty"`
+	EventType ArticleJobEventType `json:"event_type"`
+	Subject   string              `json:"subject"`
+	Payload   json.RawMessage     `json:"payload_json"`
+	Error     string              `json:"error"`
+	CreatedAt time.Time           `json:"created_at"`
+}
+
+type CreateArticleJobInput struct {
+	Topic        string
+	Category     string
+	Language     string
+	Instructions string
+	AuthorID     uint
+}
+
+type GenerateArticleCommand struct {
+	SchemaVersion string `json:"schema_version"`
+	JobID         string `json:"job_id"`
+	Topic         string `json:"topic"`
+	Category      string `json:"category"`
+	Language      string `json:"language"`
+	Instructions  string `json:"instructions"`
+}
+
+type ArticleProgressEvent struct {
+	SchemaVersion string    `json:"schema_version"`
+	JobID         string    `json:"job_id"`
+	Language      string    `json:"language"`
+	Step          string    `json:"step"`
+	Label         string    `json:"label"`
+	Pct           int       `json:"pct"`
+	Timestamp     time.Time `json:"ts"`
+}
+
+type ArticleDoneEvent struct {
+	SchemaVersion string    `json:"schema_version"`
+	JobID         string    `json:"job_id"`
+	Language      string    `json:"language"`
+	Status        string    `json:"status"`
+	Markdown      string    `json:"markdown"`
+	Title         string    `json:"title"`
+	Description   string    `json:"description"`
+	Keywords      []string  `json:"keywords"`
+	Tags          []string  `json:"tags"`
+	Date          string    `json:"date"`
+	OutputPath    string    `json:"output_path"`
+	Error         string    `json:"error"`
+	Timestamp     time.Time `json:"ts"`
+}

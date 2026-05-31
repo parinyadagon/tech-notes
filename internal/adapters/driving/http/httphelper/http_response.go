@@ -34,6 +34,11 @@ func Created(c echo.Context, data interface{}) error {
 	return c.JSON(http.StatusCreated, response{Data: data})
 }
 
+// Accepted sends a 202 JSON response wrapping data.
+func Accepted(c echo.Context, data interface{}) error {
+	return c.JSON(http.StatusAccepted, response{Data: data})
+}
+
 // Paged sends a 200 paginated JSON response.
 func Paged(c echo.Context, data interface{}, total, page, limit int) error {
 	return c.JSON(http.StatusOK, pagedResponse{Data: data, Total: total, Page: page, Limit: limit})

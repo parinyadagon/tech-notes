@@ -1,0 +1,275 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"testing"
+	"time"
+
+	"personal-bloggx/internal/core/domain"
+)
+
+type fakeArticleJobRepo struct {
+	jobs   map[string]*domain.ArticleJob
+	events []*domain.ArticleJobEvent
+}
+
+func newFakeArticleJobRepo() *fakeArticleJobRepo {
+	return &fakeArticleJobRepo{jobs: map[string]*domain.ArticleJob{}}
+}
+
+func (r *fakeArticleJobRepo) Create(_ context.Context, job *domain.ArticleJob) error {
+	copy := *job
+	r.jobs[job.JobID] = &copy
+	return nil
+}
+
+func (r *fakeArticleJobRepo) List(context.Context, int, int, string, *uint) ([]*domain.ArticleJob, int, error) {
+	return nil, 0, nil
+}
+
+func (r *fakeArticleJobRepo) FindByID(_ context.Context, jobID string) (*domain.ArticleJob, error) {
+	job := r.jobs[jobID]
+	if job == nil {
+		return nil, domain.ErrNotFound
+	}
+	copy := *job
+	return &copy, nil
+}
+
+func (r *fakeArticleJobRepo) FindByIDForAuthor(ctx context.Context, jobID string, _ uint) (*domain.ArticleJob, error) {
+	return r.FindByID(ctx, jobID)
+}
+
+func (r *fakeArticleJobRepo) InsertEvent(_ context.Context, event *domain.ArticleJobEvent) error {
+	event.ID = uint64(len(r.events) + 1)
+	event.CreatedAt = time.Now().UTC()
+	r.events = append(r.events, event)
+	return nil
+}
+
+func (r *fakeArticleJobRepo) ListEvents(context.Context, string) ([]*domain.ArticleJobEvent, error) {
+	return r.events, nil
+}
+
+func (r *fakeArticleJobRepo) UpdateProgress(_ context.Context, jobID, currentStep string, pct int) error {
+	job := r.jobs[jobID]
+	if job == nil {
+		return domain.ErrNotFound
+	}
+	job.Status = domain.ArticleJobStatusRunning
+	job.CurrentStep = currentStep
+	job.ProgressPct = pct
+	return nil
+}
+
+func (r *fakeArticleJobRepo) MarkCompleted(_ context.Context, jobID string, articleID uint, articleSlug string) error {
+	job := r.jobs[jobID]
+	if job == nil {
+		return domain.ErrNotFound
+	}
+	job.Status = domain.ArticleJobStatusCompleted
+	job.ProgressPct = 100
+	job.ArticleID = &articleID
+	job.ArticleSlug = articleSlug
+	return nil
+}
+
+func (r *fakeArticleJobRepo) MarkFailed(_ context.Context, jobID, errorMessage string) error {
+	job := r.jobs[jobID]
+	if job == nil {
+		return domain.ErrNotFound
+	}
+	job.Status = domain.ArticleJobStatusFailed
+	job.Error = errorMessage
+	return nil
+}
+
+func (r *fakeArticleJobRepo) IsTerminal(_ context.Context, jobID string) (bool, error) {
+	job := r.jobs[jobID]
+	if job == nil {
+		return false, domain.ErrNotFound
+	}
+	return job.Status == domain.ArticleJobStatusCompleted || job.Status == domain.ArticleJobStatusFailed, nil
+}
+
+type fakeArticleQueue struct {
+	command domain.GenerateArticleCommand
+	err     error
+}
+
+func (q *fakeArticleQueue) PublishGenerateArticle(_ context.Context, command domain.GenerateArticleCommand) error {
+	q.command = command
+	return q.err
+}
+
+type fakeArticleRepo struct {
+	created []*domain.Article
+}
+
+func (r *fakeArticleRepo) List(context.Context, int, int, string, string, string) ([]*domain.Article, int, error) {
+	return nil, 0, nil
+}
+func (r *fakeArticleRepo) ListByAuthor(context.Context, int, int, string, string, string, uint) ([]*domain.Article, int, error) {
+	return nil, 0, nil
+}
+func (r *fakeArticleRepo) FindBySlug(context.Context, string) (*domain.Article, error) {
+	return nil, nil
+}
+func (r *fakeArticleRepo) FindBySlugForAuthor(context.Context, string, uint) (*domain.Article, error) {
+	return nil, nil
+}
+func (r *fakeArticleRepo) FindPublishedBySlug(context.Context, string) (*domain.Article, error) {
+	return nil, nil
+}
+func (r *fakeArticleRepo) Create(_ context.Context, article *domain.Article) error {
+	article.ID = uint(len(r.created) + 1)
+	r.created = append(r.created, article)
+	return nil
+}
+func (r *fakeArticleRepo) Update(context.Context, *domain.Article) error { return nil }
+func (r *fakeArticleRepo) Delete(context.Context, string) error          { return nil }
+func (r *fakeArticleRepo) RecordView(context.Context, string, string, time.Time, time.Duration) (*domain.ArticleViewResult, error) {
+	return nil, nil
+}
+
+type fakeCategoryRepo struct {
+	synced []string
+}
+
+func (r *fakeCategoryRepo) FindOrCreate(_ context.Context, name string) (*domain.Tag, error) {
+	return &domain.Tag{ID: uint(len(r.synced) + 1), Name: name}, nil
+}
+func (r *fakeCategoryRepo) FindByArticleID(context.Context, uint) ([]*domain.Tag, error) {
+	return nil, nil
+}
+func (r *fakeCategoryRepo) SyncArticleTags(_ context.Context, _ uint, tags []*domain.Tag) error {
+	for _, tag := range tags {
+		r.synced = append(r.synced, tag.Name)
+	}
+	return nil
+}
+
+func TestArticleJobCreatePublishesVersionedCommand(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	queue := &fakeArticleQueue{}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, queue)
+
+	job, err := svc.Create(context.Background(), domain.CreateArticleJobInput{
+		Topic:    "NATS contracts",
+		Category: "tech",
+		Language: "en",
+		AuthorID: 7,
+	})
+	if err != nil {
+		t.Fatalf("Create returned error: %v", err)
+	}
+	if queue.command.SchemaVersion != domain.ArticleGeneratorSchemaVersion || queue.command.JobID != job.JobID {
+		t.Fatalf("unexpected command: %#v", queue.command)
+	}
+}
+
+func TestArticleJobProgressUpdatesRunningState(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Status: domain.ArticleJobStatusPending}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	payload := json.RawMessage(`{"schema_version":"article-generator.v1","job_id":"job-1","step":"outline","label":"Outline","pct":40}`)
+	err := svc.HandleProgress(context.Background(), "article.progress.job-1", payload, domain.ArticleProgressEvent{
+		SchemaVersion: domain.ArticleGeneratorSchemaVersion,
+		JobID:         "job-1",
+		Step:          "outline",
+		Label:         "Outline",
+		Pct:           40,
+	})
+	if err != nil {
+		t.Fatalf("HandleProgress returned error: %v", err)
+	}
+	job := jobRepo.jobs["job-1"]
+	if job.Status != domain.ArticleJobStatusRunning || job.CurrentStep != "Outline" || job.ProgressPct != 40 {
+		t.Fatalf("unexpected job state: %#v", job)
+	}
+}
+
+func TestArticleJobDoneCompletedCreatesDraftArticle(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	authorID := uint(7)
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Topic: "Generated", Category: "tech", CreatedByUserID: &authorID}
+	articleRepo := &fakeArticleRepo{}
+	categoryRepo := &fakeCategoryRepo{}
+	svc := NewArticleJobService(jobRepo, articleRepo, categoryRepo, &fakeArticleQueue{})
+
+	payload := json.RawMessage(`{"schema_version":"article-generator.v1","job_id":"job-1","status":"completed","markdown":"# Hi","title":"Generated","tags":["go"]}`)
+	err := svc.HandleDone(context.Background(), "article.done.job-1", payload, domain.ArticleDoneEvent{
+		SchemaVersion: domain.ArticleGeneratorSchemaVersion,
+		JobID:         "job-1",
+		Status:        "completed",
+		Markdown:      "# Hi",
+		Title:         "Generated",
+		Tags:          []string{"go"},
+	})
+	if err != nil {
+		t.Fatalf("HandleDone returned error: %v", err)
+	}
+	if len(articleRepo.created) != 1 || articleRepo.created[0].Status != domain.ArticleStatusDraft {
+		t.Fatalf("expected one draft article, got %#v", articleRepo.created)
+	}
+	if jobRepo.jobs["job-1"].Status != domain.ArticleJobStatusCompleted || jobRepo.jobs["job-1"].ArticleSlug == "" {
+		t.Fatalf("expected completed job with article slug, got %#v", jobRepo.jobs["job-1"])
+	}
+	if len(categoryRepo.synced) == 0 {
+		t.Fatal("expected generated tags to be synced")
+	}
+}
+
+func TestArticleJobDoneFailedMarksFailed(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1"}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	err := svc.HandleDone(context.Background(), "article.done.job-1", json.RawMessage(`{}`), domain.ArticleDoneEvent{
+		SchemaVersion: domain.ArticleGeneratorSchemaVersion,
+		JobID:         "job-1",
+		Status:        "failed",
+		Error:         "validation failed",
+	})
+	if err != nil {
+		t.Fatalf("HandleDone returned error: %v", err)
+	}
+	if jobRepo.jobs["job-1"].Status != domain.ArticleJobStatusFailed || jobRepo.jobs["job-1"].Error != "validation failed" {
+		t.Fatalf("unexpected failed state: %#v", jobRepo.jobs["job-1"])
+	}
+}
+
+func TestArticleJobInvalidSchemaRecordsInvalidEvent(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	err := svc.HandleProgress(context.Background(), "article.progress.job-1", json.RawMessage(`{}`), domain.ArticleProgressEvent{
+		SchemaVersion: "article-generator.v2",
+		JobID:         "job-1",
+		Step:          "outline",
+	})
+	if err != nil {
+		t.Fatalf("HandleProgress returned error: %v", err)
+	}
+	if len(jobRepo.events) != 1 || jobRepo.events[0].EventType != domain.ArticleJobEventTypeInvalid {
+		t.Fatalf("expected invalid event, got %#v", jobRepo.events)
+	}
+}
+
+func TestArticleJobCreateMarksFailedWhenPublishFails(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{err: errors.New("nats down")})
+
+	_, err := svc.Create(context.Background(), domain.CreateArticleJobInput{Topic: "T", Category: "tech", Language: "en", AuthorID: 1})
+	if err == nil {
+		t.Fatal("expected publish failure")
+	}
+	for _, job := range jobRepo.jobs {
+		if job.Status != domain.ArticleJobStatusFailed {
+			t.Fatalf("expected failed job, got %#v", job)
+		}
+	}
+}

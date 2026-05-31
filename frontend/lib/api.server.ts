@@ -60,6 +60,36 @@ export type Article = {
   updated_at: string;
 };
 
+export type ArticleJobStatus = "pending" | "running" | "completed" | "failed";
+
+export type ArticleJob = {
+  job_id: string;
+  topic: string;
+  category: string;
+  language: string;
+  instructions: string;
+  status: ArticleJobStatus;
+  current_step: string;
+  progress_pct: number;
+  error: string;
+  article_id?: number;
+  article_slug?: string;
+  created_by_user_id?: number;
+  created_at: string;
+  updated_at: string;
+  finished_at?: string;
+};
+
+export type ArticleJobEvent = {
+  id: number;
+  job_id?: string;
+  event_type: "progress" | "done" | "invalid";
+  subject: string;
+  payload_json: unknown;
+  error: string;
+  created_at: string;
+};
+
 export type Series = {
   id: number;
   slug: string;
@@ -255,6 +285,36 @@ export async function updateArticle(slug: string, payload: UpdateArticlePayload)
 
 export async function deleteArticle(slug: string): Promise<void> {
   await serverFetch(`/api/articles/${slug}`, { method: "DELETE" });
+}
+
+// ---------------------------------------------------------------------------
+// Article Generator Jobs
+// ---------------------------------------------------------------------------
+
+export type CreateArticleJobPayload = {
+  topic: string;
+  category: string;
+  language: string;
+  instructions?: string;
+};
+
+export async function createArticleJob(payload: CreateArticleJobPayload): Promise<ArticleJob> {
+  const res = await serverFetch<ApiResponse<ArticleJob>>("/api/article-jobs", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+}
+
+export async function getArticleJobs(page = 1, limit = 50, status?: string): Promise<PagedResponse<ArticleJob>> {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (status) params.set("status", status);
+  return serverFetch<PagedResponse<ArticleJob>>(`/api/article-jobs?${params}`);
+}
+
+export async function getArticleJob(jobId: string): Promise<ArticleJob> {
+  const res = await serverFetch<ApiResponse<ArticleJob>>(`/api/article-jobs/${jobId}`);
+  return res.data;
 }
 
 // ---------------------------------------------------------------------------

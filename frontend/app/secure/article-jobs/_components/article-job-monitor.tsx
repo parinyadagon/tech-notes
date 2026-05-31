@@ -1,0 +1,129 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { AlertTriangle, ExternalLink } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { CLIENT_API_URL } from "@/lib/api.client";
+import type { ArticleJob, ArticleJobEvent } from "@/lib/api.server";
+
+type DonePayload = {
+  status?: string;
+  title?: string;
+  description?: string;
+  tags?: string[];
+  keywords?: string[];
+  error?: string;
+};
+
+type ProgressPayload = {
+  step?: string;
+  label?: string;
+  pct?: number;
+};
+
+export function ArticleJobMonitor({ initialJob }: { initialJob: ArticleJob }) {
+  const [job, setJob] = useState(initialJob);
+  const [events, setEvents] = useState<ArticleJobEvent[]>([]);
+
+  useEffect(() => {
+    const url = `${CLIENT_API_URL}/api/article-jobs/${initialJob.job_id}/events`;
+    const source = new EventSource(url, { withCredentials: true });
+    source.addEventListener("article-job-event", (message) => {
+      const event = JSON.parse(message.data) as ArticleJobEvent;
+      setEvents((current) => (current.some((item) => item.id === event.id) ? current : [...current, event]));
+      if (event.event_type === "progress") {
+        const payload = event.payload_json as ProgressPayload;
+        setJob((current) => ({
+          ...current,
+          status: current.status === "pending" ? "running" : current.status,
+          current_step: payload.label || payload.step || current.current_step,
+          progress_pct: typeof payload.pct === "number" ? payload.pct : current.progress_pct,
+        }));
+      }
+      if (event.event_type === "done") {
+        void refreshJob(initialJob.job_id).then((next) => {
+          if (next) setJob(next);
+        });
+      }
+    });
+    return () => source.close();
+  }, [initialJob.job_id]);
+
+  const lastDone = useMemo(() => {
+    const done = [...events].reverse().find((event) => event.event_type === "done");
+    return (done?.payload_json ?? {}) as DonePayload;
+  }, [events]);
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-4">
+          <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{job.status}</span>
+          <span className="font-mono text-xs text-muted-foreground">{job.progress_pct}%</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded bg-muted">
+          <div className="h-full bg-foreground transition-all" style={{ width: `${Math.max(0, Math.min(100, job.progress_pct))}%` }} />
+        </div>
+        {job.current_step && <p className="text-sm text-muted-foreground">{job.current_step}</p>}
+      </div>
+
+      {job.status === "failed" && (
+        <div className="flex gap-3 rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+          <p>{job.error || lastDone.error || "Article generation failed."}</p>
+        </div>
+      )}
+
+      {job.status === "completed" && (
+        <div className="rounded-md border border-border p-4">
+          <h3 className="text-sm font-medium text-foreground">{lastDone.title || "Generated draft saved"}</h3>
+          {lastDone.description && <p className="mt-2 text-sm text-muted-foreground">{lastDone.description}</p>}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {job.article_slug && (
+              <Link href={`/secure/articles/${job.article_slug}`} className={buttonVariants({ size: "sm", variant: "outline" })}>
+                <ExternalLink size={14} />
+                Open draft
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <h3 className="text-sm font-medium text-foreground">Timeline</h3>
+        {events.length === 0 ? (
+          <p className="mt-3 rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Waiting for worker events.</p>
+        ) : (
+          <ol className="mt-3 divide-y divide-border border-y border-border">
+            {events.map((event) => {
+              const payload = event.payload_json as ProgressPayload & DonePayload;
+              return (
+                <li key={event.id} className="py-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="text-sm font-medium text-foreground">{payload.label || payload.step || payload.status || event.event_type}</p>
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{event.event_type}</span>
+                  </div>
+                  {event.error && <p className="mt-1 text-sm text-destructive">{event.error}</p>}
+                  <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                    {event.subject} / {new Date(event.created_at).toLocaleString("en-US")}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+    </div>
+  );
+}
+
+async function refreshJob(jobId: string): Promise<ArticleJob | null> {
+  const res = await fetch(`${CLIENT_API_URL}/api/article-jobs/${jobId}`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  const body = (await res.json()) as { data: ArticleJob };
+  return body.data;
+}

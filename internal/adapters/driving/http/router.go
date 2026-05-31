@@ -32,6 +32,7 @@ const (
 func NewRouter(
 	authSvc port.AuthService,
 	articleSvc port.ArticleService,
+	articleJobSvc port.ArticleJobService,
 	projectSvc port.ProjectService,
 	seriesSvc port.SeriesService,
 	corsOrigin string,
@@ -65,6 +66,7 @@ func NewRouter(
 
 	authH := NewAuthHandler(authSvc, log)
 	articleH := NewArticleHandler(articleSvc, log, articleViewSalt)
+	articleJobH := NewArticleJobHandler(articleJobSvc, log)
 	projectH := NewProjectHandler(projectSvc, log)
 	seriesH := NewSeriesHandler(seriesSvc, log)
 
@@ -115,6 +117,12 @@ func NewRouter(
 	art.PUT("/:slug", articleH.Update, requireAuth, requireContentRole, writeRateLimiter)
 	art.DELETE("/:slug", articleH.Delete, requireAuth, requireContentRole, writeRateLimiter)
 	art.PATCH("/:slug/series", seriesH.AssignArticle, requireAuth, requireContentRole, writeRateLimiter)
+
+	jobs := api.Group("/article-jobs", requireAuth, requireContentRole)
+	jobs.GET("", articleJobH.List)
+	jobs.POST("", articleJobH.Create, writeRateLimiter)
+	jobs.GET("/:job_id", articleJobH.Get)
+	jobs.GET("/:job_id/events", articleJobH.Events)
 
 	// ── Series ────────────────────────────────────────────────────────────
 	ser := api.Group("/series")
