@@ -9,7 +9,9 @@ import (
 	"personal-bloggx/internal/core/port"
 )
 
-type projectRepository struct{ db *sql.DB }
+type projectRepository struct {
+	db *sql.DB
+}
 
 func NewProjectRepository(db *sql.DB) port.ProjectRepository {
 	return &projectRepository{db: db}
@@ -153,15 +155,13 @@ func (r *projectRepository) findByName(ctx context.Context, name, status string,
 }
 
 func (r *projectRepository) Create(ctx context.Context, project *domain.Project) error {
-	res, err := r.db.ExecContext(ctx,
+	err := insertAndAssignID(ctx, r.db, &project.ID,
 		`INSERT INTO projects (name, description, href, demo_href, year, status, author_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		project.Name, project.Description, project.Href, project.DemoHref, project.Year, project.Status, project.AuthorID,
 	)
 	if err != nil {
 		return fmt.Errorf("create project: %w", err)
 	}
-	id, _ := res.LastInsertId()
-	project.ID = uint(id)
 	return nil
 }
 

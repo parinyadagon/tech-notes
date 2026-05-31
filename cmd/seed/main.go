@@ -27,7 +27,7 @@ func main() {
 		log.Fatalf("config: %v", err)
 	}
 
-	db, err := config.NewDB(cfg.DBDSN)
+	db, err := config.NewDB(cfg.DBDriver, cfg.DatabaseDSN)
 	if err != nil {
 		log.Fatalf("database: %v", err)
 	}
@@ -38,14 +38,31 @@ func main() {
 		log.Fatalf("hash password: %v", err)
 	}
 
-	result, err := db.Exec(
-		`INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)`,
-		*username, *email, hash, *role,
-	)
-	if err != nil {
-		log.Fatalf("insert user: %v", err)
+	var id uint
+	switch cfg.DBDriver {
+	case "mysql":
+		result, err := db.Exec(
+			`INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)`,
+			*username, *email, hash, *role,
+		)
+		if err != nil {
+			log.Fatalf("insert user: %v", err)
+		}
+		insertID, err := result.LastInsertId()
+		if err != nil {
+			log.Fatalf("read inserted user id: %v", err)
+		}
+		id = uint(insertID)
+	case "postgres":
+		if err := db.QueryRow(
+			`INSERT INTO users (username, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id`,
+			*username, *email, hash, *role,
+		).Scan(&id); err != nil {
+			log.Fatalf("insert user: %v", err)
+		}
+	default:
+		log.Fatalf("unsupported database driver: %s", cfg.DBDriver)
 	}
 
-	id, _ := result.LastInsertId()
 	fmt.Printf("created user: id=%d username=%s email=%s role=%s\n", id, *username, *email, *role)
 }

@@ -13,7 +13,9 @@ import (
 
 	"personal-bloggx/config"
 	mysqlrepo "personal-bloggx/internal/adapters/driven/mysql"
+	postgresrepo "personal-bloggx/internal/adapters/driven/postgres"
 	handler "personal-bloggx/internal/adapters/driving/http"
+	"personal-bloggx/internal/core/port"
 	"personal-bloggx/internal/core/service"
 	"personal-bloggx/internal/logging"
 )
@@ -32,23 +34,43 @@ func main() {
 	defer log.Sync() //nolint:errcheck
 	logging.SetGlobal(log)
 
-	if err := config.RunMigrations(cfg.DBDSN, "migrations"); err != nil {
+	if err := config.RunMigrations(cfg.DBDriver, cfg.DatabaseDSN, "migrations"); err != nil {
 		log.Fatal("migrations failed", zap.Error(err))
 	}
 
-	db, err := config.NewDB(cfg.DBDSN)
+	db, err := config.NewDB(cfg.DBDriver, cfg.DatabaseDSN)
 	if err != nil {
 		log.Fatal("database connection failed", zap.Error(err))
 	}
 	defer db.Close()
 
 	// Repositories (driven adapters)
-	userRepo := mysqlrepo.NewUserRepository(db)
-	sessionRepo := mysqlrepo.NewSessionRepository(db)
-	categoryRepo := mysqlrepo.NewCategoryRepository(db)
-	articleRepo := mysqlrepo.NewArticleRepository(db, categoryRepo)
-	projectRepo := mysqlrepo.NewProjectRepository(db)
-	seriesRepo := mysqlrepo.NewSeriesRepository(db)
+	var (
+		userRepo     port.UserRepository
+		sessionRepo  port.SessionRepository
+		categoryRepo port.CategoryRepository
+		articleRepo  port.ArticleRepository
+		projectRepo  port.ProjectRepository
+		seriesRepo   port.SeriesRepository
+	)
+	switch cfg.DBDriver {
+	case "mysql":
+		userRepo = mysqlrepo.NewUserRepository(db)
+		sessionRepo = mysqlrepo.NewSessionRepository(db)
+		categoryRepo = mysqlrepo.NewCategoryRepository(db)
+		articleRepo = mysqlrepo.NewArticleRepository(db, categoryRepo)
+		projectRepo = mysqlrepo.NewProjectRepository(db)
+		seriesRepo = mysqlrepo.NewSeriesRepository(db)
+	case "postgres":
+		userRepo = postgresrepo.NewUserRepository(db)
+		sessionRepo = postgresrepo.NewSessionRepository(db)
+		categoryRepo = postgresrepo.NewCategoryRepository(db)
+		articleRepo = postgresrepo.NewArticleRepository(db, categoryRepo)
+		projectRepo = postgresrepo.NewProjectRepository(db)
+		seriesRepo = postgresrepo.NewSeriesRepository(db)
+	default:
+		log.Fatal("unsupported database driver", zap.String("driver", cfg.DBDriver))
+	}
 
 	// Services (core use cases)
 	authSvc := service.NewAuthService(userRepo, sessionRepo)

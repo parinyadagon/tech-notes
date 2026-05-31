@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"strings"
 	"time"
 
 	"personal-bloggx/internal/core/domain"
@@ -184,18 +183,16 @@ func (r *articleRepository) findBySlug(ctx context.Context, slug, status string,
 }
 
 func (r *articleRepository) Create(ctx context.Context, article *domain.Article) error {
-	res, err := r.db.ExecContext(ctx,
+	err := insertAndAssignID(ctx, r.db, &article.ID,
 		`INSERT INTO articles (slug, title, description, content, reading_time, date, author_id, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
 		article.Slug, article.Title, article.Description, article.Content, article.ReadingTime, article.Date, article.AuthorID, article.Status,
 	)
 	if err != nil {
-		if strings.Contains(err.Error(), "Duplicate entry") {
+		if isUniqueViolation(err) {
 			return domain.ErrConflict
 		}
 		return fmt.Errorf("create article: %w", err)
 	}
-	id, _ := res.LastInsertId()
-	article.ID = uint(id)
 	return nil
 }
 
@@ -261,19 +258,21 @@ func (r *articleRepository) RecordView(ctx context.Context, slug, visitorHash st
 	if _, err := tx.ExecContext(ctx, `UPDATE articles SET view_count=view_count+1 WHERE id=?`, articleID); err != nil {
 		return nil, fmt.Errorf("increment article view count: %w", err)
 	}
+	dailyViewSQL := `INSERT INTO article_view_daily (article_id, view_date, view_count) VALUES (?, ?, 1)
+		 ON DUPLICATE KEY UPDATE view_count=view_count+1`
 	if _, err := tx.ExecContext(
 		ctx,
-		`INSERT INTO article_view_daily (article_id, view_date, view_count) VALUES (?, ?, 1)
-		 ON DUPLICATE KEY UPDATE view_count=view_count+1`,
+		dailyViewSQL,
 		articleID,
 		viewedAt.UTC().Format("2006-01-02"),
 	); err != nil {
 		return nil, fmt.Errorf("increment daily article view count: %w", err)
 	}
+	dedupeSQL := `INSERT INTO article_view_dedupe (article_id, visitor_hash, last_viewed_at) VALUES (?, ?, ?)
+		 ON DUPLICATE KEY UPDATE last_viewed_at=VALUES(last_viewed_at)`
 	if _, err := tx.ExecContext(
 		ctx,
-		`INSERT INTO article_view_dedupe (article_id, visitor_hash, last_viewed_at) VALUES (?, ?, ?)
-		 ON DUPLICATE KEY UPDATE last_viewed_at=VALUES(last_viewed_at)`,
+		dedupeSQL,
 		articleID,
 		visitorHash,
 		viewedAt.UTC(),

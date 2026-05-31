@@ -11,7 +11,9 @@ import (
 
 // --- UserRepository ---
 
-type userRepository struct{ db *sql.DB }
+type userRepository struct {
+	db *sql.DB
+}
 
 func NewUserRepository(db *sql.DB) port.UserRepository {
 	return &userRepository{db: db}
@@ -68,15 +70,13 @@ func (r *userRepository) List(ctx context.Context) ([]*domain.User, error) {
 }
 
 func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
-	res, err := r.db.ExecContext(ctx,
+	err := insertAndAssignID(ctx, r.db, &user.ID,
 		`INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)`,
 		user.Username, user.Email, user.PasswordHash, user.Role,
 	)
 	if err != nil {
 		return fmt.Errorf("create user: %w", err)
 	}
-	id, _ := res.LastInsertId()
-	user.ID = uint(id)
 	return nil
 }
 
@@ -101,7 +101,9 @@ func (r *userRepository) Delete(ctx context.Context, id uint) error {
 
 // --- SessionRepository ---
 
-type sessionRepository struct{ db *sql.DB }
+type sessionRepository struct {
+	db *sql.DB
+}
 
 func NewSessionRepository(db *sql.DB) port.SessionRepository {
 	return &sessionRepository{db: db}

@@ -9,7 +9,9 @@ import (
 	"personal-bloggx/internal/core/port"
 )
 
-type categoryRepository struct{ db *sql.DB }
+type categoryRepository struct {
+	db *sql.DB
+}
 
 func NewCategoryRepository(db *sql.DB) port.CategoryRepository {
 	return &categoryRepository{db: db}
@@ -19,12 +21,10 @@ func (r *categoryRepository) FindOrCreate(ctx context.Context, name string) (*do
 	tag := &domain.Tag{}
 	err := r.db.QueryRowContext(ctx, `SELECT id, name FROM tags WHERE name=?`, name).Scan(&tag.ID, &tag.Name)
 	if err == sql.ErrNoRows {
-		res, err := r.db.ExecContext(ctx, `INSERT INTO tags (name) VALUES (?)`, name)
+		err := insertAndAssignID(ctx, r.db, &tag.ID, `INSERT INTO tags (name) VALUES (?)`, name)
 		if err != nil {
 			return nil, fmt.Errorf("create tag: %w", err)
 		}
-		id, _ := res.LastInsertId()
-		tag.ID = uint(id)
 		tag.Name = name
 		return tag, nil
 	}

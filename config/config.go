@@ -2,13 +2,21 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
 
 type Config struct {
-	DBDSN           string
+	DBDriver        string
+	DatabaseDSN     string
+	DBUser          string
+	DBPassword      string
+	DBHost          string
+	DBPort          string
+	DBName          string
 	Port            string
 	CORSOrigin      string
 	Env             string // "development" | "production"
@@ -18,9 +26,9 @@ type Config struct {
 func Load() (*Config, error) {
 	_ = godotenv.Load()
 
-	dsn := os.Getenv("DB_DSN")
-	if dsn == "" {
-		return nil, fmt.Errorf("DB_DSN is required")
+	dbCfg, err := loadDatabaseConfig()
+	if err != nil {
+		return nil, err
 	}
 
 	port := os.Getenv("PORT")
@@ -47,10 +55,104 @@ func Load() (*Config, error) {
 	}
 
 	return &Config{
-		DBDSN:           dsn,
+		DBDriver:        dbCfg.Driver,
+		DatabaseDSN:     dbCfg.ConnectionDSN,
+		DBUser:          dbCfg.User,
+		DBPassword:      dbCfg.Password,
+		DBHost:          dbCfg.Host,
+		DBPort:          dbCfg.Port,
+		DBName:          dbCfg.Name,
 		Port:            port,
 		CORSOrigin:      corsOrigin,
 		Env:             env,
 		ArticleViewSalt: articleViewSalt,
 	}, nil
+}
+
+type databaseConfig struct {
+	Driver        string
+	ConnectionDSN string
+	User          string
+	Password      string
+	Host          string
+	Port          string
+	Name          string
+}
+
+func loadDatabaseConfig() (*databaseConfig, error) {
+	driver, err := resolveDBDriver(os.Getenv("DB_DRIVER"))
+	if err != nil {
+		return nil, err
+	}
+	dbCfg := &databaseConfig{
+		Driver:   driver,
+		User:     strings.TrimSpace(os.Getenv("DB_USER")),
+		Password: os.Getenv("DB_PASSWORD"),
+		Host:     strings.TrimSpace(os.Getenv("DB_HOST")),
+		Port:     strings.TrimSpace(os.Getenv("DB_PORT")),
+		Name:     strings.TrimSpace(os.Getenv("DB_NAME")),
+	}
+	if dbCfg.Host == "" {
+		dbCfg.Host = "127.0.0.1"
+	}
+	if dbCfg.Port == "" {
+		dbCfg.Port = defaultDBPort(driver)
+	}
+	if dbCfg.User == "" {
+		return nil, fmt.Errorf("DB_USER is required")
+	}
+	if dbCfg.Password == "" {
+		return nil, fmt.Errorf("DB_PASSWORD is required")
+	}
+	if dbCfg.Name == "" {
+		return nil, fmt.Errorf("DB_NAME is required")
+	}
+	dbCfg.ConnectionDSN, err = buildDatabaseDSN(dbCfg)
+	if err != nil {
+		return nil, err
+	}
+	return dbCfg, nil
+}
+
+func resolveDBDriver(value string) (string, error) {
+	value = strings.ToLower(strings.TrimSpace(value))
+	switch value {
+	case "postgres", "mysql":
+		return value, nil
+	case "":
+		return "postgres", nil
+	default:
+		return "", fmt.Errorf("DB_DRIVER must be postgres or mysql")
+	}
+}
+
+func defaultDBPort(driver string) string {
+	if driver == "mysql" {
+		return "3306"
+	}
+	return "5432"
+}
+
+func buildDatabaseDSN(cfg *databaseConfig) (string, error) {
+	switch cfg.Driver {
+	case "postgres":
+		u := url.URL{
+			Scheme: "postgres",
+			User:   url.UserPassword(cfg.User, cfg.Password),
+			Host:   cfg.Host + ":" + cfg.Port,
+			Path:   cfg.Name,
+		}
+		q := u.Query()
+		sslMode := strings.TrimSpace(os.Getenv("DB_SSLMODE"))
+		if sslMode == "" {
+			sslMode = "disable"
+		}
+		q.Set("sslmode", sslMode)
+		u.RawQuery = q.Encode()
+		return u.String(), nil
+	case "mysql":
+		return fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?parseTime=true&multiStatements=true", cfg.User, cfg.Password, cfg.Host, cfg.Port, cfg.Name), nil
+	default:
+		return "", fmt.Errorf("unsupported DB_DRIVER %q", cfg.Driver)
+	}
 }

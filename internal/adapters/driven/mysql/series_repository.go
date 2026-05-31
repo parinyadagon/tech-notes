@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"strings"
 
 	"personal-bloggx/internal/core/domain"
 	"personal-bloggx/internal/core/port"
@@ -88,18 +87,16 @@ func (r *seriesRepository) FindByID(ctx context.Context, id uint) (*domain.Serie
 }
 
 func (r *seriesRepository) Create(ctx context.Context, s *domain.Series) error {
-	res, err := r.db.ExecContext(ctx,
+	err := insertAndAssignID(ctx, r.db, &s.ID,
 		`INSERT INTO series (slug, title, description) VALUES (?, ?, ?)`,
 		s.Slug, s.Title, s.Description,
 	)
 	if err != nil {
-		if strings.Contains(err.Error(), "Duplicate entry") {
+		if isUniqueViolation(err) {
 			return domain.ErrConflict
 		}
 		return fmt.Errorf("create series: %w", err)
 	}
-	id, _ := res.LastInsertId()
-	s.ID = uint(id)
 	return nil
 }
 
