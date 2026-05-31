@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -23,6 +24,8 @@ type Config struct {
 	Env                     string // "development" | "production"
 	ArticleViewSalt         string
 	ArticleGeneratorEnabled bool
+	ArticleJobStaleAfter    time.Duration
+	ArticleJobSweepInterval time.Duration
 	NATSURL                 string
 	NATSUser                string
 	NATSPassword            string
@@ -60,6 +63,8 @@ func Load() (*Config, error) {
 		articleViewSalt = "development-article-view-salt"
 	}
 	articleGeneratorEnabled := parseBoolEnv("ARTICLE_GENERATOR_ENABLED", false)
+	articleJobStaleAfter := parseDurationEnv("ARTICLE_JOB_STALE_AFTER", 30*time.Minute)
+	articleJobSweepInterval := parseDurationEnv("ARTICLE_JOB_SWEEP_INTERVAL", time.Minute)
 	natsURL := strings.TrimSpace(os.Getenv("NATS_URL"))
 	if natsURL == "" {
 		natsURL = "nats://127.0.0.1:4222"
@@ -82,11 +87,25 @@ func Load() (*Config, error) {
 		Env:                     env,
 		ArticleViewSalt:         articleViewSalt,
 		ArticleGeneratorEnabled: articleGeneratorEnabled,
+		ArticleJobStaleAfter:    articleJobStaleAfter,
+		ArticleJobSweepInterval: articleJobSweepInterval,
 		NATSURL:                 natsURL,
 		NATSUser:                strings.TrimSpace(os.Getenv("NATS_USER")),
 		NATSPassword:            os.Getenv("NATS_PASSWORD"),
 		NATSStream:              natsStream,
 	}, nil
+}
+
+func parseDurationEnv(key string, fallback time.Duration) time.Duration {
+	value := strings.TrimSpace(os.Getenv(key))
+	if value == "" {
+		return fallback
+	}
+	parsed, err := time.ParseDuration(value)
+	if err != nil || parsed <= 0 {
+		return fallback
+	}
+	return parsed
 }
 
 func parseBoolEnv(key string, fallback bool) bool {

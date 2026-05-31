@@ -12,6 +12,20 @@ func TestResolveDBDriverUsesExplicitDriver(t *testing.T) {
 	}
 }
 
+func TestParseDurationEnvUsesFallbackForInvalidValues(t *testing.T) {
+	t.Setenv("ARTICLE_JOB_STALE_AFTER", "not-a-duration")
+	if got := parseDurationEnv("ARTICLE_JOB_STALE_AFTER", 30); got != 30 {
+		t.Fatalf("expected fallback duration, got %v", got)
+	}
+}
+
+func TestParseDurationEnvUsesPositiveDuration(t *testing.T) {
+	t.Setenv("ARTICLE_JOB_STALE_AFTER", "45m")
+	if got := parseDurationEnv("ARTICLE_JOB_STALE_AFTER", 0); got.String() != "45m0s" {
+		t.Fatalf("expected parsed duration, got %v", got)
+	}
+}
+
 func TestResolveDBDriverRejectsInvalidOrAmbiguousDriver(t *testing.T) {
 	if _, err := resolveDBDriver("sqlite"); err == nil {
 		t.Fatal("expected invalid explicit driver to fail")

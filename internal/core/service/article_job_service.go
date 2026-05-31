@@ -18,6 +18,7 @@ import (
 )
 
 const defaultArticleJobLimit = 20
+const staleArticleJobError = "article generation timed out"
 
 type articleJobService struct {
 	jobRepo      port.ArticleJobRepository
@@ -210,6 +211,20 @@ func (s *articleJobService) RecordInvalidEvent(ctx context.Context, subject stri
 	}
 	s.notify(event)
 	return nil
+}
+
+func (s *articleJobService) SweepStaleJobs(ctx context.Context, now time.Time, staleAfter time.Duration) (int, error) {
+	if staleAfter <= 0 {
+		return 0, nil
+	}
+	events, err := s.jobRepo.MarkStale(ctx, now.Add(-staleAfter), staleArticleJobError, now)
+	if err != nil {
+		return 0, err
+	}
+	for _, event := range events {
+		s.notify(event)
+	}
+	return len(events), nil
 }
 
 func (s *articleJobService) saveGeneratedArticle(ctx context.Context, event domain.ArticleDoneEvent) (uint, string, error) {

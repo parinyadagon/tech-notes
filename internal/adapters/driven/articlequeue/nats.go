@@ -34,6 +34,16 @@ type NATSQueue struct {
 	subs   []*nats.Subscription
 }
 
+func (q *NATSQueue) Health(ctx context.Context) error {
+	if q.conn == nil || !q.conn.IsConnected() {
+		return fmt.Errorf("nats is not connected")
+	}
+	if _, err := q.js.StreamInfo(q.stream, nats.Context(ctx)); err != nil {
+		return fmt.Errorf("article stream health check: %w", err)
+	}
+	return nil
+}
+
 func NewNATSQueue(cfg NATSConfig, log *zap.Logger) (*NATSQueue, error) {
 	if strings.TrimSpace(cfg.Stream) == "" {
 		cfg.Stream = "ARTICLE"
@@ -168,6 +178,7 @@ func (q *NATSQueue) handleProgress(jobSvc port.ArticleJobService) nats.MsgHandle
 			_ = msg.Nak()
 			return
 		}
+		q.log.Info("handled article progress event", zap.String("job_id", event.JobID), zap.String("subject", msg.Subject), zap.Int("pct", event.Pct))
 		_ = msg.Ack()
 	}
 }
@@ -186,6 +197,7 @@ func (q *NATSQueue) handleDone(jobSvc port.ArticleJobService) nats.MsgHandler {
 			_ = msg.Nak()
 			return
 		}
+		q.log.Info("handled article done event", zap.String("job_id", event.JobID), zap.String("subject", msg.Subject), zap.String("status", event.Status))
 		_ = msg.Ack()
 	}
 }

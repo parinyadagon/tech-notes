@@ -112,6 +112,26 @@ func main() {
 		}
 	}
 
+	if cfg.ArticleGeneratorEnabled {
+		go func() {
+			ticker := time.NewTicker(cfg.ArticleJobSweepInterval)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ticker.C:
+					count, err := articleJobSvc.SweepStaleJobs(context.Background(), time.Now().UTC(), cfg.ArticleJobStaleAfter)
+					if err != nil {
+						log.Warn("article job stale sweep failed", zap.Error(err))
+						continue
+					}
+					if count > 0 {
+						log.Warn("marked stale article jobs failed", zap.Int("count", count), zap.Duration("stale_after", cfg.ArticleJobStaleAfter))
+					}
+				}
+			}
+		}()
+	}
+
 	// Background: remove expired sessions every hour
 	go func() {
 		ticker := time.NewTicker(1 * time.Hour)
@@ -124,7 +144,16 @@ func main() {
 	}()
 
 	// HTTP server (driving adapter)
-	e := handler.NewRouter(authSvc, articleSvc, articleJobSvc, projectSvc, seriesSvc, cfg.CORSOrigin, cfg.Env, cfg.ArticleViewSalt, log)
+	healthChecks := handler.HealthChecks{
+		DB: func(ctx context.Context) error {
+			return db.PingContext(ctx)
+		},
+		ArticleGeneratorEnabled: cfg.ArticleGeneratorEnabled,
+	}
+	if natsQueue != nil {
+		healthChecks.NATS = natsQueue.Health
+	}
+	e := handler.NewRouter(authSvc, articleSvc, articleJobSvc, projectSvc, seriesSvc, cfg.CORSOrigin, cfg.Env, cfg.ArticleViewSalt, log, healthChecks)
 
 	// Start server in a goroutine so the main goroutine can listen for signals
 	addr := fmt.Sprintf(":%s", cfg.Port)

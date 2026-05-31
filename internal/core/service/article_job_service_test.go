@@ -94,6 +94,32 @@ func (r *fakeArticleJobRepo) IsTerminal(_ context.Context, jobID string) (bool, 
 	return job.Status == domain.ArticleJobStatusCompleted || job.Status == domain.ArticleJobStatusFailed, nil
 }
 
+func (r *fakeArticleJobRepo) MarkStale(_ context.Context, cutoff time.Time, errorMessage string, now time.Time) ([]*domain.ArticleJobEvent, error) {
+	var events []*domain.ArticleJobEvent
+	for _, job := range r.jobs {
+		if job.UpdatedAt.IsZero() || !job.UpdatedAt.Before(cutoff) {
+			continue
+		}
+		if job.Status != domain.ArticleJobStatusPending && job.Status != domain.ArticleJobStatusRunning {
+			continue
+		}
+		job.Status = domain.ArticleJobStatusFailed
+		job.Error = errorMessage
+		job.FinishedAt = &now
+		event := &domain.ArticleJobEvent{
+			ID:        uint64(len(r.events) + len(events) + 1),
+			JobID:     job.JobID,
+			EventType: domain.ArticleJobEventTypeInvalid,
+			Subject:   "article.timeout",
+			Error:     errorMessage,
+			CreatedAt: now,
+		}
+		events = append(events, event)
+	}
+	r.events = append(r.events, events...)
+	return events, nil
+}
+
 type fakeArticleQueue struct {
 	command domain.GenerateArticleCommand
 	err     error
@@ -271,5 +297,27 @@ func TestArticleJobCreateMarksFailedWhenPublishFails(t *testing.T) {
 		if job.Status != domain.ArticleJobStatusFailed {
 			t.Fatalf("expected failed job, got %#v", job)
 		}
+	}
+}
+
+func TestArticleJobSweepStaleJobsMarksOldRunningJobsFailed(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	now := time.Date(2026, 5, 31, 12, 0, 0, 0, time.UTC)
+	jobRepo.jobs["old"] = &domain.ArticleJob{JobID: "old", Status: domain.ArticleJobStatusRunning, UpdatedAt: now.Add(-time.Hour)}
+	jobRepo.jobs["fresh"] = &domain.ArticleJob{JobID: "fresh", Status: domain.ArticleJobStatusRunning, UpdatedAt: now.Add(-time.Minute)}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	count, err := svc.SweepStaleJobs(context.Background(), now, 30*time.Minute)
+	if err != nil {
+		t.Fatalf("SweepStaleJobs returned error: %v", err)
+	}
+	if count != 1 {
+		t.Fatalf("expected one stale job, got %d", count)
+	}
+	if jobRepo.jobs["old"].Status != domain.ArticleJobStatusFailed || jobRepo.jobs["old"].Error != staleArticleJobError {
+		t.Fatalf("expected old job failed, got %#v", jobRepo.jobs["old"])
+	}
+	if jobRepo.jobs["fresh"].Status != domain.ArticleJobStatusRunning {
+		t.Fatalf("fresh job should be untouched, got %#v", jobRepo.jobs["fresh"])
 	}
 }

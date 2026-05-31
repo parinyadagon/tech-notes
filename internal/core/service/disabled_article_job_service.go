@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"personal-bloggx/internal/core/domain"
 	"personal-bloggx/internal/core/port"
@@ -48,6 +49,10 @@ func (s *disabledArticleJobService) HandleDone(context.Context, string, json.Raw
 
 func (s *disabledArticleJobService) RecordInvalidEvent(context.Context, string, json.RawMessage, string, string) error {
 	return generatorDisabledError()
+}
+
+func (s *disabledArticleJobService) SweepStaleJobs(context.Context, time.Time, time.Duration) (int, error) {
+	return 0, nil
 }
 
 func generatorDisabledError() error {

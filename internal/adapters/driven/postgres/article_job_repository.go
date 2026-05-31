@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"personal-bloggx/internal/core/domain"
 	"personal-bloggx/internal/core/port"
@@ -230,6 +231,68 @@ func (r *articleJobRepository) IsTerminal(ctx context.Context, jobID string) (bo
 		return false, fmt.Errorf("find article job status: %w", err)
 	}
 	return status == domain.ArticleJobStatusCompleted || status == domain.ArticleJobStatusFailed, nil
+}
+
+func (r *articleJobRepository) MarkStale(ctx context.Context, cutoff time.Time, errorMessage string, now time.Time) ([]*domain.ArticleJobEvent, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("begin mark stale article jobs: %w", err)
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	rows, err := tx.QueryContext(ctx,
+		`UPDATE article_jobs
+		 SET status='failed', error=$2, updated_at=$3, finished_at=$3
+		 WHERE status IN ('pending', 'running') AND updated_at < $1
+		 RETURNING job_id`,
+		cutoff, errorMessage, now,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("mark stale article jobs: %w", err)
+	}
+	defer rows.Close()
+
+	var events []*domain.ArticleJobEvent
+	for rows.Next() {
+		event := &domain.ArticleJobEvent{
+			EventType: domain.ArticleJobEventTypeInvalid,
+			Subject:   "article.timeout",
+			Error:     errorMessage,
+			Payload: json.RawMessage(fmt.Sprintf(
+				`{"schema_version":%q,"status":"failed","error":%q,"ts":%q}`,
+				domain.ArticleGeneratorSchemaVersion,
+				errorMessage,
+				now.UTC().Format(time.RFC3339),
+			)),
+		}
+		if err := rows.Scan(&event.JobID); err != nil {
+			return nil, fmt.Errorf("scan stale article job: %w", err)
+		}
+		events = append(events, event)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate stale article jobs: %w", err)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, fmt.Errorf("close stale article job rows: %w", err)
+	}
+	for _, event := range events {
+		var payload any
+		if len(event.Payload) > 0 {
+			payload = []byte(event.Payload)
+		}
+		if err := tx.QueryRowContext(ctx,
+			`INSERT INTO article_job_events (job_id, event_type, subject, payload_json, error)
+			 VALUES ($1, $2, $3, $4, $5) RETURNING id, created_at`,
+			event.JobID, event.EventType, event.Subject, payload, event.Error,
+		).Scan(&event.ID, &event.CreatedAt); err != nil {
+			return nil, fmt.Errorf("insert stale article job event: %w", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit stale article jobs: %w", err)
+	}
+	return events, nil
 }
 
 type articleJobScanner interface {

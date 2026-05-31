@@ -39,6 +39,7 @@ func NewRouter(
 	env string,
 	articleViewSalt string,
 	log *zap.Logger,
+	healthChecks HealthChecks,
 ) *echo.Echo {
 	e := echo.New()
 	e.HideBanner = true
@@ -65,6 +66,7 @@ func NewRouter(
 	}))
 
 	authH := NewAuthHandler(authSvc, log)
+	healthH := NewHealthHandler(healthChecks)
 	articleH := NewArticleHandler(articleSvc, log, articleViewSalt)
 	articleJobH := NewArticleJobHandler(articleJobSvc, log)
 	projectH := NewProjectHandler(projectSvc, log)
@@ -76,6 +78,7 @@ func NewRouter(
 	requireContentRole := middleware.RequireAnyRole(domain.RoleAdmin, domain.RoleAuthor) // admin or author
 
 	api := e.Group("/api")
+	api.GET("/health", healthH.Get)
 
 	// ── Auth ──────────────────────────────────────────────────────────────
 	a := api.Group("/auth")

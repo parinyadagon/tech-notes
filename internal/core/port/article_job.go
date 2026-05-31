@@ -3,6 +3,7 @@ package port
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"personal-bloggx/internal/core/domain"
 )
@@ -20,6 +21,7 @@ type ArticleJobService interface {
 	HandleProgress(ctx context.Context, subject string, payload json.RawMessage, event domain.ArticleProgressEvent) error
 	HandleDone(ctx context.Context, subject string, payload json.RawMessage, event domain.ArticleDoneEvent) error
 	RecordInvalidEvent(ctx context.Context, subject string, payload json.RawMessage, jobID, reason string) error
+	SweepStaleJobs(ctx context.Context, now time.Time, staleAfter time.Duration) (int, error)
 }
 
 type ArticleJobRepository interface {
@@ -33,4 +35,5 @@ type ArticleJobRepository interface {
 	MarkCompleted(ctx context.Context, jobID string, articleID uint, articleSlug string) error
 	MarkFailed(ctx context.Context, jobID, errorMessage string) error
 	IsTerminal(ctx context.Context, jobID string) (bool, error)
+	MarkStale(ctx context.Context, cutoff time.Time, errorMessage string, now time.Time) ([]*domain.ArticleJobEvent, error)
 }
