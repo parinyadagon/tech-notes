@@ -1,39 +1,58 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { deleteSeriesAction } from "@/app/actions/series";
 
 export function DeleteSeriesButton({ slug, title }: { slug: string; title: string }) {
-  const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  if (confirming) {
-    return (
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-muted-foreground">Delete &quot;{title}&quot;?</span>
-        <Button
-          variant="destructive"
-          size="sm"
-          disabled={pending}
-          onClick={() =>
-            startTransition(() => {
-              void deleteSeriesAction(slug);
-            })
-          }>
-          {pending ? "Deleting…" : "Yes, delete"}
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
-          Cancel
-        </Button>
-      </div>
-    );
+  function handleDelete() {
+    startTransition(() => {
+      void deleteSeriesAction(slug);
+    });
   }
 
   return (
-    <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive" onClick={() => setConfirming(true)}>
-      <Trash2 size={14} />
-    </Button>
+    <AlertDialog>
+      <AlertDialogTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hover:text-destructive"
+            disabled={pending}
+            aria-label={`Delete ${title}`}
+          />
+        }>
+        <Trash2 size={14} />
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete series?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This will permanently delete &quot;{title}&quot;. This action cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" disabled={pending} onClick={handleDelete}>
+            {pending ? "Deleting..." : "Delete"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
