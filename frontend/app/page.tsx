@@ -1,7 +1,6 @@
 import { headers } from "next/headers";
 import { SiteShell } from "@/components/site-shell";
-import { Pagination } from "@/components/pagination";
-import { ArticleCard } from "@/components/article-card";
+import { ArticleListSection } from "@/components/article-list-section";
 import { ArticleSearchForm } from "@/components/article-search-form";
 import { getArticles } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
@@ -18,7 +17,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   const { data: articlesRaw, total } = await getArticles(page, PAGE_SIZE, undefined, search);
   const articles = articlesRaw ?? [];
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <SiteShell>
@@ -63,21 +61,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <ArticleSearchForm action="/" search={search} />
           </div>
 
-          {articles.length === 0 ? (
-            <p className="rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              {search ? "No articles matched your search." : "No articles yet."}
-            </p>
-          ) : (
-            <ul className="space-y-3">
-              {articles.map((article, index) => (
-                <li key={article.id} className="content-reveal" style={{ animationDelay: `${80 + index * 60}ms` }}>
-                  <ArticleCard article={article} />
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <Pagination currentPage={page} totalPages={totalPages} to="/" query={{ search }} />
+          <ArticleListSection
+            key={`${page}:${search ?? ""}`}
+            initialArticles={articles}
+            initialPage={page}
+            initialTotal={total}
+            pageSize={PAGE_SIZE}
+            search={search}
+          />
         </section>
       </div>
     </SiteShell>
