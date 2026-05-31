@@ -33,15 +33,14 @@ export function ArticleStatusTabs({ status, search }: ArticleStatusTabsProps) {
   }, [routeActiveStatus]);
 
   return (
-    <Tabs value={activeStatus} onValueChange={setActiveStatus} className="mb-4">
-      <TabsList>
+    <Tabs
+      value={activeStatus}
+      onValueChange={setActiveStatus}
+      className="-mx-4 overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+      <TabsList className="min-w-max">
         {statusTabs.map((tab) => (
           <TabsTrigger key={tab.value} value={tab.value} asChild>
-            <Link
-              href={getHref(tab.value, search)}
-              data-no-transition="true"
-              onClick={() => setActiveStatus(tab.value)}
-              className="min-w-24">
+            <Link href={getHref(tab.value, search)} data-no-transition="true" onClick={() => setActiveStatus(tab.value)} className="min-w-24 px-3">
               {tab.label}
             </Link>
           </TabsTrigger>

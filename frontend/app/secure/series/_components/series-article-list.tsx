@@ -26,7 +26,7 @@ function SortableItem({ article, index, onRemove }: { article: ArticleItem; inde
   };
 
   return (
-    <li ref={setNodeRef} style={style} className="flex items-center gap-3 rounded-md border border-border bg-background px-4 py-3">
+    <li ref={setNodeRef} style={style} className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-3 sm:px-4">
       <button
         {...attributes}
         {...listeners}
@@ -36,7 +36,7 @@ function SortableItem({ article, index, onRemove }: { article: ArticleItem; inde
         <GripVertical size={16} />
       </button>
       <span className="w-5 shrink-0 font-mono text-xs text-muted-foreground">{index + 1}</span>
-      <span className="flex-1 truncate text-sm text-foreground">{article.title}</span>
+      <span className="min-w-0 flex-1 truncate text-sm text-foreground">{article.title}</span>
       <button
         onClick={() => onRemove(article.slug)}
         className="text-muted-foreground hover:text-destructive transition-colors"

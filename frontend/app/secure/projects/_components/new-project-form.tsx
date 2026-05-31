@@ -79,15 +79,15 @@ export function NewProjectForm() {
       {/* GitHub fetch */}
       <div className="mt-6 rounded-lg border border-border bg-muted/30 p-4">
         <p className="mb-3 font-mono text-xs uppercase tracking-wider text-muted-foreground">Import from GitHub</p>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <Input
             placeholder="https://github.com/owner/repo  or  owner/repo"
             value={githubInput}
             onChange={(e) => setGithubInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleFetchGitHub())}
-            className="flex-1 font-mono text-sm"
+            className="font-mono text-sm sm:flex-1"
           />
-          <Button type="button" variant="outline" onClick={handleFetchGitHub} disabled={isFetching || !githubInput.trim()}>
+          <Button type="button" variant="outline" onClick={handleFetchGitHub} disabled={isFetching || !githubInput.trim()} className="w-full sm:w-auto">
             {isFetching ? <Loader2 size={14} className="animate-spin" /> : <GitFork size={14} />}
             <span className="ml-1.5">{isFetching ? "Fetching…" : "Fetch"}</span>
           </Button>
@@ -103,7 +103,7 @@ export function NewProjectForm() {
         <Field label="Description">
           <Textarea name="description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="GitHub URL">
             <Input type="url" name="href" placeholder="https://github.com/…" value={href} onChange={(e) => setHref(e.target.value)} />
           </Field>
@@ -117,10 +117,11 @@ export function NewProjectForm() {
 
         {state.error && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>}
 
-        <div className="flex gap-2 pt-2">
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row">
           <Button
             type="submit"
             variant="outline"
+            className="w-full sm:w-auto"
             disabled={pending}
             onClick={() => {
               if (statusRef.current) statusRef.current.value = "draft";
@@ -129,13 +130,14 @@ export function NewProjectForm() {
           </Button>
           <Button
             type="submit"
+            className="w-full sm:w-auto"
             disabled={pending}
             onClick={() => {
               if (statusRef.current) statusRef.current.value = "published";
             }}>
             {pending ? "Publishing…" : "Publish"}
           </Button>
-          <Link href="/secure/projects" className={buttonVariants({ variant: "ghost" })}>
+          <Link href="/secure/projects" className={buttonVariants({ variant: "ghost", className: "w-full sm:w-auto" })}>
             Cancel
           </Link>
         </div>

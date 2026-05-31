@@ -15,10 +15,11 @@ export default async function SecureArticlesPage({ searchParams }: { searchParam
 
   return (
     <section>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-lg font-medium text-foreground">Articles</h2>
-        <Link href="/secure/articles/new" className={buttonVariants({ size: "sm" })}>
-          <Plus size={14} /> New article
+        <Link href="/secure/articles/new" className={buttonVariants({ size: "sm", className: "w-full leading-none sm:w-auto" })}>
+          <Plus className="size-3.5 translate-y-px" />
+          <span>New article</span>
         </Link>
       </div>
 
@@ -34,7 +35,7 @@ export default async function SecureArticlesPage({ searchParams }: { searchParam
       ) : (
         <ul className="divide-y divide-border border-y border-border">
           {sorted.map((article) => (
-            <li key={article.id} className="flex items-center justify-between gap-4 py-4">
+            <li key={article.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <div className="min-w-0 flex-1">
                 {article.series && (
                   <div className="mb-0.5 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -42,8 +43,8 @@ export default async function SecureArticlesPage({ searchParams }: { searchParam
                     {article.series.title} · Part {article.series.position}
                   </div>
                 )}
-                <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-medium text-foreground">{article.title}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="min-w-0 basis-full text-sm font-medium text-foreground sm:basis-auto sm:truncate">{article.title}</p>
                   <span
                     className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
                       article.status === "published"
@@ -61,8 +62,8 @@ export default async function SecureArticlesPage({ searchParams }: { searchParam
                   {article.date} · {article.slug}
                 </p>
               </div>
-              <div className="flex shrink-0 gap-2">
-                <Link href={"/secure/articles/" + article.slug} className={buttonVariants({ size: "sm", variant: "outline" })}>
+              <div className="flex w-full shrink-0 gap-2 sm:w-auto">
+                <Link href={"/secure/articles/" + article.slug} className={buttonVariants({ size: "sm", variant: "outline", className: "flex-1 sm:flex-none" })}>
                   <Pencil size={14} /> Edit
                 </Link>
                 <DeleteArticleButton slug={article.slug} title={article.title} />

@@ -31,10 +31,10 @@ export default async function ArticleJobsPage() {
         ) : (
           <ul className="mt-4 divide-y divide-border border-y border-border">
             {jobs.map((job) => (
-              <li key={job.job_id} className="flex items-center justify-between gap-4 py-4">
+              <li key={job.job_id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-medium text-foreground">{job.topic}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="min-w-0 basis-full text-sm font-medium text-foreground sm:basis-auto sm:truncate">{job.topic}</p>
                     <span className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${statusClass(job.status)}`}>
                       {job.status}
                     </span>
@@ -49,7 +49,7 @@ export default async function ArticleJobsPage() {
                     {job.current_step && <span>{job.current_step}</span>}
                   </div>
                 </div>
-                <Link href={`/secure/article-jobs/${job.job_id}`} className={buttonVariants({ size: "sm", variant: "outline" })}>
+                <Link href={`/secure/article-jobs/${job.job_id}`} className={buttonVariants({ size: "sm", variant: "outline", className: "w-full sm:w-auto" })}>
                   <FileText size={14} /> Detail
                 </Link>
               </li>

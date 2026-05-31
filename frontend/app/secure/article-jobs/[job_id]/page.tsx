@@ -17,7 +17,7 @@ export default async function ArticleJobDetailPage({ params }: { params: Promise
       <div className="mt-4">
         <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{job.language} / {job.category}</p>
         <h2 className="mt-2 text-lg font-medium text-foreground">{job.topic}</h2>
-        <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{job.job_id}</p>
+        <p className="mt-1 break-all font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{job.job_id}</p>
       </div>
       <div className="mt-6">
         <ArticleJobMonitor initialJob={job} />

@@ -32,8 +32,8 @@ export function EditProjectForm({ project }: { project: Project }) {
         className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground">
         <ArrowLeft size={12} /> Back
       </Link>
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-lg font-medium text-foreground">Edit project</h2>
           <span
             className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
@@ -44,7 +44,7 @@ export function EditProjectForm({ project }: { project: Project }) {
             {project.status ?? "draft"}
           </span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <PublishToggle name={project.name} status={project.status ?? "draft"} />
           <DeleteProjectButton name={project.name} />
         </div>
@@ -57,7 +57,7 @@ export function EditProjectForm({ project }: { project: Project }) {
         <Field label="Description">
           <Textarea name="description" defaultValue={project.description} rows={3} />
         </Field>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="GitHub URL">
             <Input type="url" name="href" defaultValue={project.href ?? ""} />
           </Field>
@@ -71,11 +71,11 @@ export function EditProjectForm({ project }: { project: Project }) {
 
         {state.error && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>}
 
-        <div className="flex gap-2 pt-2">
-          <Button type="submit" disabled={pending}>
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row">
+          <Button type="submit" disabled={pending} className="w-full sm:w-auto">
             {pending ? "Saving…" : "Save changes"}
           </Button>
-          <Link href="/secure/projects" className={buttonVariants({ variant: "ghost" })}>
+          <Link href="/secure/projects" className={buttonVariants({ variant: "ghost", className: "w-full sm:w-auto" })}>
             Cancel
           </Link>
         </div>

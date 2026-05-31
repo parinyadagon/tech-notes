@@ -25,7 +25,7 @@ export function PublishToggle({ slug, status }: PublishToggleProps) {
 
   if (status === "published") {
     return (
-      <Button type="button" variant="outline" size="sm" onClick={handleToggle} disabled={isPending}>
+      <Button type="button" variant="outline" size="sm" onClick={handleToggle} disabled={isPending} className="flex-1 sm:flex-none">
         <EyeOff size={14} />
         {isPending ? "Unpublishing…" : "Unpublish"}
       </Button>
@@ -33,7 +33,7 @@ export function PublishToggle({ slug, status }: PublishToggleProps) {
   }
 
   return (
-    <Button type="button" size="sm" onClick={handleToggle} disabled={isPending}>
+    <Button type="button" size="sm" onClick={handleToggle} disabled={isPending} className="flex-1 sm:flex-none">
       <Globe size={14} />
       {isPending ? "Publishing…" : "Publish"}
     </Button>

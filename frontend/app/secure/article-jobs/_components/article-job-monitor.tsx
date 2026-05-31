@@ -79,9 +79,9 @@ export function ArticleJobMonitor({ initialJob }: { initialJob: ArticleJob }) {
         <div className="rounded-md border border-border p-4">
           <h3 className="text-sm font-medium text-foreground">{lastDone.title || "Generated draft saved"}</h3>
           {lastDone.description && <p className="mt-2 text-sm text-muted-foreground">{lastDone.description}</p>}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {job.article_slug && (
-              <Link href={`/secure/articles/${job.article_slug}`} className={buttonVariants({ size: "sm", variant: "outline" })}>
+              <Link href={`/secure/articles/${job.article_slug}`} className={buttonVariants({ size: "sm", variant: "outline", className: "w-full sm:w-auto" })}>
                 <ExternalLink size={14} />
                 Open draft
               </Link>
@@ -100,12 +100,12 @@ export function ArticleJobMonitor({ initialJob }: { initialJob: ArticleJob }) {
               const payload = event.payload_json as ProgressPayload & DonePayload;
               return (
                 <li key={event.id} className="py-3">
-                  <div className="flex items-center justify-between gap-4">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <p className="text-sm font-medium text-foreground">{payload.label || payload.step || payload.status || event.event_type}</p>
                     <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{event.event_type}</span>
                   </div>
                   {event.error && <p className="mt-1 text-sm text-destructive">{event.error}</p>}
-                  <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <p className="mt-1 break-all font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                     {event.subject} / {new Date(event.created_at).toLocaleString("en-US")}
                   </p>
                 </li>

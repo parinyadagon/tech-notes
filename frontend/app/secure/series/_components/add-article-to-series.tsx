@@ -142,7 +142,7 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
 
   return (
     <>
-      <Button size="sm" variant="outline" className="mt-6" onClick={handleOpen}>
+      <Button size="sm" variant="outline" className="mt-6 w-full sm:w-auto" onClick={handleOpen}>
         <Plus size={14} />
         Add Articles
       </Button>
@@ -153,13 +153,13 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
           if (!v) handleClose();
         }}>
         <DialogContent className="flex max-h-[85vh] flex-col gap-0 p-0 sm:max-w-2xl">
-          <DialogHeader className="border-b border-border px-6 py-4">
+          <DialogHeader className="border-b border-border px-4 py-4 sm:px-6">
             <DialogTitle>Add Articles to Series</DialogTitle>
           </DialogHeader>
 
           {/* Filters */}
-          <div className="flex items-center gap-2 border-b border-border px-6 py-3">
-            <div className="relative flex-1">
+          <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:px-6">
+            <div className="relative w-full sm:flex-1">
               <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search title…"
@@ -168,7 +168,7 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
                 className="h-8 pl-8 text-sm"
               />
             </div>
-            <div className="flex-1">
+            <div className="w-full sm:flex-1">
               <Input placeholder="Filter by tag…" value={tagInput} onChange={(e) => handleTagChange(e.target.value)} className="h-8 text-sm" />
             </div>
             {hasFilter && (
@@ -198,12 +198,12 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
             ) : (
               <ul className="divide-y divide-border">
                 {/* Select page row */}
-                <li className="flex items-center gap-3 bg-muted/20 px-6 py-2.5">
+                <li className="flex flex-wrap items-center gap-3 bg-muted/20 px-4 py-2.5 sm:px-6">
                   <Checkbox id="select-page" checked={allPageSelected} onCheckedChange={togglePage} />
                   <label htmlFor="select-page" className="cursor-pointer select-none text-xs text-muted-foreground">
                     {allPageSelected ? "Deselect this page" : `Select this page (${articles.length})`}
                   </label>
-                  <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+                  <span className="w-full font-mono text-[11px] text-muted-foreground sm:ml-auto sm:w-auto">
                     {total} article{total !== 1 ? "s" : ""} found
                   </span>
                 </li>
@@ -211,7 +211,7 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
                 {articles.map((a) => (
                   <li
                     key={a.slug}
-                    className="flex cursor-pointer items-start gap-3 px-6 py-3 hover:bg-muted/30"
+                    className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-muted/30 sm:px-6"
                     onClick={() => toggleArticle(a.slug)}>
                     <Checkbox
                       id={`art-${a.slug}`}
@@ -242,7 +242,7 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
           </div>
 
           {/* Pagination + footer */}
-          <div className="flex items-center justify-between border-t border-border px-6 py-3">
+          <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div className="flex items-center gap-1">
               <Button variant="ghost" size="sm" className="h-7 w-7 p-0" disabled={page <= 1 || fetching} onClick={() => load(page - 1, search, tag)}>
                 <ChevronLeft size={14} />
@@ -260,11 +260,11 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
               </Button>
             </div>
 
-            <DialogFooter className="flex-row gap-2">
-              <Button variant="ghost" size="sm" onClick={handleClose} disabled={submitting}>
+            <DialogFooter className="mx-0 mb-0 w-full flex-col-reverse gap-2 rounded-none border-0 bg-transparent p-0 sm:w-auto sm:flex-row">
+              <Button variant="ghost" size="sm" onClick={handleClose} disabled={submitting} className="w-full sm:w-auto">
                 Cancel
               </Button>
-              <Button size="sm" disabled={selected.size === 0 || submitting} onClick={handleAdd}>
+              <Button size="sm" disabled={selected.size === 0 || submitting} onClick={handleAdd} className="w-full sm:w-auto">
                 {submitting ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
                 {submitting ? "Adding…" : `Add ${selected.size > 0 ? selected.size : ""} Article${selected.size !== 1 ? "s" : ""}`}
               </Button>

@@ -37,7 +37,7 @@ export function NewArticleJobForm() {
         <Textarea name="instructions" rows={4} placeholder="Tone, angle, outline constraints, sources to avoid..." />
       </Field>
       {state.error && <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{state.error}</p>}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} className="w-full sm:w-auto">
         <Sparkles size={14} />
         {pending ? "Starting..." : "Generate draft"}
       </Button>

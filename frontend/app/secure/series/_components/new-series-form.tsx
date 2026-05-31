@@ -20,7 +20,7 @@ export function NewSeriesForm() {
   const [state, action, pending] = useActionState(createSeriesAction, {});
 
   return (
-    <form action={action} className="mt-6 space-y-5 max-w-xl">
+    <form action={action} className="mt-6 max-w-xl space-y-5">
       <Field label="Title">
         <Input name="title" required autoFocus />
       </Field>
@@ -31,7 +31,7 @@ export function NewSeriesForm() {
         <Textarea name="description" rows={3} placeholder="Optional description…" />
       </Field>
       {state.error && <p className="text-sm text-destructive">{state.error}</p>}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} className="w-full sm:w-auto">
         {pending ? "Creating…" : "Create series"}
       </Button>
     </form>
