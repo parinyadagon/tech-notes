@@ -17,6 +17,9 @@ const (
 	GenerateSubject = "article.generate"
 	ProgressSubject = "article.progress.*"
 	DoneSubject     = "article.done.*"
+
+	progressDashboardDurable = "article-progress-dashboard-v2"
+	doneDashboardDurable     = "article-done-dashboard-v2"
 )
 
 type NATSConfig struct {
@@ -88,17 +91,37 @@ func (q *NATSQueue) PublishGenerateArticle(ctx context.Context, command domain.G
 }
 
 func (q *NATSQueue) StartConsumers(jobSvc port.ArticleJobService) error {
-	progressSub, err := q.js.Subscribe(ProgressSubject, q.handleProgress(jobSvc), nats.Durable("article-progress-dashboard"), nats.ManualAck(), nats.DeliverNew())
+	q.log.Info("starting article generator consumer",
+		zap.String("stream", q.stream),
+		zap.String("subject", ProgressSubject),
+		zap.String("durable", progressDashboardDurable),
+		zap.String("deliver_policy", "all"),
+	)
+	progressSub, err := q.js.Subscribe(ProgressSubject, q.handleProgress(jobSvc), replaySafeConsumerOptions(progressDashboardDurable)...)
 	if err != nil {
 		return fmt.Errorf("subscribe article progress: %w", err)
 	}
-	doneSub, err := q.js.Subscribe(DoneSubject, q.handleDone(jobSvc), nats.Durable("article-done-dashboard"), nats.ManualAck(), nats.DeliverNew())
+	q.log.Info("starting article generator consumer",
+		zap.String("stream", q.stream),
+		zap.String("subject", DoneSubject),
+		zap.String("durable", doneDashboardDurable),
+		zap.String("deliver_policy", "all"),
+	)
+	doneSub, err := q.js.Subscribe(DoneSubject, q.handleDone(jobSvc), replaySafeConsumerOptions(doneDashboardDurable)...)
 	if err != nil {
 		_ = progressSub.Unsubscribe()
 		return fmt.Errorf("subscribe article done: %w", err)
 	}
 	q.subs = append(q.subs, progressSub, doneSub)
 	return nil
+}
+
+func replaySafeConsumerOptions(durable string) []nats.SubOpt {
+	return []nats.SubOpt{
+		nats.Durable(durable),
+		nats.ManualAck(),
+		nats.DeliverAll(),
+	}
 }
 
 func (q *NATSQueue) Close() {

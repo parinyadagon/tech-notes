@@ -58,6 +58,9 @@ func (r *fakeArticleJobRepo) UpdateProgress(_ context.Context, jobID, currentSte
 	if job == nil {
 		return domain.ErrNotFound
 	}
+	if job.Status == domain.ArticleJobStatusCompleted || job.Status == domain.ArticleJobStatusFailed {
+		return nil
+	}
 	job.Status = domain.ArticleJobStatusRunning
 	job.CurrentStep = currentStep
 	job.ProgressPct = pct
@@ -68,6 +71,9 @@ func (r *fakeArticleJobRepo) MarkCompleted(_ context.Context, jobID string, arti
 	job := r.jobs[jobID]
 	if job == nil {
 		return domain.ErrNotFound
+	}
+	if job.Status == domain.ArticleJobStatusCompleted || job.Status == domain.ArticleJobStatusFailed {
+		return nil
 	}
 	job.Status = domain.ArticleJobStatusCompleted
 	job.ProgressPct = 100
@@ -80,6 +86,9 @@ func (r *fakeArticleJobRepo) MarkFailed(_ context.Context, jobID, errorMessage s
 	job := r.jobs[jobID]
 	if job == nil {
 		return domain.ErrNotFound
+	}
+	if job.Status == domain.ArticleJobStatusCompleted || job.Status == domain.ArticleJobStatusFailed {
+		return nil
 	}
 	job.Status = domain.ArticleJobStatusFailed
 	job.Error = errorMessage
@@ -218,10 +227,10 @@ func TestArticleJobProgressUpdatesRunningState(t *testing.T) {
 	}
 }
 
-func TestArticleJobDoneCompletedCreatesDraftArticle(t *testing.T) {
+func TestArticleJobDoneCompletedCreatesDraftArticleFromPendingJob(t *testing.T) {
 	jobRepo := newFakeArticleJobRepo()
 	authorID := uint(7)
-	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Topic: "Generated", Category: "tech", CreatedByUserID: &authorID}
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Topic: "Generated", Category: "tech", Status: domain.ArticleJobStatusPending, CreatedByUserID: &authorID}
 	articleRepo := &fakeArticleRepo{}
 	categoryRepo := &fakeCategoryRepo{}
 	svc := NewArticleJobService(jobRepo, articleRepo, categoryRepo, &fakeArticleQueue{})
@@ -256,9 +265,9 @@ func TestArticleJobDoneCompletedCreatesDraftArticle(t *testing.T) {
 	}
 }
 
-func TestArticleJobDoneFailedMarksFailed(t *testing.T) {
+func TestArticleJobDoneFailedMarksPendingJobFailed(t *testing.T) {
 	jobRepo := newFakeArticleJobRepo()
-	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1"}
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Status: domain.ArticleJobStatusPending}
 	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
 
 	err := svc.HandleDone(context.Background(), "article.done.job-1", json.RawMessage(`{}`), domain.ArticleDoneEvent{
@@ -272,6 +281,28 @@ func TestArticleJobDoneFailedMarksFailed(t *testing.T) {
 	}
 	if jobRepo.jobs["job-1"].Status != domain.ArticleJobStatusFailed || jobRepo.jobs["job-1"].Error != "validation failed" {
 		t.Fatalf("unexpected failed state: %#v", jobRepo.jobs["job-1"])
+	}
+}
+
+func TestArticleJobProgressAfterTerminalJobDoesNotReopenJob(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Status: domain.ArticleJobStatusCompleted, ProgressPct: 100, CurrentStep: "completed"}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	payload := json.RawMessage(`{"schema_version":"article-generator.v1","job_id":"job-1","step":"outline","label":"Outline","pct":40}`)
+	err := svc.HandleProgress(context.Background(), "article.progress.job-1", payload, domain.ArticleProgressEvent{
+		SchemaVersion: domain.ArticleGeneratorSchemaVersion,
+		JobID:         "job-1",
+		Step:          "outline",
+		Label:         "Outline",
+		Pct:           40,
+	})
+	if err != nil {
+		t.Fatalf("HandleProgress returned error: %v", err)
+	}
+	job := jobRepo.jobs["job-1"]
+	if job.Status != domain.ArticleJobStatusCompleted || job.CurrentStep != "completed" || job.ProgressPct != 100 {
+		t.Fatalf("terminal job should not be reopened by replayed progress, got %#v", job)
 	}
 }
 
