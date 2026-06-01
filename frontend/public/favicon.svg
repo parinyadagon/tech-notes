@@ -1,26 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Tech Notes">
-  <rect width="64" height="64" rx="14" fill="#09090b"/>
-  <path
-    d="M15 18h22M26 18v29"
-    fill="none"
-    stroke="#f4f4f5"
-    stroke-width="5.5"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M39 47V18l14 29V18"
-    fill="none"
-    stroke="#f4f4f5"
-    stroke-width="5.5"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M45 51h10"
-    fill="none"
-    stroke="#22c55e"
-    stroke-width="5"
-    stroke-linecap="round"
-  />
+  <title>Tech Notes</title>
+  <rect width="64" height="64" rx="16" fill="#09090b"/>
+  <rect x="7" y="7" width="50" height="50" rx="11" fill="none" stroke="#27272a" stroke-width="2"/>
+  <path d="M13 17h24v7h-8v25h-8V24h-8z" fill="#f4f4f5"/>
+  <path d="M38 49V17h7l10 18V17h6v32h-7L44 31v18z" fill="#f4f4f5"/>
+  <circle cx="50" cy="50" r="4" fill="#22c55e"/>
 </svg>

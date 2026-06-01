@@ -24,29 +24,24 @@ export default function AboutPage() {
     <SiteShell>
       <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-12 sm:pt-16 lg:pt-20">
         <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">About Tech Notes</p>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">A quiet place for notes that are worth keeping.</h1>
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">A quiet place for software notes worth keeping.</h1>
 
         <div className="prose-article mt-8 sm:mt-10">
           <p>
-            Tech Notes is a place for short essays, technical notes, and reflections from software work. It is less about presenting finished projects
-            and more about recording the thinking, tradeoffs, and lessons behind them.
+            Tech Notes is a space for short essays, technical notes, and observations from software work.
           </p>
           <p>
-            Some posts are practical guides. Some are design notes. Some are small observations from debugging, shipping, or revisiting an idea after
-            it has had time to settle.
+            The purpose is to keep useful ideas in one place: design decisions, implementation notes, tradeoffs, debugging records, and lessons that
+            may be useful again later.
           </p>
           <h2>What belongs here</h2>
           <p>
-            Anything that helps explain a decision, remember a lesson, or make a technical idea easier to reuse later. The goal is clarity, not a
-            polished case study.
+            Practical guides, design notes, architecture thoughts, code-level details, and small findings from building or maintaining software.
           </p>
-          <h2>Why keep notes public</h2>
+          <h2>Purpose</h2>
           <p>
-            Writing in public keeps the ideas honest. If a note is useful to someone else, even better. If not, it still becomes a record of how a
-            problem was understood at the time.
+            The goal is to make technical thinking easier to revisit, share, and build on over time.
           </p>
-          <h2>Elsewhere</h2>
-          <p>For finished work and broader background, use the main portfolio. This space stays focused on the notes.</p>
         </div>
       </div>
     </SiteShell>
