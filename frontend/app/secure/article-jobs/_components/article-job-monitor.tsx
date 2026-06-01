@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ExternalLink } from "lucide-react";
+import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
 import { CLIENT_API_URL } from "@/lib/api.client";
 import type { ArticleJob, ArticleJobEvent } from "@/lib/api.server";
@@ -25,6 +26,7 @@ type ProgressPayload = {
 export function ArticleJobMonitor({ initialJob }: { initialJob: ArticleJob }) {
   const [job, setJob] = useState(initialJob);
   const [events, setEvents] = useState<ArticleJobEvent[]>([]);
+  const notifiedStatusRef = useRef(initialJob.status);
 
   useEffect(() => {
     const url = `${CLIENT_API_URL}/api/article-jobs/${initialJob.job_id}/events`;
@@ -49,6 +51,19 @@ export function ArticleJobMonitor({ initialJob }: { initialJob: ArticleJob }) {
     });
     return () => source.close();
   }, [initialJob.job_id]);
+
+  useEffect(() => {
+    if (job.status === notifiedStatusRef.current) return;
+    notifiedStatusRef.current = job.status;
+
+    if (job.status === "completed") {
+      toast.success("Draft generated", job.article_slug ? { description: "Open the draft to review and edit it." } : undefined);
+    }
+
+    if (job.status === "failed") {
+      toast.error(job.error || "Article generation failed.");
+    }
+  }, [job.article_slug, job.error, job.status]);
 
   const lastDone = useMemo(() => {
     const done = [...events].reverse().find((event) => event.event_type === "done");

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createArticleJob, ApiError } from "@/lib/api.server";
+import { setActionToast } from "@/lib/action-toast.server";
 import { publicActionError } from "./action-error";
 
 export type ArticleJobActionState = { error?: string };
@@ -22,5 +23,10 @@ export async function createArticleJobAction(_prev: ArticleJobActionState, formD
     }
     return { error: publicActionError(err, "Failed to create article generation job.") };
   }
+  await setActionToast({
+    type: "success",
+    message: "Generation started",
+    description: "The worker timeline will update as events arrive.",
+  });
   redirect(`/secure/article-jobs/${jobId}`);
 }

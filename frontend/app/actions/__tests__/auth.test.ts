@@ -109,7 +109,7 @@ describe("loginAction", () => {
     it("does not set a cookie when setCookie is null", async () => {
       vi.mocked(loginRaw).mockResolvedValue({ user: {} as never, setCookie: null });
       await loginAction({}, makeFormData(VALID));
-      expect(mockCookieSet).not.toHaveBeenCalled();
+      expect(mockCookieSet).not.toHaveBeenCalledWith("session_id", expect.any(String), expect.any(Object));
     });
   });
 

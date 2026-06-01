@@ -60,7 +60,7 @@ describe("LoginPage – user interactions", () => {
     it("shows email-required error without calling the API", async () => {
       await fillAndSubmit("", "password123");
       expect(loginRaw).not.toHaveBeenCalled();
-      expect(screen.getByText("Email is required.")).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByText("Email is required.")).toBeInTheDocument());
     });
 
     // Note: invalid email *format* (e.g. "not-an-email") is caught by the

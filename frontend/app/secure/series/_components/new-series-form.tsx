@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useErrorToast } from "@/hooks/use-error-toast";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -18,6 +19,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 export function NewSeriesForm() {
   const [state, action, pending] = useActionState(createSeriesAction, {});
+  useErrorToast(state.error);
 
   return (
     <form action={action} className="mt-6 max-w-xl space-y-5">

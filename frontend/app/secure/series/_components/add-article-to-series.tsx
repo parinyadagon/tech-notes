@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Loader2, Plus, RefreshCw, Search, X } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -130,9 +131,14 @@ export function AddArticleToSeries({ seriesSlug, nextPosition, excludeSlugs }: {
     const slugs = Array.from(selected);
     if (!slugs.length) return;
     startSubmit(async () => {
-      await batchAssignArticlesAction(slugs, seriesSlug, nextPosition);
+      const result = await batchAssignArticlesAction(slugs, seriesSlug, nextPosition);
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
       setSelected(new Set());
       setOpen(false);
+      toast.success(result.success ?? `Added ${slugs.length} article${slugs.length === 1 ? "" : "s"} to series`);
       router.refresh();
     });
   }

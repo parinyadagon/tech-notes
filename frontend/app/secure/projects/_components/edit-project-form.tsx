@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useErrorToast } from "@/hooks/use-error-toast";
 import { DeleteProjectButton } from "./delete-project-button";
 import { PublishToggle } from "./publish-toggle";
 
@@ -24,6 +25,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 export function EditProjectForm({ project }: { project: Project }) {
   const boundAction = updateProjectAction.bind(null, project.name);
   const [state, action, pending] = useActionState(boundAction, {});
+  useErrorToast(state.error);
 
   return (
     <section>

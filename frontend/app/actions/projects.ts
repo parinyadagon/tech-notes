@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createProject, updateProject, deleteProject, ApiError } from "@/lib/api.server";
+import { setActionToast } from "@/lib/action-toast.server";
 import { publicActionError } from "./action-error";
 
 export type ActionState = { error?: string };
@@ -33,6 +34,11 @@ export async function createProjectAction(_prev: ActionState, formData: FormData
 
   revalidatePath("/secure/projects");
   revalidatePath("/projects");
+  await setActionToast({
+    type: "success",
+    message: "Project created",
+    description: `"${name}" is ready in the project list.`,
+  });
   redirect("/secure/projects");
 }
 
@@ -59,6 +65,11 @@ export async function updateProjectAction(name: string, _prev: ActionState, form
   revalidatePath("/secure/projects");
   revalidatePath("/projects");
   revalidatePath(`/secure/projects/${redirectName}`);
+  await setActionToast({
+    type: "success",
+    message: "Project updated",
+    description: "Your changes were saved.",
+  });
   redirect("/secure/projects");
 }
 
@@ -67,13 +78,20 @@ export async function updateProjectAction(name: string, _prev: ActionState, form
 // ---------------------------------------------------------------------------
 
 export async function deleteProjectAction(name: string): Promise<void> {
+  let failed = false;
   try {
     await deleteProject(name);
   } catch {
+    failed = true;
     // ignore — redirect anyway
   }
   revalidatePath("/secure/projects");
   revalidatePath("/projects");
+  await setActionToast(
+    failed
+      ? { type: "error", message: "Project delete failed", description: "The list was refreshed, but the project may still exist." }
+      : { type: "success", message: "Project deleted" },
+  );
   redirect("/secure/projects");
 }
 

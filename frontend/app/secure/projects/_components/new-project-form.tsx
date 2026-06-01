@@ -3,11 +3,13 @@
 import { useActionState, useState, useTransition, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft, GitFork, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { createProjectAction } from "@/app/actions/projects";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useErrorToast } from "@/hooks/use-error-toast";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -35,6 +37,7 @@ export function NewProjectForm() {
   const [state, action, pending] = useActionState(createProjectAction, {});
   const currentYear = String(new Date().getFullYear());
   const statusRef = useRef<HTMLInputElement>(null);
+  useErrorToast(state.error);
 
   const [githubInput, setGithubInput] = useState("");
   const [fetchError, setFetchError] = useState("");
@@ -49,6 +52,7 @@ export function NewProjectForm() {
     const parsed = parseGitHubInput(githubInput);
     if (!parsed) {
       setFetchError("Enter a valid GitHub URL or owner/repo.");
+      toast.error("Enter a valid GitHub URL or owner/repo.");
       return;
     }
     setFetchError("");
@@ -61,8 +65,11 @@ export function NewProjectForm() {
         setDescription(data.description ?? "");
         setHref(data.html_url);
         setYear(new Date(data.pushed_at).getFullYear().toString());
+        toast.success("Repository details imported");
       } catch (e) {
-        setFetchError(e instanceof Error ? e.message : "Failed to fetch repository.");
+        const message = e instanceof Error ? e.message : "Failed to fetch repository.";
+        setFetchError(message);
+        toast.error(message);
       }
     });
   }

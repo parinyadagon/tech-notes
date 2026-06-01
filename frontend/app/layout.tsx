@@ -5,6 +5,8 @@ import { SITE_URL } from "@/lib/config";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PageTransitionProvider } from "@/components/page-transition-provider";
+import { Toaster } from "@/components/ui/sonner";
+import { ActionToastListener } from "@/components/action-toast-listener";
 
 const ibmPlexSansThai = IBM_Plex_Sans_Thai({
   variable: "--font-ibm-plex-sans-thai",
@@ -74,6 +76,8 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <PageTransitionProvider>{children}</PageTransitionProvider>
+          <Toaster richColors closeButton position="top-right" />
+          <ActionToastListener />
         </ThemeProvider>
       </body>
     </html>

@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { loginRaw, logoutRaw, ApiError } from "@/lib/api.server";
+import { setActionToast } from "@/lib/action-toast.server";
 
 // ---------------------------------------------------------------------------
 // Login
@@ -74,6 +75,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     return { general: "Unable to connect. Please check your connection and try again.", email };
   }
 
+  await setActionToast({ type: "success", message: "Signed in" });
   redirect("/secure");
 }
 
@@ -89,5 +91,6 @@ export async function logoutAction(): Promise<void> {
   }
   const cookieStore = await cookies();
   cookieStore.delete("session_id");
+  await setActionToast({ type: "info", message: "Signed out" });
   redirect("/login");
 }

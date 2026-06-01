@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { Globe, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { publishArticleAction, unpublishArticleAction } from "@/app/actions/articles";
 
@@ -15,10 +16,16 @@ export function PublishToggle({ slug, status }: PublishToggleProps) {
 
   function handleToggle() {
     startTransition(async () => {
-      if (status === "published") {
-        await unpublishArticleAction(slug);
-      } else {
-        await publishArticleAction(slug);
+      try {
+        if (status === "published") {
+          await unpublishArticleAction(slug);
+          toast.success("Article unpublished");
+        } else {
+          await publishArticleAction(slug);
+          toast.success("Article published");
+        }
+      } catch {
+        toast.error(status === "published" ? "Failed to unpublish article" : "Failed to publish article");
       }
     });
   }

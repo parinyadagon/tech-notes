@@ -11,9 +11,10 @@ import {
   getSecureArticles,
   ApiError,
 } from "@/lib/api.server";
+import { setActionToast } from "@/lib/action-toast.server";
 import { publicActionError } from "./action-error";
 
-export type ActionState = { error?: string };
+export type ActionState = { error?: string; success?: string };
 
 export async function createSeriesAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const title = String(formData.get("title") ?? "").trim();
@@ -33,6 +34,11 @@ export async function createSeriesAction(_prev: ActionState, formData: FormData)
 
   revalidatePath("/secure/series");
   revalidatePath("/series");
+  await setActionToast({
+    type: "success",
+    message: "Series created",
+    description: `"${title}" is ready to manage.`,
+  });
   redirect("/secure/series");
 }
 
@@ -51,7 +57,7 @@ export async function updateSeriesAction(slug: string, _prev: ActionState, formD
   revalidatePath("/secure/series");
   revalidatePath("/series");
   revalidatePath(`/series/${slug}`);
-  return {};
+  return { success: "Series updated" };
 }
 
 export async function deleteSeriesAction(slug: string): Promise<ActionState> {
@@ -62,7 +68,7 @@ export async function deleteSeriesAction(slug: string): Promise<ActionState> {
   }
   revalidatePath("/secure/series");
   revalidatePath("/series");
-  return {};
+  return { success: "Series deleted" };
 }
 
 export async function assignArticleAction(
@@ -84,7 +90,7 @@ export async function assignArticleAction(
     revalidatePath(`/secure/series/${slugToRevalidate}`);
     revalidatePath(`/series/${slugToRevalidate}`);
   }
-  return {};
+  return { success: seriesSlug ? "Article added to series" : "Article removed from series" };
 }
 
 export async function batchAssignArticlesAction(articleSlugs: string[], seriesSlug: string, startPosition: number): Promise<ActionState> {
@@ -100,7 +106,7 @@ export async function batchAssignArticlesAction(articleSlugs: string[], seriesSl
   revalidatePath("/series");
   revalidatePath(`/secure/series/${seriesSlug}`);
   revalidatePath(`/series/${seriesSlug}`);
-  return {};
+  return { success: "Articles added to series" };
 }
 
 export type ArticlePickerItem = {

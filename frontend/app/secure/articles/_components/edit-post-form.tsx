@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useErrorToast } from "@/hooks/use-error-toast";
 import { DeleteArticleButton } from "./delete-post-button";
 import { PublishToggle } from "./publish-toggle";
 
@@ -24,6 +25,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 export function EditArticleForm({ article }: { article: Article }) {
   const boundAction = updateArticleAction.bind(null, article.slug);
   const [state, action, pending] = useActionState(boundAction, {});
+  useErrorToast(state.error);
 
   return (
     <section>

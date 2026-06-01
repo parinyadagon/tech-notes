@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useErrorToast } from "@/hooks/use-error-toast";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -23,6 +24,7 @@ export function NewArticleForm() {
   const [state, action, pending] = useActionState(createArticleAction, {});
   const today = new Date().toISOString().slice(0, 10);
   const statusRef = useRef<HTMLInputElement>(null);
+  useErrorToast(state.error);
 
   function handleTitleBlur(e: React.FocusEvent<HTMLInputElement>) {
     const slugInput = e.currentTarget.form?.elements.namedItem("slug") as HTMLInputElement | null;

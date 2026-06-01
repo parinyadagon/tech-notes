@@ -6,6 +6,7 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, X } from "lucide-react";
+import { toast } from "sonner";
 import { assignArticleAction } from "@/app/actions/series";
 
 type ArticleItem = {
@@ -64,17 +65,28 @@ export function SeriesArticleList({ initialArticles, seriesSlug }: { initialArti
     setArticles(reordered);
 
     // Persist each position change
-    startTransition(() => {
-      reordered.forEach((article, i) => {
-        void assignArticleAction(article.slug, seriesSlug, i + 1);
-      });
+    startTransition(async () => {
+      const results = await Promise.all(reordered.map((article, i) => assignArticleAction(article.slug, seriesSlug, i + 1)));
+      const error = results.find((result) => result.error)?.error;
+      if (error) {
+        toast.error(error);
+        router.refresh();
+        return;
+      }
+      toast.success("Series order saved");
     });
   }
 
   function handleRemove(slug: string) {
     setArticles((prev) => prev.filter((a) => a.slug !== slug));
     startTransition(async () => {
-      await assignArticleAction(slug, null, undefined, seriesSlug);
+      const result = await assignArticleAction(slug, null, undefined, seriesSlug);
+      if (result.error) {
+        toast.error(result.error);
+        router.refresh();
+        return;
+      }
+      toast.success(result.success ?? "Article removed from series");
       router.refresh();
     });
   }

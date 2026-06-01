@@ -5,9 +5,11 @@ import { loginAction } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useErrorToast } from "@/hooks/use-error-toast";
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(loginAction, { email: "" });
+  useErrorToast(state.general ?? state.fields?.email ?? state.fields?.password);
 
   return (
     <div className="page-enter flex min-h-screen items-center justify-center bg-background px-4">

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { toast } from "sonner";
 
 export function CopyCodeButton({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
@@ -10,9 +11,10 @@ export function CopyCodeButton({ code }: { code: string }) {
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
+      toast.success("Code copied");
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      // ignore
+      toast.error("Could not copy code");
     }
   };
 
