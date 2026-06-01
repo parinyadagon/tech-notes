@@ -17,8 +17,12 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="font-mono text-sm font-medium tracking-tight text-foreground transition-opacity hover:opacity-70">
-          ~/blog
+        <Link
+          href="/"
+          aria-label="Tech Notes by Parinya"
+          className="flex min-w-0 flex-col font-mono text-sm font-medium leading-none tracking-tight text-foreground transition-opacity hover:opacity-70">
+          <span>Tech Notes</span>
+          <span className="mt-1 hidden text-[10px] font-normal uppercase tracking-wider text-muted-foreground sm:block">by Parinya</span>
         </Link>
 
         <nav className="flex items-center gap-0 sm:gap-1">

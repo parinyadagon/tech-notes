@@ -29,7 +29,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             "@context": "https://schema.org",
             "@type": "Blog",
             name: "Tech Notes",
-            description: "Writing about high-performance systems, software architecture, and AI.",
+            description: "Short essays, technical notes, and lessons from building software.",
             url: SITE_URL,
             blogArticle: articles.slice(0, 10).map((article) => ({
               "@type": "BlogPosting",
@@ -45,10 +45,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <section className="pt-12 pb-12 sm:pt-16 sm:pb-14 lg:pt-20 lg:pb-16">
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Tech Notes</p>
           <h1 className="mt-4 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
-            Writing about high-performance systems, software architecture, and AI.
+            Notes on software, systems, and lessons learned while building.
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">
-            Short essays and field notes from building software that has to be fast, durable, and worth using.
+            A writing archive for technical decisions, tradeoffs, debugging notes, and ideas that are easier to remember once they are written down.
           </p>
         </section>
 

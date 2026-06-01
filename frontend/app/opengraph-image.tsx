@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { SITE_URL } from "@/lib/config";
 
-export const alt = "Tech Notes";
+export const alt = "Tech Notes by Parinya";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -27,7 +27,7 @@ export default function Image() {
           margin: 0,
           marginBottom: 24,
         }}>
-        Tech Notes
+        Tech Notes by Parinya
       </p>
       <h1
         style={{
@@ -39,7 +39,7 @@ export default function Image() {
           marginBottom: 32,
           maxWidth: 960,
         }}>
-        Writing about high-performance systems, software architecture, and AI.
+        Software notes, tradeoffs, and lessons learned while building.
       </h1>
       <p style={{ color: "#52525b", fontSize: 18, margin: 0 }}>{hostname}</p>
     </div>,

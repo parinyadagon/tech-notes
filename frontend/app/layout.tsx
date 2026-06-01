@@ -31,24 +31,28 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Tech Notes — Writing on systems, architecture & AI",
-    template: "%s — Tech Notes",
+    default: "Tech Notes by Parinya - Software notes and lessons",
+    template: "%s - Tech Notes by Parinya",
   },
-  description: "Writing about high-performance systems, software architecture, and AI.",
+  description: "Short essays, technical notes, and lessons from building software.",
+  icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: "/favicon.svg",
+  },
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "en_US",
     url: "/",
     siteName: "Tech Notes",
-    title: "Tech Notes — Systems, architecture, AI",
-    description: "A minimalist tech blog focused on what matters.",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Tech Notes" }],
+    title: "Tech Notes by Parinya",
+    description: "Short essays, technical notes, and lessons from building software.",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Tech Notes by Parinya" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Tech Notes — Systems, architecture, AI",
-    description: "A minimalist tech blog focused on what matters.",
+    title: "Tech Notes by Parinya",
+    description: "Short essays, technical notes, and lessons from building software.",
     images: ["/opengraph-image"],
   },
   robots: {

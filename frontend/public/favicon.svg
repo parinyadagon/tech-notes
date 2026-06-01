@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Tech Notes">
+  <rect width="64" height="64" rx="14" fill="#09090b"/>
+  <path
+    d="M15 18h22M26 18v29"
+    fill="none"
+    stroke="#f4f4f5"
+    stroke-width="5.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M39 47V18l14 29V18"
+    fill="none"
+    stroke="#f4f4f5"
+    stroke-width="5.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M45 51h10"
+    fill="none"
+    stroke="#22c55e"
+    stroke-width="5"
+    stroke-linecap="round"
+  />
+</svg>

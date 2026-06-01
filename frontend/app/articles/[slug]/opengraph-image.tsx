@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getArticle } from "@/lib/api.server";
 
-export const alt = "Tech Notes";
+export const alt = "Tech Notes by Parinya";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -37,7 +37,7 @@ export default async function Image({ params }: { params: { slug: string } }) {
           margin: 0,
           marginBottom: 32,
         }}>
-        Tech Notes
+        Tech Notes by Parinya
       </p>
       <h1
         style={{

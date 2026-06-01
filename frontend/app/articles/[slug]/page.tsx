@@ -15,14 +15,14 @@ import { ArticleContent } from "@/components/post-content";
 export const revalidate = 300;
 
 function getArticleAuthorName(article: Article) {
-  return article.author?.username ?? "Tech Notes";
+  return article.author?.username ?? "Parinya";
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   try {
     const article = await getArticle(slug);
-    const description = article.description || `Read ${article.title} on Tech Notes.`;
+    const description = article.description || `Read ${article.title} on Tech Notes by Parinya.`;
     const authorName = getArticleAuthorName(article);
     return {
       title: article.title,
@@ -114,7 +114,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               author: { "@type": "Person", name: authorName, url: `${SITE_URL}/about` },
               publisher: {
                 "@type": "Organization",
-                name: "Tech Notes",
+                name: "Tech Notes by Parinya",
                 logo: {
                   "@type": "ImageObject",
                   url: `${SITE_URL}/opengraph-image`,
@@ -132,6 +132,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <header className="mt-8 mb-10 border-b border-border pb-6 sm:mt-10 sm:mb-12 sm:pb-8 lg:mt-12">
           <h1 className="max-w-3xl text-3xl font-semibold leading-tight text-foreground sm:text-4xl">{article.title}</h1>
           <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <span>By {authorName}</span>
+            <span aria-hidden="true" className="text-border">
+              /
+            </span>
             <time dateTime={article.date}>{formatDate(article.date)}</time>
             <span aria-hidden="true" className="text-border">
               /
@@ -157,6 +161,17 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </header>
         <ArticleContent source={article.content} />
         <ShareButtons url={articleUrl} title={article.title} />
+        <section className="mt-10 border-t border-border pt-6">
+          <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Notes by Parinya</p>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
+            Short writing on software decisions, systems, debugging, and lessons from building.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3 font-mono text-xs uppercase tracking-wider">
+            <Link href="/about" className="text-muted-foreground transition-colors hover:text-foreground">
+              About
+            </Link>
+          </div>
+        </section>
         {article.series ? (
           // Series navigation — replaces date-based prev/next
           <nav aria-label="Series navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">
