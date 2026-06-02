@@ -36,8 +36,8 @@ export const metadata: Metadata = {
   },
   description: "Short essays, technical notes, and lessons from building software.",
   icons: {
-    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
-    shortcut: "/favicon.svg",
+    icon: [{ url: "/favicon.png", type: "image/png" }],
+    shortcut: "/favicon.png",
   },
   alternates: { canonical: "/" },
   openGraph: {
