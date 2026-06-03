@@ -57,6 +57,20 @@ describe("project actions", () => {
   });
 
   it("creates a project with normalized payload and redirects", async () => {
+    vi.mocked(createProject).mockResolvedValue({
+      id: 1,
+      slug: "portfolio-tool",
+      name: "portfolio-tool",
+      description: "A useful tool",
+      href: "https://github.com/example/tool",
+      demo_href: "https://example.com",
+      year: "2026",
+      status: "published",
+      author_id: null,
+      created_at: "2026-06-03T00:00:00Z",
+      updated_at: "2026-06-03T00:00:00Z",
+    });
+
     await createProjectAction({}, makeFormData(projectForm));
 
     expect(createProject).toHaveBeenCalledWith({
@@ -69,6 +83,7 @@ describe("project actions", () => {
     });
     expect(revalidatePath).toHaveBeenCalledWith("/secure/projects");
     expect(revalidatePath).toHaveBeenCalledWith("/projects");
+    expect(revalidatePath).toHaveBeenCalledWith("/projects/portfolio-tool");
     expect(redirect).toHaveBeenCalledWith("/secure/projects");
   });
 
@@ -97,7 +112,7 @@ describe("project actions", () => {
     expect(result.error).not.toContain("database");
   });
 
-  it("updates a project with renamed slug and status then redirects", async () => {
+  it("updates a project by slug and revalidates its stable detail path", async () => {
     await updateProjectAction("old-tool", {}, makeFormData(projectForm));
 
     expect(updateProject).toHaveBeenCalledWith("old-tool", {
@@ -110,14 +125,15 @@ describe("project actions", () => {
     });
     expect(revalidatePath).toHaveBeenCalledWith("/secure/projects");
     expect(revalidatePath).toHaveBeenCalledWith("/projects");
-    expect(revalidatePath).toHaveBeenCalledWith("/secure/projects/portfolio-tool");
+    expect(revalidatePath).toHaveBeenCalledWith("/secure/projects/old-tool");
+    expect(revalidatePath).toHaveBeenCalledWith("/projects/old-tool");
     expect(redirect).toHaveBeenCalledWith("/secure/projects");
   });
 
-  it("omits project name update when the submitted name is unchanged", async () => {
+  it("sends project name updates independently from the stable slug", async () => {
     await updateProjectAction("portfolio-tool", {}, makeFormData(projectForm));
 
-    expect(updateProject).toHaveBeenCalledWith("portfolio-tool", expect.objectContaining({ name: undefined }));
+    expect(updateProject).toHaveBeenCalledWith("portfolio-tool", expect.objectContaining({ name: "portfolio-tool" }));
   });
 
   it("returns safe fallback when project update fails with a server error", async () => {
@@ -137,6 +153,7 @@ describe("project actions", () => {
     expect(deleteProject).toHaveBeenCalledWith("portfolio-tool");
     expect(revalidatePath).toHaveBeenCalledWith("/secure/projects");
     expect(revalidatePath).toHaveBeenCalledWith("/projects");
+    expect(revalidatePath).toHaveBeenCalledWith("/projects/portfolio-tool");
     expect(redirect).toHaveBeenCalledWith("/secure/projects");
   });
 
@@ -146,6 +163,7 @@ describe("project actions", () => {
     expect(updateProject).toHaveBeenCalledWith("portfolio-tool", { status: "published" });
     expect(revalidatePath).toHaveBeenCalledWith("/secure/projects");
     expect(revalidatePath).toHaveBeenCalledWith("/projects");
+    expect(revalidatePath).toHaveBeenCalledWith("/projects/portfolio-tool");
   });
 
   it("unpublishes a project by setting status to draft", async () => {
@@ -154,5 +172,6 @@ describe("project actions", () => {
     expect(updateProject).toHaveBeenCalledWith("portfolio-tool", { status: "draft" });
     expect(revalidatePath).toHaveBeenCalledWith("/secure/projects");
     expect(revalidatePath).toHaveBeenCalledWith("/projects");
+    expect(revalidatePath).toHaveBeenCalledWith("/projects/portfolio-tool");
   });
 });

@@ -23,7 +23,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 export function EditProjectForm({ project }: { project: Project }) {
-  const boundAction = updateProjectAction.bind(null, project.name);
+  const boundAction = updateProjectAction.bind(null, project.slug);
   const [state, action, pending] = useActionState(boundAction, {});
   useErrorToast(state.error);
 
@@ -47,8 +47,8 @@ export function EditProjectForm({ project }: { project: Project }) {
           </span>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <PublishToggle name={project.name} status={project.status ?? "draft"} />
-          <DeleteProjectButton name={project.name} />
+          <PublishToggle slug={project.slug} status={project.status ?? "draft"} />
+          <DeleteProjectButton slug={project.slug} name={project.name} />
         </div>
       </div>
 

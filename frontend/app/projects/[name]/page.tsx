@@ -14,21 +14,21 @@ export async function generateMetadata({
 }: {
   params: Promise<{ name: string }>;
 }): Promise<Metadata> {
-  const { name } = await params;
+  const { name: slug } = await params;
 
   try {
-    const project = await getProject(name);
+    const project = await getProject(slug);
     const description =
       project.description || `Project notes for ${project.name}.`;
 
     return {
       title: project.name,
       description,
-      alternates: { canonical: `/projects/${encodeURIComponent(name)}` },
+      alternates: { canonical: `/projects/${project.slug}` },
       openGraph: {
         title: `${project.name} - Tech Notes`,
         description,
-        url: `/projects/${encodeURIComponent(name)}`,
+        url: `/projects/${project.slug}`,
         images: [
           {
             url: "/opengraph-image",
@@ -55,11 +55,11 @@ export default async function ProjectPage({
 }: {
   params: Promise<{ name: string }>;
 }) {
-  const { name } = await params;
+  const { name: slug } = await params;
   let project: Project;
 
   try {
-    project = await getProject(name);
+    project = await getProject(slug);
   } catch {
     notFound();
   }

@@ -5,6 +5,7 @@ import "time"
 // Project is a portfolio project entity.
 type Project struct {
 	ID          uint      `json:"id"`
+	Slug        string    `json:"slug"`
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
 	Href        string    `json:"href"`

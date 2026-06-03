@@ -7,21 +7,21 @@ import { Button } from "@/components/ui/button";
 import { publishProjectAction, unpublishProjectAction } from "@/app/actions/projects";
 
 interface PublishToggleProps {
-  name: string;
+  slug: string;
   status: string;
 }
 
-export function PublishToggle({ name, status }: PublishToggleProps) {
+export function PublishToggle({ slug, status }: PublishToggleProps) {
   const [isPending, startTransition] = useTransition();
 
   function handleToggle() {
     startTransition(async () => {
       try {
         if (status === "published") {
-          await unpublishProjectAction(name);
+          await unpublishProjectAction(slug);
           toast.success("Project unpublished");
         } else {
-          await publishProjectAction(name);
+          await publishProjectAction(slug);
           toast.success("Project published");
         }
       } catch {

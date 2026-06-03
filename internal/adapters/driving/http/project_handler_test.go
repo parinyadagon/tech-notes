@@ -16,11 +16,11 @@ import (
 
 type projectServiceHandlerStub struct {
 	createCalled     bool
-	updateName       string
+	updateSlug       string
 	updateInput      domain.UpdateProjectInput
 	updateCallerID   uint
 	updateCallerRole domain.Role
-	deleteName       string
+	deleteSlug       string
 	deleteCallerID   uint
 	deleteCallerRole domain.Role
 	listCallerID     uint
@@ -39,31 +39,31 @@ func (s *projectServiceHandlerStub) ListSecure(_ context.Context, _ int, _ int, 
 	return []*domain.Project{{ID: 1, Name: "tool"}}, 1, nil
 }
 
-func (s *projectServiceHandlerStub) GetByName(context.Context, string) (*domain.Project, error) {
-	return &domain.Project{Name: "tool"}, nil
+func (s *projectServiceHandlerStub) GetBySlug(context.Context, string) (*domain.Project, error) {
+	return &domain.Project{Slug: "tool", Name: "tool"}, nil
 }
 
-func (s *projectServiceHandlerStub) GetSecureByName(_ context.Context, _ string, callerID uint, callerRole domain.Role) (*domain.Project, error) {
+func (s *projectServiceHandlerStub) GetSecureBySlug(_ context.Context, _ string, callerID uint, callerRole domain.Role) (*domain.Project, error) {
 	s.getCallerID = callerID
 	s.getCallerRole = callerRole
-	return &domain.Project{Name: "tool"}, nil
+	return &domain.Project{Slug: "tool", Name: "tool"}, nil
 }
 
 func (s *projectServiceHandlerStub) Create(context.Context, domain.CreateProjectInput) (*domain.Project, error) {
 	s.createCalled = true
-	return &domain.Project{Name: "tool"}, nil
+	return &domain.Project{Slug: "tool", Name: "tool"}, nil
 }
 
-func (s *projectServiceHandlerStub) Update(_ context.Context, name string, input domain.UpdateProjectInput, callerID uint, callerRole domain.Role) (*domain.Project, error) {
-	s.updateName = name
+func (s *projectServiceHandlerStub) Update(_ context.Context, slug string, input domain.UpdateProjectInput, callerID uint, callerRole domain.Role) (*domain.Project, error) {
+	s.updateSlug = slug
 	s.updateInput = input
 	s.updateCallerID = callerID
 	s.updateCallerRole = callerRole
-	return &domain.Project{Name: name}, nil
+	return &domain.Project{Slug: slug, Name: slug}, nil
 }
 
-func (s *projectServiceHandlerStub) Delete(_ context.Context, name string, callerID uint, callerRole domain.Role) error {
-	s.deleteName = name
+func (s *projectServiceHandlerStub) Delete(_ context.Context, slug string, callerID uint, callerRole domain.Role) error {
+	s.deleteSlug = slug
 	s.deleteCallerID = callerID
 	s.deleteCallerRole = callerRole
 	return nil
@@ -120,15 +120,15 @@ func TestProjectGetSecurePassesCallerToService(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/api/projects/secure/tool", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetParamNames("name")
+	c.SetParamNames("slug")
 	c.SetParamValues("tool")
 	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAuthor})
 
-	if err := h.GetSecureByName(c); err != nil {
-		t.Fatalf("GetSecureByName returned error: %v", err)
+	if err := h.GetSecureBySlug(c); err != nil {
+		t.Fatalf("GetSecureBySlug returned error: %v", err)
 	}
 	if svc.getCallerID != 7 || svc.getCallerRole != domain.RoleAuthor {
-		t.Fatalf("unexpected GetSecureByName caller: %d/%q", svc.getCallerID, svc.getCallerRole)
+		t.Fatalf("unexpected GetSecureBySlug caller: %d/%q", svc.getCallerID, svc.getCallerRole)
 	}
 }
 
@@ -141,15 +141,15 @@ func TestProjectUpdatePassesCallerAndPayloadToService(t *testing.T) {
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetParamNames("name")
+	c.SetParamNames("slug")
 	c.SetParamValues("tool")
 	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAuthor})
 
 	if err := h.Update(c); err != nil {
 		t.Fatalf("Update returned error: %v", err)
 	}
-	if svc.updateName != "tool" || svc.updateCallerID != 7 || svc.updateCallerRole != domain.RoleAuthor {
-		t.Fatalf("unexpected update args: name=%q caller=%d/%q", svc.updateName, svc.updateCallerID, svc.updateCallerRole)
+	if svc.updateSlug != "tool" || svc.updateCallerID != 7 || svc.updateCallerRole != domain.RoleAuthor {
+		t.Fatalf("unexpected update args: slug=%q caller=%d/%q", svc.updateSlug, svc.updateCallerID, svc.updateCallerRole)
 	}
 	if svc.updateInput.Name == nil || *svc.updateInput.Name != "new-tool" {
 		t.Fatalf("expected name payload forwarded, got %#v", svc.updateInput.Name)
@@ -166,15 +166,15 @@ func TestProjectDeletePassesCallerToService(t *testing.T) {
 	req := httptest.NewRequest(http.MethodDelete, "/api/projects/tool", nil)
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
-	c.SetParamNames("name")
+	c.SetParamNames("slug")
 	c.SetParamValues("tool")
 	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAdmin})
 
 	if err := h.Delete(c); err != nil {
 		t.Fatalf("Delete returned error: %v", err)
 	}
-	if svc.deleteName != "tool" || svc.deleteCallerID != 7 || svc.deleteCallerRole != domain.RoleAdmin {
-		t.Fatalf("unexpected Delete args: name=%q caller=%d/%q", svc.deleteName, svc.deleteCallerID, svc.deleteCallerRole)
+	if svc.deleteSlug != "tool" || svc.deleteCallerID != 7 || svc.deleteCallerRole != domain.RoleAdmin {
+		t.Fatalf("unexpected Delete args: slug=%q caller=%d/%q", svc.deleteSlug, svc.deleteCallerID, svc.deleteCallerRole)
 	}
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rec.Code)

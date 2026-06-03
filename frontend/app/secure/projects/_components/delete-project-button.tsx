@@ -16,12 +16,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { deleteProjectAction } from "@/app/actions/projects";
 
-export function DeleteProjectButton({ name }: { name: string }) {
+export function DeleteProjectButton({ slug, name }: { slug: string; name: string }) {
   const [pending, startTransition] = useTransition();
 
   function handleDelete() {
     startTransition(() => {
-      void deleteProjectAction(name);
+      void deleteProjectAction(slug);
     });
   }
 

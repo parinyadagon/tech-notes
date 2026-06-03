@@ -143,11 +143,11 @@ func NewRouter(
 	proj := api.Group("/projects")
 	proj.GET("", projectH.List)
 	proj.GET("/secure", projectH.ListSecure, requireAuth, requireContentRole)
-	proj.GET("/secure/:name", projectH.GetSecureByName, requireAuth, requireContentRole)
-	proj.GET("/:name", projectH.GetByName)
+	proj.GET("/secure/:slug", projectH.GetSecureBySlug, requireAuth, requireContentRole)
+	proj.GET("/:slug", projectH.GetBySlug)
 	proj.POST("", projectH.Create, requireAuth, requireContentRole, writeRateLimiter)
-	proj.PUT("/:name", projectH.Update, requireAuth, requireContentRole, writeRateLimiter)
-	proj.DELETE("/:name", projectH.Delete, requireAuth, requireContentRole, writeRateLimiter)
+	proj.PUT("/:slug", projectH.Update, requireAuth, requireContentRole, writeRateLimiter)
+	proj.DELETE("/:slug", projectH.Delete, requireAuth, requireContentRole, writeRateLimiter)
 
 	// ── Users ─────────────────────────────────────────────────────────────
 	// Admin only — list, create, update, delete users

@@ -40,10 +40,10 @@ export default async function SecureProjectsPage() {
                 </p>
               </div>
               <div className="flex w-full shrink-0 gap-2 sm:w-auto">
-                <Link href={"/secure/projects/" + p.name} className={buttonVariants({ size: "sm", variant: "outline", className: "flex-1 sm:flex-none" })}>
+                <Link href={"/secure/projects/" + p.slug} className={buttonVariants({ size: "sm", variant: "outline", className: "flex-1 sm:flex-none" })}>
                   <Pencil size={14} /> Edit
                 </Link>
-                <DeleteProjectButton name={p.name} />
+                <DeleteProjectButton slug={p.slug} name={p.name} />
               </div>
             </li>
           ))}

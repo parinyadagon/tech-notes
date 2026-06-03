@@ -68,6 +68,7 @@ export async function deleteSeriesAction(slug: string): Promise<ActionState> {
   }
   revalidatePath("/secure/series");
   revalidatePath("/series");
+  revalidatePath(`/series/${slug}`);
   return { success: "Series deleted" };
 }
 

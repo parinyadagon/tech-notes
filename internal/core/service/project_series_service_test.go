@@ -10,10 +10,11 @@ import (
 )
 
 type projectRepositoryRecorder struct {
-	project     *domain.Project
-	created     *domain.Project
-	updated     *domain.Project
-	deletedName string
+	project       *domain.Project
+	created       *domain.Project
+	updated       *domain.Project
+	deletedSlug   string
+	existingSlugs map[string]bool
 }
 
 func (r *projectRepositoryRecorder) List(context.Context, int, int) ([]*domain.Project, int, error) {
@@ -28,21 +29,27 @@ func (r *projectRepositoryRecorder) ListSecureByAuthor(context.Context, int, int
 	return nil, 0, nil
 }
 
-func (r *projectRepositoryRecorder) FindByName(context.Context, string) (*domain.Project, error) {
+func (r *projectRepositoryRecorder) FindBySlug(_ context.Context, slug string) (*domain.Project, error) {
+	if r.existingSlugs != nil {
+		if r.existingSlugs[slug] {
+			return &domain.Project{Slug: slug}, nil
+		}
+		return nil, domain.ErrNotFound
+	}
 	if r.project == nil {
 		return nil, domain.ErrNotFound
 	}
 	return r.project, nil
 }
 
-func (r *projectRepositoryRecorder) FindByNameForAuthor(context.Context, string, uint) (*domain.Project, error) {
+func (r *projectRepositoryRecorder) FindBySlugForAuthor(context.Context, string, uint) (*domain.Project, error) {
 	if r.project == nil {
 		return nil, domain.ErrNotFound
 	}
 	return r.project, nil
 }
 
-func (r *projectRepositoryRecorder) FindPublishedByName(context.Context, string) (*domain.Project, error) {
+func (r *projectRepositoryRecorder) FindPublishedBySlug(context.Context, string) (*domain.Project, error) {
 	if r.project == nil {
 		return nil, domain.ErrNotFound
 	}
@@ -59,8 +66,8 @@ func (r *projectRepositoryRecorder) Update(_ context.Context, project *domain.Pr
 	return nil
 }
 
-func (r *projectRepositoryRecorder) Delete(_ context.Context, name string) error {
-	r.deletedName = name
+func (r *projectRepositoryRecorder) Delete(_ context.Context, slug string) error {
+	r.deletedSlug = slug
 	return nil
 }
 
@@ -85,6 +92,26 @@ func TestProjectServiceCreateDefaultsDraftAndSetsAuthor(t *testing.T) {
 	}
 	if project.AuthorID == nil || *project.AuthorID != 7 {
 		t.Fatalf("expected author id 7, got %#v", project.AuthorID)
+	}
+	if project.Slug != "tool" {
+		t.Fatalf("expected generated slug tool, got %q", project.Slug)
+	}
+}
+
+func TestProjectServiceCreateSuffixesDuplicateSlugs(t *testing.T) {
+	repo := &projectRepositoryRecorder{existingSlugs: map[string]bool{"tool": true}}
+	svc := NewProjectService(repo)
+
+	project, err := svc.Create(context.Background(), domain.CreateProjectInput{
+		Name:     "Tool",
+		Year:     "2026",
+		AuthorID: 7,
+	})
+	if err != nil {
+		t.Fatalf("Create returned error: %v", err)
+	}
+	if project.Slug != "tool-2" {
+		t.Fatalf("expected final duplicate suffix slug, got %q", project.Slug)
 	}
 }
 
@@ -154,8 +181,8 @@ func TestProjectServiceAllowsOwnerDelete(t *testing.T) {
 	if err := svc.Delete(context.Background(), "tool", 7, domain.RoleAuthor); err != nil {
 		t.Fatalf("Delete returned error: %v", err)
 	}
-	if repo.deletedName != "tool" {
-		t.Fatalf("expected project deleted by name, got %q", repo.deletedName)
+	if repo.deletedSlug != "tool" {
+		t.Fatalf("expected project deleted by slug, got %q", repo.deletedSlug)
 	}
 }
 
@@ -168,8 +195,8 @@ func TestProjectServicePreventsAuthorDeletingSomeoneElsesProject(t *testing.T) {
 	if !errors.Is(err, domain.ErrForbidden) {
 		t.Fatalf("expected forbidden, got %v", err)
 	}
-	if repo.deletedName != "" {
-		t.Fatalf("repository Delete should not be called, got %q", repo.deletedName)
+	if repo.deletedSlug != "" {
+		t.Fatalf("repository Delete should not be called, got %q", repo.deletedSlug)
 	}
 }
 

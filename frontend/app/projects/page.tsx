@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ArrowUpRight, GitFork } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { Pagination } from "@/components/pagination";
@@ -53,17 +54,22 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             <ul className="space-y-3">
               {projects.map((p, index) => (
                 <li key={p.id} className="content-reveal" style={{ animationDelay: `${80 + index * 60}ms` }}>
-                  <div className="group block rounded-lg border border-border/50 bg-card p-5 transition-all duration-200 hover:border-border hover:-translate-y-0.5 hover:shadow-md">
+                  <div className="group relative rounded-lg border border-border/50 bg-card p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-md focus-within:border-border focus-within:shadow-md">
+                    <Link
+                      aria-label={`View ${p.name}`}
+                      className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      href={`/projects/${p.slug}`}
+                    />
                     <h2 className="text-base font-medium leading-snug text-foreground">{p.name}</h2>
                     {p.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{p.description}</p>}
-                    <div className="mt-3 flex items-center gap-3">
+                    <div className="pointer-events-none relative z-10 mt-3 flex items-center gap-3">
                       <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{p.year}</span>
                       {p.href && (
                         <a
                           href={p.href}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors">
+                          className="pointer-events-auto inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground">
                           <GitFork size={11} /> Source
                         </a>
                       )}
@@ -72,7 +78,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                           href={p.demo_href}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-primary hover:text-primary/80 transition-colors">
+                          className="pointer-events-auto inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-primary transition-colors hover:text-primary/80">
                           Demo <ArrowUpRight size={11} />
                         </a>
                       )}

@@ -16,8 +16,9 @@ export async function createProjectAction(_prev: ActionState, formData: FormData
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { error: "Name is required." };
 
+  let slug = "";
   try {
-    await createProject({
+    const project = await createProject({
       name,
       description: String(formData.get("description") ?? ""),
       href: String(formData.get("href") ?? ""),
@@ -25,6 +26,7 @@ export async function createProjectAction(_prev: ActionState, formData: FormData
       year: String(formData.get("year") ?? String(new Date().getFullYear())),
       status: (formData.get("status") as "draft" | "published") || "draft",
     });
+    slug = project?.slug ?? "";
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
       return { error: `Project "${name}" already exists.` };
@@ -34,6 +36,7 @@ export async function createProjectAction(_prev: ActionState, formData: FormData
 
   revalidatePath("/secure/projects");
   revalidatePath("/projects");
+  if (slug) revalidatePath(`/projects/${slug}`);
   await setActionToast({
     type: "success",
     message: "Project created",
@@ -46,11 +49,11 @@ export async function createProjectAction(_prev: ActionState, formData: FormData
 // Update
 // ---------------------------------------------------------------------------
 
-export async function updateProjectAction(name: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+export async function updateProjectAction(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const newName = String(formData.get("name") ?? "").trim();
   try {
-    await updateProject(name, {
-      name: newName && newName !== name ? newName : undefined,
+    await updateProject(slug, {
+      name: newName || undefined,
       description: String(formData.get("description") ?? ""),
       href: String(formData.get("href") ?? ""),
       demo_href: String(formData.get("demo_href") ?? "") || undefined,
@@ -61,10 +64,10 @@ export async function updateProjectAction(name: string, _prev: ActionState, form
     return { error: publicActionError(err, "Failed to update project.") };
   }
 
-  const redirectName = newName || name;
   revalidatePath("/secure/projects");
   revalidatePath("/projects");
-  revalidatePath(`/secure/projects/${redirectName}`);
+  revalidatePath(`/secure/projects/${slug}`);
+  revalidatePath(`/projects/${slug}`);
   await setActionToast({
     type: "success",
     message: "Project updated",
@@ -77,16 +80,17 @@ export async function updateProjectAction(name: string, _prev: ActionState, form
 // Delete
 // ---------------------------------------------------------------------------
 
-export async function deleteProjectAction(name: string): Promise<void> {
+export async function deleteProjectAction(slug: string): Promise<void> {
   let failed = false;
   try {
-    await deleteProject(name);
+    await deleteProject(slug);
   } catch {
     failed = true;
-    // ignore — redirect anyway
+    // ignore - redirect anyway
   }
   revalidatePath("/secure/projects");
   revalidatePath("/projects");
+  revalidatePath(`/projects/${slug}`);
   await setActionToast(
     failed
       ? { type: "error", message: "Project delete failed", description: "The list was refreshed, but the project may still exist." }
@@ -99,14 +103,16 @@ export async function deleteProjectAction(name: string): Promise<void> {
 // Publish / Unpublish
 // ---------------------------------------------------------------------------
 
-export async function publishProjectAction(name: string): Promise<void> {
-  await updateProject(name, { status: "published" });
+export async function publishProjectAction(slug: string): Promise<void> {
+  await updateProject(slug, { status: "published" });
   revalidatePath("/secure/projects");
   revalidatePath("/projects");
+  revalidatePath(`/projects/${slug}`);
 }
 
-export async function unpublishProjectAction(name: string): Promise<void> {
-  await updateProject(name, { status: "draft" });
+export async function unpublishProjectAction(slug: string): Promise<void> {
+  await updateProject(slug, { status: "draft" });
   revalidatePath("/secure/projects");
   revalidatePath("/projects");
+  revalidatePath(`/projects/${slug}`);
 }

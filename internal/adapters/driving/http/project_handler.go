@@ -38,17 +38,17 @@ func (h *ProjectHandler) ListSecure(c echo.Context) error {
 	return httphelper.Paged(c, projects, total, page, limit)
 }
 
-func (h *ProjectHandler) GetByName(c echo.Context) error {
-	project, err := h.projectSvc.GetByName(c.Request().Context(), c.Param("name"))
+func (h *ProjectHandler) GetBySlug(c echo.Context) error {
+	project, err := h.projectSvc.GetBySlug(c.Request().Context(), c.Param("slug"))
 	if err != nil {
 		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, project)
 }
 
-func (h *ProjectHandler) GetSecureByName(c echo.Context) error {
+func (h *ProjectHandler) GetSecureBySlug(c echo.Context) error {
 	user := middleware.CurrentUser(c)
-	project, err := h.projectSvc.GetSecureByName(c.Request().Context(), c.Param("name"), user.ID, user.Role)
+	project, err := h.projectSvc.GetSecureBySlug(c.Request().Context(), c.Param("slug"), user.ID, user.Role)
 	if err != nil {
 		return httphelper.HandleError(c, err)
 	}
@@ -100,7 +100,7 @@ func (h *ProjectHandler) Update(c echo.Context) error {
 		return err
 	}
 	user := middleware.CurrentUser(c)
-	project, err := h.projectSvc.Update(c.Request().Context(), c.Param("name"), domain.UpdateProjectInput{
+	project, err := h.projectSvc.Update(c.Request().Context(), c.Param("slug"), domain.UpdateProjectInput{
 		Name:        req.Name,
 		Description: req.Description,
 		Href:        req.Href,
@@ -116,7 +116,7 @@ func (h *ProjectHandler) Update(c echo.Context) error {
 
 func (h *ProjectHandler) Delete(c echo.Context) error {
 	user := middleware.CurrentUser(c)
-	if err := h.projectSvc.Delete(c.Request().Context(), c.Param("name"), user.ID, user.Role); err != nil {
+	if err := h.projectSvc.Delete(c.Request().Context(), c.Param("slug"), user.ID, user.Role); err != nil {
 		return httphelper.HandleError(c, err)
 	}
 	return httphelper.OK(c, map[string]string{"message": "project deleted"})

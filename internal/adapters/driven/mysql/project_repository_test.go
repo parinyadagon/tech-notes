@@ -37,7 +37,7 @@ func TestProjectRepositoryListSecureByAuthorScopesCountAndList(t *testing.T) {
 	}
 }
 
-func TestProjectRepositoryFindByNameForAuthorScopesLookup(t *testing.T) {
+func TestProjectRepositoryFindBySlugForAuthorScopesLookup(t *testing.T) {
 	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
 	if err != nil {
 		t.Fatalf("new sql mock: %v", err)
@@ -46,15 +46,15 @@ func TestProjectRepositoryFindByNameForAuthorScopesLookup(t *testing.T) {
 
 	repo := NewProjectRepository(db)
 
-	mock.ExpectQuery(`SELECT id, name, description, href, demo_href, year, status, author_id, created_at, updated_at FROM projects WHERE name=? AND author_id=?`).
+	mock.ExpectQuery(`SELECT id, slug, name, description, href, demo_href, year, status, author_id, created_at, updated_at FROM projects WHERE slug=? AND author_id=?`).
 		WithArgs("tool", uint(7)).
 		WillReturnRows(projectRows())
 
-	project, err := repo.FindByNameForAuthor(context.Background(), "tool", 7)
+	project, err := repo.FindBySlugForAuthor(context.Background(), "tool", 7)
 	if err != nil {
-		t.Fatalf("FindByNameForAuthor returned error: %v", err)
+		t.Fatalf("FindBySlugForAuthor returned error: %v", err)
 	}
-	if project.Name != "tool" || project.AuthorID == nil || *project.AuthorID != 7 {
+	if project.Slug != "tool" || project.Name != "tool" || project.AuthorID == nil || *project.AuthorID != 7 {
 		t.Fatalf("expected author-scoped project, got %#v", project)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
@@ -63,13 +63,14 @@ func TestProjectRepositoryFindByNameForAuthorScopesLookup(t *testing.T) {
 }
 
 func projectListSQL(where string) string {
-	return `SELECT id, name, description, href, demo_href, year, status, author_id, created_at, updated_at FROM projects` + where + ` ORDER BY year DESC LIMIT ? OFFSET ?`
+	return `SELECT id, slug, name, description, href, demo_href, year, status, author_id, created_at, updated_at FROM projects` + where + ` ORDER BY year DESC LIMIT ? OFFSET ?`
 }
 
 func projectRows() *sqlmock.Rows {
 	now := time.Date(2026, 5, 30, 12, 0, 0, 0, time.UTC)
 	return sqlmock.NewRows([]string{
 		"id",
+		"slug",
 		"name",
 		"description",
 		"href",
@@ -81,6 +82,7 @@ func projectRows() *sqlmock.Rows {
 		"updated_at",
 	}).AddRow(
 		uint(1),
+		"tool",
 		"tool",
 		"Useful tool",
 		"https://github.com/example/tool",

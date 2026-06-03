@@ -103,6 +103,7 @@ export type Series = {
 
 export type Project = {
   id: number;
+  slug: string;
   name: string;
   description: string;
   href: string;
@@ -333,13 +334,13 @@ export async function getSecureProjects(page = 1, limit = 200): Promise<PagedRes
   return serverFetch<PagedResponse<Project>>(`/api/projects/secure?${params}`);
 }
 
-export async function getProject(name: string): Promise<Project> {
-  const res = await serverFetch<ApiResponse<Project>>(`/api/projects/${name}`, { auth: false, next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
+export async function getProject(slug: string): Promise<Project> {
+  const res = await serverFetch<ApiResponse<Project>>(`/api/projects/${encodeURIComponent(slug)}`, { auth: false, next: { revalidate: PUBLIC_REVALIDATE_SECONDS } });
   return res.data;
 }
 
-export async function getSecureProject(name: string): Promise<Project> {
-  const res = await serverFetch<ApiResponse<Project>>(`/api/projects/secure/${name}`);
+export async function getSecureProject(slug: string): Promise<Project> {
+  const res = await serverFetch<ApiResponse<Project>>(`/api/projects/secure/${encodeURIComponent(slug)}`);
   return res.data;
 }
 
@@ -362,16 +363,16 @@ export async function createProject(payload: CreateProjectPayload): Promise<Proj
 
 export type UpdateProjectPayload = Partial<Omit<CreateProjectPayload, "name">> & { name?: string };
 
-export async function updateProject(name: string, payload: UpdateProjectPayload): Promise<Project> {
-  const res = await serverFetch<ApiResponse<Project>>(`/api/projects/${name}`, {
+export async function updateProject(slug: string, payload: UpdateProjectPayload): Promise<Project> {
+  const res = await serverFetch<ApiResponse<Project>>(`/api/projects/${encodeURIComponent(slug)}`, {
     method: "PUT",
     body: JSON.stringify(payload),
   });
   return res.data;
 }
 
-export async function deleteProject(name: string): Promise<void> {
-  await serverFetch(`/api/projects/${name}`, { method: "DELETE" });
+export async function deleteProject(slug: string): Promise<void> {
+  await serverFetch(`/api/projects/${encodeURIComponent(slug)}`, { method: "DELETE" });
 }
 
 // ---------------------------------------------------------------------------

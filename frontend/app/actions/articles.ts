@@ -101,6 +101,7 @@ export async function deleteArticleAction(slug: string): Promise<void> {
   }
   revalidatePath("/secure/articles");
   revalidatePath("/");
+  revalidatePath(`/articles/${slug}`);
   await setActionToast(
     failed
       ? { type: "error", message: "Article delete failed", description: "The list was refreshed, but the article may still exist." }
