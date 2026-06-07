@@ -12,9 +12,13 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    networks:
+      - tech-notes-net
 
 volumes:
   caddy-data:
   caddy-config:
+
+networks:
+  tech-notes-net:
+    external: true

@@ -5,8 +5,8 @@ manage on this VPS.
 
 ## PostgreSQL
 
-Create the shared private Docker network once before starting Postgres and the
-backend:
+Create the shared private Docker network once before starting Postgres, backend,
+and proxy:
 
 ```bash
 docker network create tech-notes-net
@@ -94,9 +94,8 @@ Default proxy config:
 
 ```env
 API_DOMAIN=api.tech-notes.parinx.dev
-BACKEND_UPSTREAM=host.docker.internal:8080
+BACKEND_UPSTREAM=backend:8080
 ```
 
-If the backend container publishes to `127.0.0.1:8080`, this works as-is. If
-backend is on another host/container network, set `BACKEND_UPSTREAM` to that
-address.
+The proxy and backend share `tech-notes-net`, so Caddy can reach the backend by
+the Compose service name.
