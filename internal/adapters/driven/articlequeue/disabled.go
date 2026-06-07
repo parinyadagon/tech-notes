@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/utils/errs"
+	"tech-notes/internal/core/domain"
+	"tech-notes/utils/errs"
 )
 
 type DisabledQueue struct{}

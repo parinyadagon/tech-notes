@@ -11,14 +11,14 @@ import (
 
 	"go.uber.org/zap"
 
-	"personal-bloggx/config"
-	"personal-bloggx/internal/adapters/driven/articlequeue"
-	mysqlrepo "personal-bloggx/internal/adapters/driven/mysql"
-	postgresrepo "personal-bloggx/internal/adapters/driven/postgres"
-	handler "personal-bloggx/internal/adapters/driving/http"
-	"personal-bloggx/internal/core/port"
-	"personal-bloggx/internal/core/service"
-	"personal-bloggx/internal/logging"
+	"tech-notes/config"
+	"tech-notes/internal/adapters/driven/articlequeue"
+	mysqlrepo "tech-notes/internal/adapters/driven/mysql"
+	postgresrepo "tech-notes/internal/adapters/driven/postgres"
+	handler "tech-notes/internal/adapters/driving/http"
+	"tech-notes/internal/core/port"
+	"tech-notes/internal/core/service"
+	"tech-notes/internal/logging"
 )
 
 func main() {

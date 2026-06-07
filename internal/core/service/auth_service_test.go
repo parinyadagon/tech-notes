@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/utils/hasher"
+	"tech-notes/internal/core/domain"
+	"tech-notes/utils/hasher"
 )
 
 type userRepositoryRecorder struct {

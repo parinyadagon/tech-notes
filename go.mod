@@ -1,4 +1,4 @@
-module personal-bloggx
+module tech-notes
 
 go 1.26.3
 

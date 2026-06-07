@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"personal-bloggx/internal/core/domain"
+	"tech-notes/internal/core/domain"
 )
 
 type ArticleGenerationQueue interface {

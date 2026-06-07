@@ -3,8 +3,8 @@ package service
 import (
 	"context"
 
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/internal/core/port"
+	"tech-notes/internal/core/domain"
+	"tech-notes/internal/core/port"
 )
 
 type seriesService struct {

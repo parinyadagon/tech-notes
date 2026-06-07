@@ -9,9 +9,9 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/time/rate"
 
-	"personal-bloggx/internal/adapters/driving/http/middleware"
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/internal/core/port"
+	"tech-notes/internal/adapters/driving/http/middleware"
+	"tech-notes/internal/core/domain"
+	"tech-notes/internal/core/port"
 )
 
 const (

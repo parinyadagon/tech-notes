@@ -55,7 +55,7 @@ DB_USER=blog_user
 DB_PASSWORD=blog_password
 DB_HOST=127.0.0.1
 DB_PORT=5432
-DB_NAME=personal_blogx
+DB_NAME=tech_notes
 DB_SSLMODE=disable
 ```
 
@@ -67,7 +67,7 @@ DB_USER=blog_user
 DB_PASSWORD=blog_password
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_NAME=personal_blogx
+DB_NAME=tech_notes
 ```
 
 The app always builds the database connection string from split `DB_*` values. If `DB_DRIVER` is omitted, PostgreSQL is used by default.

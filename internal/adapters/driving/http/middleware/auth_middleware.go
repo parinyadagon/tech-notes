@@ -5,8 +5,8 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/internal/core/port"
+	"tech-notes/internal/core/domain"
+	"tech-notes/internal/core/port"
 )
 
 const (

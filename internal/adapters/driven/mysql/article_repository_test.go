@@ -7,7 +7,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 
-	"personal-bloggx/internal/core/domain"
+	"tech-notes/internal/core/domain"
 )
 
 type categoryRepoStub struct{}

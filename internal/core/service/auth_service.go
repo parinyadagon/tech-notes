@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/internal/core/port"
-	"personal-bloggx/utils/hasher"
+	"tech-notes/internal/core/domain"
+	"tech-notes/internal/core/port"
+	"tech-notes/utils/hasher"
 )
 
 const sessionDuration = 7 * 24 * time.Hour

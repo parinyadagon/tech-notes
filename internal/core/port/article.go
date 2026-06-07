@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"personal-bloggx/internal/core/domain"
+	"tech-notes/internal/core/domain"
 )
 
 // ArticleService is the input port for article management.

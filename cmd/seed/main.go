@@ -6,8 +6,8 @@ import (
 	"log"
 	"os"
 
-	"personal-bloggx/config"
-	"personal-bloggx/utils/hasher"
+	"tech-notes/config"
+	"tech-notes/utils/hasher"
 )
 
 func main() {

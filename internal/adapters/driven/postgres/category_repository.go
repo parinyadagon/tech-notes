@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"fmt"
 
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/internal/core/port"
+	"tech-notes/internal/core/domain"
+	"tech-notes/internal/core/port"
 )
 
 type categoryRepository struct {

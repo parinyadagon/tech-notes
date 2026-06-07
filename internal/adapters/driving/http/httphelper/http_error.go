@@ -6,9 +6,9 @@ import (
 
 	"github.com/labstack/echo/v4"
 
-	"personal-bloggx/internal/adapters/driving/http/middleware"
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/utils/errs"
+	"tech-notes/internal/adapters/driving/http/middleware"
+	"tech-notes/internal/core/domain"
+	"tech-notes/utils/errs"
 )
 
 // MapError converts a domain/app error into an appropriate echo.HTTPError.

@@ -7,10 +7,10 @@ import (
 	"github.com/labstack/echo/v4"
 	"go.uber.org/zap"
 
-	"personal-bloggx/internal/adapters/driving/http/httphelper"
-	"personal-bloggx/internal/adapters/driving/http/middleware"
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/internal/core/port"
+	"tech-notes/internal/adapters/driving/http/httphelper"
+	"tech-notes/internal/adapters/driving/http/middleware"
+	"tech-notes/internal/core/domain"
+	"tech-notes/internal/core/port"
 )
 
 type AuthHandler struct {

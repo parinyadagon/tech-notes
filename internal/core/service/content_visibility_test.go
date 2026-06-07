@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"personal-bloggx/internal/core/domain"
+	"tech-notes/internal/core/domain"
 )
 
 type articleRepoSpy struct {

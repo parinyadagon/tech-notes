@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/internal/core/port"
-	"personal-bloggx/utils/errs"
+	"tech-notes/internal/core/domain"
+	"tech-notes/internal/core/port"
+	"tech-notes/utils/errs"
 )
 
 type disabledArticleJobService struct{}

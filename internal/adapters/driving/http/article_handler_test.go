@@ -11,8 +11,8 @@ import (
 	"github.com/labstack/echo/v4"
 	"go.uber.org/zap"
 
-	"personal-bloggx/internal/adapters/driving/http/middleware"
-	"personal-bloggx/internal/core/domain"
+	"tech-notes/internal/adapters/driving/http/middleware"
+	"tech-notes/internal/core/domain"
 )
 
 type articleServiceStub struct {

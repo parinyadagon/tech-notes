@@ -9,8 +9,8 @@ import (
 	"github.com/nats-io/nats.go"
 	"go.uber.org/zap"
 
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/internal/core/port"
+	"tech-notes/internal/core/domain"
+	"tech-notes/internal/core/port"
 )
 
 const (
@@ -55,7 +55,7 @@ func NewNATSQueue(cfg NATSConfig, log *zap.Logger) (*NATSQueue, error) {
 		log = zap.NewNop()
 	}
 	options := []nats.Option{
-		nats.Name("personal-blogx-article-generator"),
+		nats.Name("tech-notes-article-generator"),
 	}
 	if cfg.User != "" || cfg.Password != "" {
 		options = append(options, nats.UserInfo(cfg.User, cfg.Password))

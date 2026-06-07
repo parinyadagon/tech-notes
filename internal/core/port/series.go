@@ -3,7 +3,7 @@ package port
 import (
 	"context"
 
-	"personal-bloggx/internal/core/domain"
+	"tech-notes/internal/core/domain"
 )
 
 // SeriesService is the input port for series management.

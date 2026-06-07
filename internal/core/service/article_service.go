@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"personal-bloggx/internal/core/domain"
-	"personal-bloggx/internal/core/port"
+	"tech-notes/internal/core/domain"
+	"tech-notes/internal/core/port"
 )
 
 const articleViewDedupeWindow = 30 * time.Minute

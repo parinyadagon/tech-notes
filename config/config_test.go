@@ -51,12 +51,12 @@ func TestBuildDatabaseDSNFromSplitPostgresEnv(t *testing.T) {
 		Password: "blog_password",
 		Host:     "127.0.0.1",
 		Port:     "5432",
-		Name:     "personal_blogx",
+		Name:     "tech_notes",
 	})
 	if err != nil {
 		t.Fatalf("buildDatabaseDSN returned error: %v", err)
 	}
-	want := "postgres://blog_user:blog_password@127.0.0.1:5432/personal_blogx?sslmode=require"
+	want := "postgres://blog_user:blog_password@127.0.0.1:5432/tech_notes?sslmode=require"
 	if got != want {
 		t.Fatalf("expected %q, got %q", want, got)
 	}
@@ -69,12 +69,12 @@ func TestBuildDatabaseDSNFromSplitMySQLEnv(t *testing.T) {
 		Password: "blog_password",
 		Host:     "127.0.0.1",
 		Port:     "3306",
-		Name:     "personal_blogx",
+		Name:     "tech_notes",
 	})
 	if err != nil {
 		t.Fatalf("buildDatabaseDSN returned error: %v", err)
 	}
-	want := "blog_user:blog_password@tcp(127.0.0.1:3306)/personal_blogx?parseTime=true&multiStatements=true"
+	want := "blog_user:blog_password@tcp(127.0.0.1:3306)/tech_notes?parseTime=true&multiStatements=true"
 	if got != want {
 		t.Fatalf("expected %q, got %q", want, got)
 	}
@@ -86,14 +86,14 @@ func TestLoadDatabaseConfigBuildsPostgresFromSplitEnv(t *testing.T) {
 	t.Setenv("DB_PASSWORD", "blog_password")
 	t.Setenv("DB_HOST", "127.0.0.1")
 	t.Setenv("DB_PORT", "5432")
-	t.Setenv("DB_NAME", "personal_blogx")
+	t.Setenv("DB_NAME", "tech_notes")
 	t.Setenv("DB_SSLMODE", "disable")
 
 	cfg, err := loadDatabaseConfig()
 	if err != nil {
 		t.Fatalf("loadDatabaseConfig returned error: %v", err)
 	}
-	want := "postgres://blog_user:blog_password@127.0.0.1:5432/personal_blogx?sslmode=disable"
+	want := "postgres://blog_user:blog_password@127.0.0.1:5432/tech_notes?sslmode=disable"
 	if cfg.ConnectionDSN != want {
 		t.Fatalf("expected %q, got %q", want, cfg.ConnectionDSN)
 	}
@@ -108,7 +108,7 @@ func TestBuildDatabaseDSNRequiresPostgresSSLModeInProduction(t *testing.T) {
 		Password: "blog_password",
 		Host:     "127.0.0.1",
 		Port:     "5432",
-		Name:     "personal_blogx",
+		Name:     "tech_notes",
 	})
 	if err == nil {
 		t.Fatal("expected production postgres config without DB_SSLMODE to fail")
@@ -120,7 +120,7 @@ func TestLoadDatabaseConfigBuildsFromSplitEnv(t *testing.T) {
 	t.Setenv("DB_USER", "blog_user")
 	t.Setenv("DB_PASSWORD", "blog_password")
 	t.Setenv("DB_HOST", "127.0.0.1")
-	t.Setenv("DB_NAME", "personal_blogx")
+	t.Setenv("DB_NAME", "tech_notes")
 
 	cfg, err := loadDatabaseConfig()
 	if err != nil {
@@ -129,7 +129,7 @@ func TestLoadDatabaseConfigBuildsFromSplitEnv(t *testing.T) {
 	if cfg.Port != "3306" {
 		t.Fatalf("expected default mysql port 3306, got %q", cfg.Port)
 	}
-	want := "blog_user:blog_password@tcp(127.0.0.1:3306)/personal_blogx?parseTime=true&multiStatements=true"
+	want := "blog_user:blog_password@tcp(127.0.0.1:3306)/tech_notes?parseTime=true&multiStatements=true"
 	if cfg.ConnectionDSN != want {
 		t.Fatalf("expected %q, got %q", want, cfg.ConnectionDSN)
 	}
