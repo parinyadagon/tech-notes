@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    locale: "en_US",
+    locale: "th_TH",
     url: "/",
     siteName: "Tech Notes",
     title: "Tech Notes by Parinya",
@@ -73,7 +73,7 @@ export default async function RootLayout({
 
   return (
     <html
-      lang="en"
+      lang="th"
       className={`${initialThemeClass}${inter.variable} ${jetbrainsMono.variable} ${ibmPlexSansThai.variable} h-full antialiased`}
       style={{ colorScheme: initialColorScheme }}
       suppressHydrationWarning>
