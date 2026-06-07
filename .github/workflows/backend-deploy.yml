@@ -75,6 +75,16 @@ jobs:
           script: |
             set -eu
             cd "${{ secrets.BACKEND_DEPLOY_PATH }}"
+            if [ ! -f deploy/docker-compose.backend.yml ]; then
+              echo "Missing deploy/docker-compose.backend.yml in ${{ secrets.BACKEND_DEPLOY_PATH }}."
+              echo "Create the deploy files on the VPS before running this workflow."
+              exit 1
+            fi
+            if [ ! -f deploy/.env ]; then
+              echo "Missing deploy/.env in ${{ secrets.BACKEND_DEPLOY_PATH }}."
+              echo "Copy deploy/.env.backend.example to deploy/.env on the VPS and fill production values."
+              exit 1
+            fi
             BACKEND_IMAGE="ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/tech-notes-backend:${{ github.sha }}"
             if [ -n "${{ secrets.GHCR_USERNAME }}" ] && [ -n "${{ secrets.GHCR_TOKEN }}" ]; then
               printf '%s' "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
