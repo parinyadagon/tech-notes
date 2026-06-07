@@ -97,4 +97,13 @@ jobs:
             docker compose --env-file deploy/.env -f deploy/docker-compose.backend.yml pull backend
             docker compose --env-file deploy/.env -f deploy/docker-compose.backend.yml up -d backend
             docker image prune -f
-            curl -f http://127.0.0.1:8080/api/health
+            for attempt in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8080/api/health; then
+                exit 0
+              fi
+              echo "Backend health check failed, retrying (${attempt}/30)..."
+              sleep 2
+            done
+            docker compose --env-file deploy/.env -f deploy/docker-compose.backend.yml ps backend
+            docker compose --env-file deploy/.env -f deploy/docker-compose.backend.yml logs --tail=200 backend
+            exit 1
