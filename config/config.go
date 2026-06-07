@@ -196,6 +196,9 @@ func buildDatabaseDSN(cfg *databaseConfig) (string, error) {
 		q := u.Query()
 		sslMode := strings.TrimSpace(os.Getenv("DB_SSLMODE"))
 		if sslMode == "" {
+			if os.Getenv("NODE_ENV") == "production" {
+				return "", fmt.Errorf("DB_SSLMODE is required in production")
+			}
 			sslMode = "disable"
 		}
 		q.Set("sslmode", sslMode)

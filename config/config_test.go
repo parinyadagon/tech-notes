@@ -99,6 +99,22 @@ func TestLoadDatabaseConfigBuildsPostgresFromSplitEnv(t *testing.T) {
 	}
 }
 
+func TestBuildDatabaseDSNRequiresPostgresSSLModeInProduction(t *testing.T) {
+	t.Setenv("NODE_ENV", "production")
+
+	_, err := buildDatabaseDSN(&databaseConfig{
+		Driver:   "postgres",
+		User:     "blog_user",
+		Password: "blog_password",
+		Host:     "127.0.0.1",
+		Port:     "5432",
+		Name:     "personal_blogx",
+	})
+	if err == nil {
+		t.Fatal("expected production postgres config without DB_SSLMODE to fail")
+	}
+}
+
 func TestLoadDatabaseConfigBuildsFromSplitEnv(t *testing.T) {
 	t.Setenv("DB_DRIVER", "mysql")
 	t.Setenv("DB_USER", "blog_user")

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AlertTriangle, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
-import { CLIENT_API_URL } from "@/lib/api.client";
 import type { ArticleJob, ArticleJobEvent } from "@/lib/api.server";
 
 type DonePayload = {
@@ -29,7 +28,7 @@ export function ArticleJobMonitor({ initialJob }: { initialJob: ArticleJob }) {
   const notifiedStatusRef = useRef(initialJob.status);
 
   useEffect(() => {
-    const url = `${CLIENT_API_URL}/api/article-jobs/${initialJob.job_id}/events`;
+    const url = `/api/article-jobs/${encodeURIComponent(initialJob.job_id)}/events`;
     const source = new EventSource(url, { withCredentials: true });
     source.addEventListener("article-job-event", (message) => {
       const event = JSON.parse(message.data) as ArticleJobEvent;
@@ -134,7 +133,7 @@ export function ArticleJobMonitor({ initialJob }: { initialJob: ArticleJob }) {
 }
 
 async function refreshJob(jobId: string): Promise<ArticleJob | null> {
-  const res = await fetch(`${CLIENT_API_URL}/api/article-jobs/${jobId}`, {
+  const res = await fetch(`/api/article-jobs/${encodeURIComponent(jobId)}`, {
     credentials: "include",
     cache: "no-store",
   });

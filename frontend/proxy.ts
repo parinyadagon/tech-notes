@@ -1,13 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const isDev = process.env.NODE_ENV !== "production";
-const apiOrigin = (() => {
-  try {
-    return new URL(process.env.NEXT_PUBLIC_API_URL ?? process.env.API_URL ?? "http://localhost:8080").origin;
-  } catch {
-    return "http://localhost:8080";
-  }
-})();
 
 function createNonce() {
   return btoa(crypto.randomUUID());
@@ -24,7 +17,7 @@ function createCsp(nonce: string) {
     "font-src 'self' data:",
     "style-src 'self' 'unsafe-inline'",
     `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ""}`,
-    `connect-src 'self' ${apiOrigin} https://api.github.com${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
+    `connect-src 'self' https://api.github.com${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
   ].join("; ");
 }
 
