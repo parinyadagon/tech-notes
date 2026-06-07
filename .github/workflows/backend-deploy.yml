@@ -1,0 +1,90 @@
+name: Deploy Backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cmd/**"
+      - "config/**"
+      - "internal/**"
+      - "mocks/**"
+      - "utils/**"
+      - "migrations/**"
+      - "go.mod"
+      - "go.sum"
+      - "Dockerfile.backend"
+      - ".dockerignore"
+      - "deploy/docker-compose.backend.yml"
+      - ".github/workflows/backend-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: backend-deploy
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test
+        run: go test ./cmd/... ./config/... ./internal/... ./mocks/... ./utils/...
+
+      - name: Vet
+        run: go vet ./cmd/... ./config/... ./internal/... ./mocks/... ./utils/...
+
+      - name: Prepare image name
+        shell: bash
+        run: |
+          OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          echo "IMAGE=ghcr.io/${OWNER}/tech-notes-backend" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build backend image
+        run: |
+          docker build -f Dockerfile.backend \
+            -t "${IMAGE}:latest" \
+            -t "${IMAGE}:${{ github.sha }}" .
+
+      - name: Push backend image
+        run: |
+          docker push "${IMAGE}:latest"
+          docker push "${IMAGE}:${{ github.sha }}"
+
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script_stop: true
+          script: |
+            set -eu
+            cd "${{ secrets.BACKEND_DEPLOY_PATH }}"
+            BACKEND_IMAGE="ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/tech-notes-backend:${{ github.sha }}"
+            if [ -n "${{ secrets.GHCR_USERNAME }}" ] && [ -n "${{ secrets.GHCR_TOKEN }}" ]; then
+              printf '%s' "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u "${{ secrets.GHCR_USERNAME }}" --password-stdin
+            fi
+            if grep -q '^BACKEND_IMAGE=' deploy/.env; then
+              sed -i "s|^BACKEND_IMAGE=.*|BACKEND_IMAGE=${BACKEND_IMAGE}|" deploy/.env
+            else
+              printf '\nBACKEND_IMAGE=%s\n' "${BACKEND_IMAGE}" >> deploy/.env
+            fi
+            docker compose --env-file deploy/.env -f deploy/docker-compose.backend.yml pull backend
+            docker compose --env-file deploy/.env -f deploy/docker-compose.backend.yml up -d backend
+            docker image prune -f
+            curl -f http://127.0.0.1:8080/api/health

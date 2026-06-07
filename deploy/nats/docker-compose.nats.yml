@@ -1,0 +1,17 @@
+services:
+  nats:
+    image: nats:2-alpine
+    restart: unless-stopped
+    command: ["-c", "/etc/nats/nats-server.conf"]
+    environment:
+      NATS_USER: ${NATS_USER}
+      NATS_PASSWORD: ${NATS_PASSWORD}
+    ports:
+      - "${NATS_CLIENT_BIND:-127.0.0.1:4222}:4222"
+      - "${NATS_MONITOR_BIND:-127.0.0.1:8222}:8222"
+    volumes:
+      - ./nats-server.conf:/etc/nats/nats-server.conf:ro
+      - nats-data:/data
+
+volumes:
+  nats-data:

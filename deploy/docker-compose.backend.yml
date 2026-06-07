@@ -1,0 +1,29 @@
+services:
+  backend:
+    image: ${BACKEND_IMAGE:-ghcr.io/parinyadagon/tech-notes-backend:latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      DB_DRIVER: postgres
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME}
+      DB_SSLMODE: ${DB_SSLMODE}
+      CORS_ORIGIN: ${CORS_ORIGIN}
+      ARTICLE_VIEW_SALT: ${ARTICLE_VIEW_SALT}
+      ARTICLE_GENERATOR_ENABLED: ${ARTICLE_GENERATOR_ENABLED:-false}
+      NATS_URL: ${NATS_URL}
+      NATS_STREAM: ${NATS_STREAM:-ARTICLE}
+      NATS_USER: ${NATS_USER}
+      NATS_PASSWORD: ${NATS_PASSWORD}
+    ports:
+      - "${BACKEND_BIND:-127.0.0.1:8080}:8080"
+    networks:
+      - backend-net
+
+networks:
+  backend-net:
+    driver: bridge
