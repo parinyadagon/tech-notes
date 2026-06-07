@@ -12,6 +12,13 @@ Expected VPS layout:
 Postgres and NATS JetStream must already be reachable from the VPS. The
 frontend is deployed separately to Vercel.
 
+Create the shared Docker network once if Postgres is managed by this repo's
+split compose files:
+
+```bash
+docker network create tech-notes-net
+```
+
 ## Environment
 
 ```bash

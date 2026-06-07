@@ -5,6 +5,13 @@ manage on this VPS.
 
 ## PostgreSQL
 
+Create the shared private Docker network once before starting Postgres and the
+backend:
+
+```bash
+docker network create tech-notes-net
+```
+
 ```bash
 cd deploy/postgres
 cp .env.postgres.example .env
@@ -14,7 +21,7 @@ docker compose --env-file .env -f docker-compose.postgres.yml up -d
 Use these backend env values when backend runs on the same VPS:
 
 ```env
-DB_HOST=host.docker.internal
+DB_HOST=postgres
 DB_PORT=5432
 DB_SSLMODE=disable
 ```

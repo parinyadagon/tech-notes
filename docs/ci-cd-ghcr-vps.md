@@ -140,6 +140,20 @@ BACKEND_DEPLOY_PATH=/home/ubuntu/tech-notes
 
 ไม่ต้องมี source code ทั้ง repo
 
+ถ้า Postgres ใช้ compose แยกใน repo นี้ ให้สร้าง shared network ครั้งเดียว:
+
+```bash
+docker network create tech-notes-net
+```
+
+แล้วใช้ค่า backend DB แบบนี้:
+
+```env
+DB_HOST=postgres
+DB_PORT=5432
+DB_SSLMODE=disable
+```
+
 ## deploy/.env บน VPS
 
 ตัวอย่าง:
@@ -153,9 +167,9 @@ CORS_ORIGIN=https://tech-notes.parinx.dev
 DB_NAME=tech_notes
 DB_USER=blog_user
 DB_PASSWORD=replace-with-strong-db-password
-DB_HOST=replace-with-postgres-host
+DB_HOST=postgres
 DB_PORT=5432
-DB_SSLMODE=require
+DB_SSLMODE=disable
 
 ARTICLE_VIEW_SALT=replace-with-long-random-secret
 
