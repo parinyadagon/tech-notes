@@ -161,17 +161,6 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         </header>
         <ArticleContent source={article.content} />
         <ShareButtons url={articleUrl} title={article.title} />
-        <section className="mt-10 border-t border-border pt-6">
-          <p className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Notes by Parinya</p>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
-            Short writing on software decisions, systems, debugging, and lessons from building.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3 font-mono text-xs uppercase tracking-wider">
-            <Link href="/about" className="text-muted-foreground transition-colors hover:text-foreground">
-              About
-            </Link>
-          </div>
-        </section>
         {article.series ? (
           // Series navigation — replaces date-based prev/next
           <nav aria-label="Series navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">
