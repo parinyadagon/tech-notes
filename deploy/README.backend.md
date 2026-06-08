@@ -48,6 +48,27 @@ curl http://127.0.0.1:8080/api/health
 curl https://api.tech-notes.parinx.dev/api/health
 ```
 
+## Reset User Password
+
+The backend image includes a user operations CLI that connects to the same
+database as the running backend. It can be used while the backend service is
+running; the reset invalidates that user's existing sessions.
+
+From `/opt/tech-notes`:
+
+```bash
+docker compose --env-file deploy/.env -f deploy/docker-compose.backend.yml exec backend \
+  /app/tech-notes-user reset-password -email admin@example.com
+```
+
+For non-interactive automation, pass the password with `-password`. Avoid this
+for normal shell use because command history and process lists may expose it.
+
+```bash
+docker compose --env-file deploy/.env -f deploy/docker-compose.backend.yml exec backend \
+  /app/tech-notes-user reset-password -email admin@example.com -password 'new-password-here'
+```
+
 ## CI/CD
 
 The GitHub Actions deploy workflow builds the backend image, pushes it to GitHub

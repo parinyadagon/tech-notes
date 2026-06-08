@@ -4,6 +4,7 @@
 blogg/ (Backend)
 |-- cmd/
 |   |-- main.go                 # Entry point, migration runner, wiring/DI
+|   |-- user/                   # User operations CLI, e.g. password reset
 |   `-- seed/                   # Admin/user seeding helper
 |
 |-- config/
