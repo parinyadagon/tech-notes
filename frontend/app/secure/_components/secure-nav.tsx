@@ -19,22 +19,25 @@ import {
 import { Button } from "@/components/ui/button";
 import type { User } from "@/lib/api.server";
 
-const tabs = [
-  { href: "/secure/articles", label: "Articles", value: "articles" },
-  { href: "/secure/article-jobs", label: "Generator", value: "generator" },
-  { href: "/secure/projects", label: "Projects", value: "projects" },
-  { href: "/secure/series", label: "Series", value: "series" },
+const secureTabs = [
+  { href: "/secure/articles", label: "Articles", value: "articles", adminOnly: false },
+  { href: "/secure/article-jobs", label: "Generator", value: "generator", adminOnly: false },
+  { href: "/secure/projects", label: "Projects", value: "projects", adminOnly: false },
+  { href: "/secure/series", label: "Series", value: "series", adminOnly: false },
+  { href: "/secure/users", label: "Users", value: "users", adminOnly: true },
 ] as const;
 
-type SecureTabValue = (typeof tabs)[number]["value"];
+type SecureTabValue = (typeof secureTabs)[number]["value"];
+type SecureTab = (typeof secureTabs)[number];
 
-function isSecureTabValue(value: string): value is SecureTabValue {
+function isSecureTabValue(value: string, tabs: readonly SecureTab[]): value is SecureTabValue {
   return tabs.some((tab) => tab.value === value);
 }
 
 export function SecureNav({ user }: { user: User }) {
   const pathname = usePathname();
-  const routeActiveTab = useMemo(() => tabs.find((tab) => pathname.startsWith(tab.href))?.value ?? "articles", [pathname]);
+  const tabs = useMemo(() => secureTabs.filter((tab) => !tab.adminOnly || user.role === "admin"), [user.role]);
+  const routeActiveTab = useMemo(() => tabs.find((tab) => pathname.startsWith(tab.href))?.value ?? "articles", [pathname, tabs]);
   const [activeTab, setActiveTab] = useState(routeActiveTab);
 
   useEffect(() => {
@@ -43,7 +46,7 @@ export function SecureNav({ user }: { user: User }) {
   }, [routeActiveTab]);
 
   const handleValueChange = (value: string) => {
-    if (isSecureTabValue(value)) setActiveTab(value);
+    if (isSecureTabValue(value, tabs)) setActiveTab(value);
   };
 
   return (

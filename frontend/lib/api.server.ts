@@ -217,6 +217,40 @@ export async function getMe(): Promise<User> {
   return res.data;
 }
 
+export async function getUsers(): Promise<User[]> {
+  const res = await serverFetch<ApiResponse<User[]>>("/api/users");
+  return res.data ?? [];
+}
+
+export type CreateUserPayload = {
+  username: string;
+  email: string;
+  password: string;
+  role: Role;
+};
+
+export async function createUser(payload: CreateUserPayload): Promise<User> {
+  const res = await serverFetch<ApiResponse<User>>("/api/users", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+}
+
+export type UpdateUserPayload = Partial<CreateUserPayload>;
+
+export async function updateUser(id: number, payload: UpdateUserPayload): Promise<User> {
+  const res = await serverFetch<ApiResponse<User>>(`/api/users/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+}
+
+export async function deleteUser(id: number): Promise<void> {
+  await serverFetch(`/api/users/${id}`, { method: "DELETE" });
+}
+
 // ---------------------------------------------------------------------------
 // Articles
 // ---------------------------------------------------------------------------

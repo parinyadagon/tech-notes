@@ -151,6 +151,9 @@ func (h *AuthHandler) UpdateUser(c echo.Context) error {
 	if req.Role != nil && !req.Role.IsValid() {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid role")
 	}
+	if currentUser := middleware.CurrentUser(c); currentUser != nil && currentUser.ID == id && req.Role != nil && *req.Role != domain.RoleAdmin {
+		return echo.NewHTTPError(http.StatusBadRequest, "cannot remove your own admin role")
+	}
 	user, err := h.authSvc.UpdateUser(c.Request().Context(), id, domain.UpdateUserInput{
 		Username: req.Username,
 		Email:    req.Email,
@@ -169,6 +172,9 @@ func (h *AuthHandler) DeleteUser(c echo.Context) error {
 	var id uint
 	if err := echo.PathParamsBinder(c).Uint("id", &id).BindError(); err != nil {
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid user id")
+	}
+	if currentUser := middleware.CurrentUser(c); currentUser != nil && currentUser.ID == id {
+		return echo.NewHTTPError(http.StatusBadRequest, "cannot delete your own account")
 	}
 	if err := h.authSvc.DeleteUser(c.Request().Context(), id); err != nil {
 		return httphelper.HandleError(c, err)

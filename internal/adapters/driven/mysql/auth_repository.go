@@ -75,6 +75,9 @@ func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
 		user.Username, user.Email, user.PasswordHash, user.Role,
 	)
 	if err != nil {
+		if isUniqueViolation(err) {
+			return domain.ErrConflict
+		}
 		return fmt.Errorf("create user: %w", err)
 	}
 	return nil
@@ -86,6 +89,9 @@ func (r *userRepository) Update(ctx context.Context, user *domain.User) error {
 		user.Username, user.Email, user.PasswordHash, user.Role, user.ID,
 	)
 	if err != nil {
+		if isUniqueViolation(err) {
+			return domain.ErrConflict
+		}
 		return fmt.Errorf("update user: %w", err)
 	}
 	return nil

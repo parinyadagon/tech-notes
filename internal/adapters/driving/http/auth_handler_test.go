@@ -144,3 +144,58 @@ func TestAuthUpdateUserRejectsInvalidIDBeforeService(t *testing.T) {
 		t.Fatal("service UpdateUser should not be called for invalid id")
 	}
 }
+
+func TestAuthUpdateUserRejectsSelfAdminDemotionBeforeService(t *testing.T) {
+	e := echo.New()
+	svc := &authHandlerServiceStub{}
+	h := NewAuthHandler(svc, zap.NewNop())
+	req := httptest.NewRequest(http.MethodPut, "/api/users/8", strings.NewReader(`{"role":"author"}`))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+	c.SetParamNames("id")
+	c.SetParamValues("8")
+	c.Set(middleware.UserContextKey, &domain.User{ID: 8, Role: domain.RoleAdmin})
+
+	err := h.UpdateUser(c)
+	if err == nil {
+		t.Fatal("expected self-demotion error")
+	}
+	httpErr, ok := err.(*echo.HTTPError)
+	if !ok {
+		t.Fatalf("expected echo.HTTPError, got %T", err)
+	}
+	if httpErr.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", httpErr.Code)
+	}
+	if svc.updateUserCalled {
+		t.Fatal("service UpdateUser should not be called for self-demotion")
+	}
+}
+
+func TestAuthDeleteUserRejectsSelfDeleteBeforeService(t *testing.T) {
+	e := echo.New()
+	svc := &authHandlerServiceStub{}
+	h := NewAuthHandler(svc, zap.NewNop())
+	req := httptest.NewRequest(http.MethodDelete, "/api/users/7", nil)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+	c.SetParamNames("id")
+	c.SetParamValues("7")
+	c.Set(middleware.UserContextKey, &domain.User{ID: 7, Role: domain.RoleAdmin})
+
+	err := h.DeleteUser(c)
+	if err == nil {
+		t.Fatal("expected self-delete error")
+	}
+	httpErr, ok := err.(*echo.HTTPError)
+	if !ok {
+		t.Fatalf("expected echo.HTTPError, got %T", err)
+	}
+	if httpErr.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", httpErr.Code)
+	}
+	if svc.deleteUserID != 0 {
+		t.Fatalf("service DeleteUser should not be called for self-delete, got id %d", svc.deleteUserID)
+	}
+}
