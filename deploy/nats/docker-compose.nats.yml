@@ -12,6 +12,12 @@ services:
     volumes:
       - ./nats-server.conf:/etc/nats/nats-server.conf:ro
       - nats-data:/data
+    networks:
+      - tech-notes-net
 
 volumes:
   nats-data:
+
+networks:
+  tech-notes-net:
+    external: true

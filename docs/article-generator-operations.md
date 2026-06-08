@@ -18,7 +18,7 @@ The browser never connects to NATS directly.
 ARTICLE_GENERATOR_ENABLED=true
 ARTICLE_JOB_STALE_AFTER=30m
 ARTICLE_JOB_SWEEP_INTERVAL=1m
-NATS_URL=nats://127.0.0.1:4222
+NATS_URL=nats://nats:4222
 NATS_STREAM=ARTICLE
 NATS_USER=blogx
 NATS_PASSWORD=change-me-local-only
@@ -55,6 +55,63 @@ uv run python nats_worker.py
 
 Do not start a second NATS container from the worker repo when testing the full
 integration. Go and Python must connect to the same NATS runtime.
+
+## VPS Startup
+
+Create the shared private Docker network once:
+
+```bash
+docker network create tech-notes-net
+```
+
+Start NATS:
+
+```bash
+cd /home/g/tech-notes/deploy/nats
+cp .env.nats.example .env
+docker compose --env-file .env -f docker-compose.nats.yml up -d
+```
+
+Use these backend env values:
+
+```env
+ARTICLE_GENERATOR_ENABLED=true
+NATS_URL=nats://nats:4222
+NATS_STREAM=ARTICLE
+NATS_USER=blogx
+NATS_PASSWORD=<same-as-nats-env>
+```
+
+The Python worker must connect to the same NATS server and credentials. If the
+worker runs as a container, attach it to `tech-notes-net`. If it runs directly
+on the VPS host, use `NATS_URL=nats://127.0.0.1:4222`.
+
+## GitHub Actions
+
+This repo includes `Deploy Article Generator NATS`, which deploys only the NATS
+JetStream runtime used by the article generator.
+
+The workflow expects the same VPS secrets as backend deploy:
+
+```text
+VPS_HOST
+VPS_USER
+VPS_SSH_KEY
+BACKEND_DEPLOY_PATH
+```
+
+The VPS must have this file with production NATS credentials:
+
+```text
+<BACKEND_DEPLOY_PATH>/deploy/nats/.env
+```
+
+The workflow copies `deploy/nats/docker-compose.nats.yml` and
+`deploy/nats/nats-server.conf` to the VPS, starts NATS, and checks
+`http://127.0.0.1:8222/healthz`.
+
+The Python worker is not deployed by this repo. Deploy it from the worker repo
+or run it on the VPS with the same `NATS_URL`, `NATS_USER`, and `NATS_PASSWORD`.
 
 ## Health Checks
 
@@ -104,6 +161,7 @@ can show why the job failed.
 
 - `ARTICLE_GENERATOR_ENABLED=true` only where NATS is available.
 - Go backend and Python worker use the same NATS credentials.
+- Go backend and NATS share `tech-notes-net` when running in Docker.
 - NATS data is persisted with the `nats-data` volume or equivalent storage.
 - Worker SQLite state is persisted in the worker deployment.
 - `GET /api/health` returns healthy after deployment.
