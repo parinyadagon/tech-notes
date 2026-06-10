@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, IBM_Plex_Sans_Thai } from "next/font/google";
 import { cookies } from "next/headers";
 import { SITE_URL } from "@/lib/config";
+import { SITE_LANGUAGE, SITE_LOCALE, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PageTransitionProvider } from "@/components/page-transition-provider";
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: "Tech Notes by Parinya - Software notes and lessons",
-    template: "%s - Tech Notes by Parinya",
+    template: `%s - ${SITE_NAME}`,
   },
   description: "Short essays, technical notes, and lessons from building software.",
   icons: {
@@ -42,16 +43,16 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
-    locale: "th_TH",
+    locale: SITE_LOCALE,
     url: "/",
     siteName: "Tech Notes",
-    title: "Tech Notes by Parinya",
+    title: SITE_NAME,
     description: "Short essays, technical notes, and lessons from building software.",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Tech Notes by Parinya" }],
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: SITE_NAME }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Tech Notes by Parinya",
+    title: SITE_NAME,
     description: "Short essays, technical notes, and lessons from building software.",
     images: ["/opengraph-image"],
   },
@@ -73,7 +74,7 @@ export default async function RootLayout({
 
   return (
     <html
-      lang="th"
+      lang={SITE_LANGUAGE}
       className={`${initialThemeClass}${inter.variable} ${jetbrainsMono.variable} ${ibmPlexSansThai.variable} h-full antialiased`}
       style={{ colorScheme: initialColorScheme }}
       suppressHydrationWarning>

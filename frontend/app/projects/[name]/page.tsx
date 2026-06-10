@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight, GitFork } from "lucide-react";
 
 import { SiteShell } from "@/components/site-shell";
 import { getProject, type Project } from "@/lib/api.server";
+import { SITE_URL } from "@/lib/config";
+import { SITE_LANGUAGE, SITE_NAME } from "@/lib/seo";
 
 export const revalidate = 300;
 
@@ -55,6 +58,7 @@ export default async function ProjectPage({
 }: {
   params: Promise<{ name: string }>;
 }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const { name: slug } = await params;
   let project: Project;
 
@@ -63,10 +67,60 @@ export default async function ProjectPage({
   } catch {
     notFound();
   }
+  const projectUrl = `${SITE_URL}/projects/${project.slug}`;
 
   return (
     <SiteShell>
       <article className="mx-auto max-w-3xl px-4 pb-14 pt-8 sm:px-6 sm:pb-16 sm:pt-10 lg:pt-12">
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "CreativeWork",
+                  "@id": `${projectUrl}#project`,
+                  name: project.name,
+                  description: project.description,
+                  url: projectUrl,
+                  inLanguage: SITE_LANGUAGE,
+                  creator: {
+                    "@type": "Person",
+                    name: "Parinya",
+                    url: `${SITE_URL}/about`,
+                  },
+                  isPartOf: {
+                    "@type": "WebSite",
+                    "@id": `${SITE_URL}/#website`,
+                    name: SITE_NAME,
+                  },
+                  sameAs: [project.href, project.demo_href].filter(Boolean),
+                  dateCreated: project.year || undefined,
+                },
+                {
+                  "@type": "BreadcrumbList",
+                  itemListElement: [
+                    {
+                      "@type": "ListItem",
+                      position: 1,
+                      name: "Projects",
+                      item: `${SITE_URL}/projects`,
+                    },
+                    {
+                      "@type": "ListItem",
+                      position: 2,
+                      name: project.name,
+                      item: projectUrl,
+                    },
+                  ],
+                },
+              ],
+            }),
+          }}
+        />
         <Link
           className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
           href="/projects"

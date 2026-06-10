@@ -9,14 +9,11 @@ import { ReadingProgress } from "@/components/reading-progress";
 import { ArticleViewTracker } from "@/components/article-view-tracker";
 import { getArticle, getArticles, type Article } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
+import { getArticleAuthorName, getArticleKeywords, SITE_LANGUAGE, SITE_LOCALE, SITE_NAME } from "@/lib/seo";
 import { ShareButtons } from "@/components/share-buttons";
 import { ArticleContent } from "@/components/post-content";
 
 export const revalidate = 300;
-
-function getArticleAuthorName(article: Article) {
-  return article.author?.username ?? "Parinya";
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -24,13 +21,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const article = await getArticle(slug);
     const description = article.description || `Read ${article.title} on Tech Notes by Parinya.`;
     const authorName = getArticleAuthorName(article);
+    const keywords = getArticleKeywords(article);
     return {
       title: article.title,
       description,
-      keywords: article.seo_keywords,
+      keywords,
       alternates: { canonical: `/articles/${slug}` },
       openGraph: {
         type: "article",
+        locale: SITE_LOCALE,
+        siteName: SITE_NAME,
         title: article.title,
         description,
         url: `/articles/${slug}`,
@@ -87,6 +87,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const articleUrl = `${SITE_URL}/articles/${article.slug}`;
   const articleImageUrl = `${articleUrl}/opengraph-image`;
   const authorName = getArticleAuthorName(article);
+  const keywords = getArticleKeywords(article);
 
   return (
     <SiteShell>
@@ -100,27 +101,56 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "BlogArticle",
-              headline: article.title,
-              description: article.description,
-              datePublished: article.date,
-              dateModified: article.updated_at,
-              url: articleUrl,
-              image: articleImageUrl,
-              mainEntityOfPage: {
-                "@type": "WebPage",
-                "@id": articleUrl,
-              },
-              author: { "@type": "Person", name: authorName, url: `${SITE_URL}/about` },
-              publisher: {
-                "@type": "Organization",
-                name: "Tech Notes by Parinya",
-                logo: {
-                  "@type": "ImageObject",
-                  url: `${SITE_URL}/opengraph-image`,
+              "@graph": [
+                {
+                  "@type": "BlogPosting",
+                  "@id": `${articleUrl}#article`,
+                  headline: article.title,
+                  description: article.description,
+                  datePublished: article.date,
+                  dateModified: article.updated_at,
+                  inLanguage: SITE_LANGUAGE,
+                  url: articleUrl,
+                  image: articleImageUrl,
+                  mainEntityOfPage: {
+                    "@type": "WebPage",
+                    "@id": articleUrl,
+                  },
+                  isPartOf: {
+                    "@type": "Blog",
+                    "@id": `${SITE_URL}/#blog`,
+                    name: SITE_NAME,
+                  },
+                  author: { "@type": "Person", name: authorName, url: `${SITE_URL}/about` },
+                  publisher: {
+                    "@type": "Organization",
+                    name: SITE_NAME,
+                    logo: {
+                      "@type": "ImageObject",
+                      url: `${SITE_URL}/opengraph-image`,
+                    },
+                  },
+                  articleSection: article.tags[0]?.name,
+                  keywords: keywords.join(", "),
                 },
-              },
-              keywords: article.seo_keywords.join(", "),
+                {
+                  "@type": "BreadcrumbList",
+                  itemListElement: [
+                    {
+                      "@type": "ListItem",
+                      position: 1,
+                      name: "Articles",
+                      item: SITE_URL,
+                    },
+                    {
+                      "@type": "ListItem",
+                      position: 2,
+                      name: article.title,
+                      item: articleUrl,
+                    },
+                  ],
+                },
+              ],
             }),
           }}
         />
@@ -162,7 +192,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <ArticleContent source={article.content} />
         <ShareButtons url={articleUrl} title={article.title} />
         {article.series ? (
-          // Series navigation — replaces date-based prev/next
+          // Series navigation replaces date-based prev/next
           <nav aria-label="Series navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">
             {article.series.prev ? (
               <Link

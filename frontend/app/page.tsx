@@ -1,13 +1,52 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { SiteShell } from "@/components/site-shell";
 import { ArticleListSection } from "@/components/article-list-section";
 import { ArticleSearchForm } from "@/components/article-search-form";
 import { getArticles } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
+import { DEFAULT_AUTHOR_NAME, SITE_LANGUAGE, SITE_NAME } from "@/lib/seo";
 
 const PAGE_SIZE = 5;
 
 export const revalidate = 300;
+
+function getListCanonical(page: number, search?: string) {
+  const params = new URLSearchParams();
+  if (page > 1) params.set("page", String(page));
+  if (search) params.set("search", search);
+  const qs = params.toString();
+  return qs ? `/?${qs}` : "/";
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string; search?: string }>;
+}): Promise<Metadata> {
+  const { page: pageParam, search: searchParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam ?? "1") || 1);
+  const search = searchParam?.trim() || undefined;
+
+  if (search) {
+    return {
+      title: `Search results for "${search}"`,
+      description: `Search results for ${search} on ${SITE_NAME}.`,
+      alternates: { canonical: getListCanonical(page, search) },
+      robots: { index: false, follow: true },
+    };
+  }
+
+  if (page > 1) {
+    return {
+      title: `Articles - Page ${page}`,
+      description: `Article archive page ${page} from ${SITE_NAME}.`,
+      alternates: { canonical: getListCanonical(page) },
+    };
+  }
+
+  return { alternates: { canonical: "/" } };
+}
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ page?: string; search?: string }> }) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
@@ -27,17 +66,44 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         dangerouslySetInnerHTML={{
           __html: JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "Blog",
-            name: "Tech Notes",
-            description: "Short essays, technical notes, and lessons from building software.",
-            url: SITE_URL,
-            blogArticle: articles.slice(0, 10).map((article) => ({
-              "@type": "BlogPosting",
-              headline: article.title,
-              description: article.description,
-              datePublished: article.date,
-              url: `${SITE_URL}/articles/${article.slug}`,
-            })),
+            "@graph": [
+              {
+                "@type": "Person",
+                "@id": `${SITE_URL}/about#person`,
+                name: DEFAULT_AUTHOR_NAME,
+                url: `${SITE_URL}/about`,
+              },
+              {
+                "@type": "WebSite",
+                "@id": `${SITE_URL}/#website`,
+                name: SITE_NAME,
+                url: SITE_URL,
+                inLanguage: SITE_LANGUAGE,
+                publisher: { "@id": `${SITE_URL}/about#person` },
+                potentialAction: {
+                  "@type": "SearchAction",
+                  target: `${SITE_URL}/?search={search_term_string}`,
+                  "query-input": "required name=search_term_string",
+                },
+              },
+              {
+                "@type": "Blog",
+                "@id": `${SITE_URL}/#blog`,
+                name: SITE_NAME,
+                description: "Short essays, technical notes, and lessons from building software.",
+                url: SITE_URL,
+                inLanguage: SITE_LANGUAGE,
+                publisher: { "@id": `${SITE_URL}/about#person` },
+                blogArticle: articles.slice(0, 10).map((article) => ({
+                  "@type": "BlogPosting",
+                  headline: article.title,
+                  description: article.description,
+                  datePublished: article.date,
+                  dateModified: article.updated_at,
+                  url: `${SITE_URL}/articles/${article.slug}`,
+                })),
+              },
+            ],
           }),
         }}
       />

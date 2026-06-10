@@ -84,7 +84,7 @@ export function Pagination({ currentPage, totalPages, to, query, onPageChange, p
         {items.map((item, idx) =>
           item === "ellipsis" ? (
             <span key={`ellipsis-${idx}`} className="px-1 font-mono text-xs text-muted-foreground">
-              …
+              ...
             </span>
           ) : (
             isClientControlled ? (
