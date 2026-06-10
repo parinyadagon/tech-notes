@@ -190,7 +190,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           )}
         </header>
         <ArticleContent source={article.content} />
-        <ShareButtons url={articleUrl} title={article.title} />
+        <ShareButtons url={articleUrl} />
         {article.series ? (
           // Series navigation replaces date-based prev/next
           <nav aria-label="Series navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">

@@ -101,7 +101,7 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
           )}
         </header>
         <ArticleContent source={article.content} />
-        <ShareButtons url={`${SITE_URL}/articles/${article.slug}`} title={article.title} />
+        <ShareButtons url={`${SITE_URL}/articles/${article.slug}`} />
         {article.series ? (
           <nav aria-label="Series navigation" className="mt-16 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2 sm:gap-6">
             {article.series.prev ? (

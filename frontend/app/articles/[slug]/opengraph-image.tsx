@@ -1,21 +1,27 @@
 import { ImageResponse } from "next/og";
 import { getArticle } from "@/lib/api.server";
-import { getArticleAuthorName, SITE_NAME } from "@/lib/seo";
+import { DEFAULT_AUTHOR_NAME, getArticleAuthorName, SITE_NAME } from "@/lib/seo";
 
 export const alt = SITE_NAME;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default async function Image({ params }: { params: { slug: string } }) {
+function getImageDescription(title: string, description?: string) {
+  const text = description?.trim() || `Read ${title} on ${SITE_NAME}.`;
+  return text.length > 170 ? `${text.slice(0, 167).trim()}...` : text;
+}
+
+export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   let title = SITE_NAME;
-  let description = "";
-  let author = "Parinya";
+  let description = "Personal technical notes on software development.";
+  let author = DEFAULT_AUTHOR_NAME;
   let date = "";
 
   try {
-    const article = await getArticle(params.slug);
+    const { slug } = await params;
+    const article = await getArticle(slug);
     title = article.title;
-    description = article.description;
+    description = getImageDescription(article.title, article.description);
     author = getArticleAuthorName(article);
     date = new Date(article.date).toLocaleDateString("th-TH", {
       day: "numeric",
@@ -79,7 +85,7 @@ export default async function Image({ params }: { params: { slug: string } }) {
           margin: 0,
           marginTop: 36,
         }}>
-        {date ? `By ${author} / ${date}` : `By ${author}`}
+        {date ? `${author} / ${date}` : author}
       </p>
     </div>,
     { ...size },

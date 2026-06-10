@@ -6,9 +6,10 @@ import type { ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight, GitFork } from "lucide-react";
 
 import { SiteShell } from "@/components/site-shell";
+import { ShareButtons } from "@/components/share-buttons";
 import { getProject, type Project } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
-import { SITE_LANGUAGE, SITE_NAME } from "@/lib/seo";
+import { DEFAULT_AUTHOR_NAME, SITE_LANGUAGE, SITE_LOCALE, SITE_NAME } from "@/lib/seo";
 
 export const revalidate = 300;
 
@@ -29,12 +30,14 @@ export async function generateMetadata({
       description,
       alternates: { canonical: `/projects/${project.slug}` },
       openGraph: {
-        title: `${project.name} - Tech Notes`,
+        locale: SITE_LOCALE,
+        siteName: SITE_NAME,
+        title: project.name,
         description,
         url: `/projects/${project.slug}`,
         images: [
           {
-            url: "/opengraph-image",
+            url: `/projects/${project.slug}/opengraph-image`,
             width: 1200,
             height: 630,
             alt: project.name,
@@ -43,9 +46,9 @@ export async function generateMetadata({
       },
       twitter: {
         card: "summary_large_image",
-        title: `${project.name} - Tech Notes`,
+        title: project.name,
         description,
-        images: ["/opengraph-image"],
+        images: [`/projects/${project.slug}/opengraph-image`],
       },
     };
   } catch {
@@ -68,6 +71,7 @@ export default async function ProjectPage({
     notFound();
   }
   const projectUrl = `${SITE_URL}/projects/${project.slug}`;
+  const projectDescription = project.description || `Project notes for ${project.name}.`;
 
   return (
     <SiteShell>
@@ -84,12 +88,13 @@ export default async function ProjectPage({
                   "@type": "CreativeWork",
                   "@id": `${projectUrl}#project`,
                   name: project.name,
-                  description: project.description,
+                  description: projectDescription,
                   url: projectUrl,
                   inLanguage: SITE_LANGUAGE,
+                  image: `${projectUrl}/opengraph-image`,
                   creator: {
                     "@type": "Person",
-                    name: "Parinya",
+                    name: DEFAULT_AUTHOR_NAME,
                     url: `${SITE_URL}/about`,
                   },
                   isPartOf: {
@@ -162,9 +167,10 @@ export default async function ProjectPage({
 
         <div className="rounded-lg border border-border/50 bg-card p-5 sm:p-6">
           <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-            {project.description || "No description published yet."}
+            {projectDescription}
           </p>
         </div>
+        <ShareButtons url={projectUrl} />
       </article>
     </SiteShell>
   );
