@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Link2, Check } from "lucide-react";
+import { Link2, Check, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface ShareButtonsProps {
@@ -22,10 +22,24 @@ export function ShareButtons({ url }: ShareButtonsProps) {
     }
   };
 
+  const handleNativeShare = async () => {
+    if (typeof navigator.share !== "function") {
+      toast.error("Share sheet is not available in this browser");
+      return;
+    }
+
+    try {
+      await navigator.share({ url });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      toast.error("Could not open share sheet");
+    }
+  };
+
   const tweetUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}`;
   const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-  const threadsUrl = `https://www.threads.net/intent/article?text=${encodeURIComponent(url)}`;
+  const threadsUrl = `https://www.threads.net/intent/post?text=${encodeURIComponent(url)}`;
   const blueskyUrl = `https://bsky.app/intent/compose?text=${encodeURIComponent(url)}`;
 
   const btnClass =
@@ -38,6 +52,10 @@ export function ShareButtons({ url }: ShareButtonsProps) {
         <button onClick={handleCopy} className={btnClass}>
           {copied ? <Check size={12} /> : <Link2 size={12} />}
           {copied ? "Copied!" : "Copy link"}
+        </button>
+        <button onClick={handleNativeShare} className={btnClass}>
+          <Share2 size={12} />
+          System
         </button>
         <a href={tweetUrl} target="_blank" rel="noopener noreferrer" className={btnClass}>
           <XIcon />X
