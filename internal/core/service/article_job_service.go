@@ -181,7 +181,8 @@ func (s *articleJobService) HandleDone(ctx context.Context, subject string, payl
 			_ = s.jobRepo.MarkFailed(ctx, event.JobID, "failed to save generated article")
 			return err
 		}
-		if err := s.jobRepo.MarkCompleted(ctx, event.JobID, articleID, articleSlug); err != nil {
+		slugSuggestion := strings.TrimSpace(event.SlugSuggestion)
+		if err := s.jobRepo.MarkCompleted(ctx, event.JobID, articleID, articleSlug, slugSuggestion, event.BriefSummary); err != nil {
 			return err
 		}
 	case "failed":

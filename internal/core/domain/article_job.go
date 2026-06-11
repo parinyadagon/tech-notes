@@ -24,22 +24,36 @@ const (
 	ArticleJobEventTypeInvalid  ArticleJobEventType = "invalid"
 )
 
+type ArticleBriefSummary struct {
+	Audience      string   `json:"audience"`
+	ReaderLevel   string   `json:"reader_level"`
+	Mood          string   `json:"mood"`
+	Tone          string   `json:"tone"`
+	Depth         string   `json:"depth"`
+	OutlineStyle  string   `json:"outline_style"`
+	ContentGoal   string   `json:"content_goal"`
+	SEOIntent     string   `json:"seo_intent"`
+	SpecialFormat []string `json:"special_format"`
+}
+
 type ArticleJob struct {
-	JobID           string           `json:"job_id"`
-	Topic           string           `json:"topic"`
-	Category        string           `json:"category"`
-	Language        string           `json:"language"`
-	Instructions    string           `json:"instructions"`
-	Status          ArticleJobStatus `json:"status"`
-	CurrentStep     string           `json:"current_step"`
-	ProgressPct     int              `json:"progress_pct"`
-	Error           string           `json:"error"`
-	ArticleID       *uint            `json:"article_id,omitempty"`
-	ArticleSlug     string           `json:"article_slug,omitempty"`
-	CreatedByUserID *uint            `json:"created_by_user_id,omitempty"`
-	CreatedAt       time.Time        `json:"created_at"`
-	UpdatedAt       time.Time        `json:"updated_at"`
-	FinishedAt      *time.Time       `json:"finished_at,omitempty"`
+	JobID           string               `json:"job_id"`
+	Topic           string               `json:"topic"`
+	Category        string               `json:"category"`
+	Language        string               `json:"language"`
+	Instructions    string               `json:"instructions"`
+	Status          ArticleJobStatus     `json:"status"`
+	CurrentStep     string               `json:"current_step"`
+	ProgressPct     int                  `json:"progress_pct"`
+	Error           string               `json:"error"`
+	ArticleID       *uint                `json:"article_id,omitempty"`
+	ArticleSlug     string               `json:"article_slug,omitempty"`
+	SlugSuggestion  string               `json:"slug_suggestion,omitempty"`
+	BriefSummary    *ArticleBriefSummary `json:"brief_summary,omitempty"`
+	CreatedByUserID *uint                `json:"created_by_user_id,omitempty"`
+	CreatedAt       time.Time            `json:"created_at"`
+	UpdatedAt       time.Time            `json:"updated_at"`
+	FinishedAt      *time.Time           `json:"finished_at,omitempty"`
 }
 
 type ArticleJobEvent struct {
@@ -80,17 +94,19 @@ type ArticleProgressEvent struct {
 }
 
 type ArticleDoneEvent struct {
-	SchemaVersion string    `json:"schema_version"`
-	JobID         string    `json:"job_id"`
-	Language      string    `json:"language"`
-	Status        string    `json:"status"`
-	Markdown      string    `json:"markdown"`
-	Title         string    `json:"title"`
-	Description   string    `json:"description"`
-	Keywords      []string  `json:"keywords"`
-	Tags          []string  `json:"tags"`
-	Date          string    `json:"date"`
-	OutputPath    string    `json:"output_path"`
-	Error         string    `json:"error"`
-	Timestamp     time.Time `json:"ts"`
+	SchemaVersion  string               `json:"schema_version"`
+	JobID          string               `json:"job_id"`
+	Language       string               `json:"language"`
+	Status         string               `json:"status"`
+	Markdown       string               `json:"markdown"`
+	Title          string               `json:"title"`
+	Description    string               `json:"description"`
+	Keywords       []string             `json:"keywords"`
+	Tags           []string             `json:"tags"`
+	Date           string               `json:"date"`
+	SlugSuggestion string               `json:"slug_suggestion"`
+	BriefSummary   *ArticleBriefSummary `json:"brief_summary,omitempty"`
+	OutputPath     string               `json:"output_path"`
+	Error          string               `json:"error"`
+	Timestamp      time.Time            `json:"ts"`
 }

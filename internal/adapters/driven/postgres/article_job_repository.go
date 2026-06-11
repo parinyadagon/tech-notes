@@ -70,7 +70,7 @@ func (r *articleJobRepository) List(ctx context.Context, page, limit int, status
 	limitPlaceholder := fmt.Sprintf("$%d", len(args)+1)
 	offsetPlaceholder := fmt.Sprintf("$%d", len(args)+2)
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, created_by_user_id, created_at, updated_at, finished_at
+		`SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, created_by_user_id, created_at, updated_at, finished_at
 		 FROM article_jobs`+where+` ORDER BY created_at DESC LIMIT `+limitPlaceholder+` OFFSET `+offsetPlaceholder,
 		append(append([]any{}, args...), limit, offset)...,
 	)
@@ -102,7 +102,7 @@ func (r *articleJobRepository) FindByIDForAuthor(ctx context.Context, jobID stri
 }
 
 func (r *articleJobRepository) findByID(ctx context.Context, jobID string, authorID *uint) (*domain.ArticleJob, error) {
-	query := `SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, created_by_user_id, created_at, updated_at, finished_at
+	query := `SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, created_by_user_id, created_at, updated_at, finished_at
 		 FROM article_jobs WHERE job_id=$1`
 	args := []any{jobID}
 	if authorID != nil {
@@ -185,12 +185,16 @@ func (r *articleJobRepository) UpdateProgress(ctx context.Context, jobID, curren
 	return nil
 }
 
-func (r *articleJobRepository) MarkCompleted(ctx context.Context, jobID string, articleID uint, articleSlug string) error {
+func (r *articleJobRepository) MarkCompleted(ctx context.Context, jobID string, articleID uint, articleSlug string, slugSuggestion string, briefSummary *domain.ArticleBriefSummary) error {
+	briefSummaryJSON, err := marshalBriefSummary(briefSummary)
+	if err != nil {
+		return err
+	}
 	res, err := r.db.ExecContext(ctx,
 		`UPDATE article_jobs
-		 SET status='completed', progress_pct=100, current_step='completed', error='', article_id=$2, article_slug=$3, updated_at=NOW(), finished_at=NOW()
+		 SET status='completed', progress_pct=100, current_step='completed', error='', article_id=$2, article_slug=$3, slug_suggestion=$4, brief_summary=$5, updated_at=NOW(), finished_at=NOW()
 		 WHERE job_id=$1 AND status NOT IN ('completed', 'failed')`,
-		jobID, articleID, articleSlug,
+		jobID, articleID, articleSlug, slugSuggestion, briefSummaryJSON,
 	)
 	if err != nil {
 		return fmt.Errorf("mark article job completed: %w", err)
@@ -303,6 +307,8 @@ func scanArticleJob(scanner articleJobScanner) (*domain.ArticleJob, error) {
 	job := &domain.ArticleJob{}
 	var articleID sql.NullInt64
 	var articleSlug sql.NullString
+	var slugSuggestion sql.NullString
+	var briefSummary []byte
 	var createdBy sql.NullInt64
 	var finishedAt sql.NullTime
 	if err := scanner.Scan(
@@ -317,6 +323,8 @@ func scanArticleJob(scanner articleJobScanner) (*domain.ArticleJob, error) {
 		&job.Error,
 		&articleID,
 		&articleSlug,
+		&slugSuggestion,
+		&briefSummary,
 		&createdBy,
 		&job.CreatedAt,
 		&job.UpdatedAt,
@@ -331,6 +339,15 @@ func scanArticleJob(scanner articleJobScanner) (*domain.ArticleJob, error) {
 	if articleSlug.Valid {
 		job.ArticleSlug = articleSlug.String
 	}
+	if slugSuggestion.Valid {
+		job.SlugSuggestion = slugSuggestion.String
+	}
+	if len(briefSummary) > 0 && json.Valid(briefSummary) {
+		var summary domain.ArticleBriefSummary
+		if err := json.Unmarshal(briefSummary, &summary); err == nil {
+			job.BriefSummary = &summary
+		}
+	}
 	if createdBy.Valid {
 		id := uint(createdBy.Int64)
 		job.CreatedByUserID = &id
@@ -339,6 +356,17 @@ func scanArticleJob(scanner articleJobScanner) (*domain.ArticleJob, error) {
 		job.FinishedAt = &finishedAt.Time
 	}
 	return job, nil
+}
+
+func marshalBriefSummary(summary *domain.ArticleBriefSummary) (any, error) {
+	if summary == nil {
+		return nil, nil
+	}
+	data, err := json.Marshal(summary)
+	if err != nil {
+		return nil, fmt.Errorf("marshal article job brief summary: %w", err)
+	}
+	return data, nil
 }
 
 func scanArticleJobEvent(scanner articleJobScanner) (*domain.ArticleJobEvent, error) {

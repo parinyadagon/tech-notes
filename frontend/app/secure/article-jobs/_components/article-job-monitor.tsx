@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AlertTriangle, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { buttonVariants } from "@/components/ui/button";
-import type { ArticleJob, ArticleJobEvent } from "@/lib/api.server";
+import type { ArticleBriefSummary, ArticleJob, ArticleJobEvent } from "@/lib/api.server";
 
 type DonePayload = {
   status?: string;
@@ -13,6 +13,8 @@ type DonePayload = {
   description?: string;
   tags?: string[];
   keywords?: string[];
+  slug_suggestion?: string;
+  brief_summary?: ArticleBriefSummary;
   error?: string;
 };
 
@@ -68,6 +70,9 @@ export function ArticleJobMonitor({ initialJob }: { initialJob: ArticleJob }) {
     const done = [...events].reverse().find((event) => event.event_type === "done");
     return (done?.payload_json ?? {}) as DonePayload;
   }, [events]);
+  const slugSuggestion = job.slug_suggestion || lastDone.slug_suggestion || "";
+  const briefSummary = job.brief_summary || lastDone.brief_summary;
+  const briefProfile = formatBriefProfile(briefSummary);
 
   return (
     <div className="space-y-6">
@@ -93,6 +98,14 @@ export function ArticleJobMonitor({ initialJob }: { initialJob: ArticleJob }) {
         <div className="rounded-md border border-border p-4">
           <h3 className="text-sm font-medium text-foreground">{lastDone.title || "Generated draft saved"}</h3>
           {lastDone.description && <p className="mt-2 text-sm text-muted-foreground">{lastDone.description}</p>}
+          {briefProfile && <p className="mt-3 text-sm text-muted-foreground">Brief: {briefProfile}</p>}
+          {briefSummary?.tone && <p className="mt-1 text-sm text-muted-foreground">Tone: {briefSummary.tone}</p>}
+          {briefSummary?.mood && <p className="mt-1 text-sm text-muted-foreground">Mood: {briefSummary.mood}</p>}
+          {slugSuggestion && (
+            <p className="mt-3 break-all font-mono text-xs text-muted-foreground">
+              Suggested slug: {slugSuggestion}
+            </p>
+          )}
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {job.article_slug && (
               <Link href={`/secure/articles/${job.article_slug}`} className={buttonVariants({ size: "sm", variant: "outline", className: "w-full sm:w-auto" })}>
@@ -140,4 +153,9 @@ async function refreshJob(jobId: string): Promise<ArticleJob | null> {
   if (!res.ok) return null;
   const body = (await res.json()) as { data: ArticleJob };
   return body.data;
+}
+
+function formatBriefProfile(summary?: ArticleBriefSummary): string {
+  if (!summary) return "";
+  return [summary.outline_style, summary.depth, summary.reader_level, summary.content_goal].filter(Boolean).join(" / ");
 }

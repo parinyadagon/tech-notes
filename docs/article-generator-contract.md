@@ -93,6 +93,7 @@ Python publishes to `article.progress.{job_id}`.
 Dashboard-friendly step names:
 
 - `received`
+- `brief`
 - `research`
 - `outline`
 - `draft`
@@ -119,6 +120,18 @@ Completed:
   "keywords": ["nats", "jetstream"],
   "tags": ["go", "backend"],
   "date": "2026-05-31",
+  "slug_suggestion": "decoupled-workers-with-jetstream",
+  "brief_summary": {
+    "audience": "backend engineers",
+    "reader_level": "intermediate",
+    "mood": "confident, practical, curious",
+    "tone": "clear, technically aware, friendly but credible",
+    "depth": "practical",
+    "outline_style": "how_to",
+    "content_goal": "teach",
+    "seo_intent": "informational",
+    "special_format": ["checklist"]
+  },
   "output_path": "output/article.md",
   "error": "",
   "ts": "2026-05-31T10:05:00Z"
@@ -139,6 +152,8 @@ Failed:
   "keywords": [],
   "tags": [],
   "date": "",
+  "slug_suggestion": "",
+  "brief_summary": {},
   "output_path": "",
   "error": "model validation failed",
   "ts": "2026-05-31T10:05:00Z"
@@ -156,4 +171,9 @@ without publishing a done event.
 - `keywords` are SEO metadata only. Go stores them on the article as
   `seo_keywords` and uses them for metadata/JSON-LD, but they are not displayed
   as visible tags.
+- `slug_suggestion` is informational job metadata. Go stores it on the article
+  job for review, but it does not replace the final unique article slug.
+- `brief_summary` is a compact review snapshot of the internal Article Brief.
+  Go stores it on the article job for review, but it must not include the full
+  brief object, internal constraints, or evidence packs.
 - The job `category` may be added as a visible tag by Go.

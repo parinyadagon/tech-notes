@@ -1,0 +1,3 @@
+ALTER TABLE article_jobs
+    ADD COLUMN IF NOT EXISTS slug_suggestion TEXT NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS brief_summary JSONB NULL;

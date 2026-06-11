@@ -63,6 +63,18 @@ export type Article = {
 
 export type ArticleJobStatus = "pending" | "running" | "completed" | "failed";
 
+export type ArticleBriefSummary = {
+  audience?: string;
+  reader_level?: string;
+  mood?: string;
+  tone?: string;
+  depth?: string;
+  outline_style?: string;
+  content_goal?: string;
+  seo_intent?: string;
+  special_format?: string[];
+};
+
 export type ArticleJob = {
   job_id: string;
   topic: string;
@@ -75,6 +87,8 @@ export type ArticleJob = {
   error: string;
   article_id?: number;
   article_slug?: string;
+  slug_suggestion?: string;
+  brief_summary?: ArticleBriefSummary;
   created_by_user_id?: number;
   created_at: string;
   updated_at: string;

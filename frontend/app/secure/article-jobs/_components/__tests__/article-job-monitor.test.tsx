@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ArticleJobMonitor } from "../article-job-monitor";
 import type { ArticleJob, ArticleJobEvent } from "@/lib/api.server";
@@ -69,6 +69,27 @@ describe("ArticleJobMonitor", () => {
     expect(FakeEventSource.instances[0]?.withCredentials).toBe(true);
   });
 
+  it("updates the visible progress for brief events", async () => {
+    render(<ArticleJobMonitor initialJob={initialJob} />);
+
+    act(() => {
+      FakeEventSource.instances[0].emit("article-job-event", {
+        id: 1,
+        job_id: "job-1",
+        event_type: "progress",
+        subject: "article.progress.job-1",
+        payload_json: { step: "brief", label: "Interpreting article brief", pct: 15 },
+        error: "",
+        created_at: "2026-01-01T00:00:01Z",
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Interpreting article brief").length).toBeGreaterThan(0);
+      expect(screen.getByText("15%")).toBeInTheDocument();
+    });
+  });
+
   it("refreshes completed jobs through the same-origin proxy", async () => {
     render(<ArticleJobMonitor initialJob={initialJob} />);
 
@@ -88,5 +109,32 @@ describe("ArticleJobMonitor", () => {
         cache: "no-store",
       });
     });
+  });
+
+  it("shows informational metadata for completed jobs", () => {
+    render(
+      <ArticleJobMonitor
+        initialJob={{
+          ...initialJob,
+          status: "completed",
+          progress_pct: 100,
+          article_slug: "generated-draft",
+          slug_suggestion: "generated-go-guide",
+          brief_summary: {
+            outline_style: "how_to",
+            depth: "deep_dive",
+            reader_level: "advanced",
+            content_goal: "teach",
+            tone: "direct",
+            mood: "practical",
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Brief: how_to / deep_dive / advanced / teach")).toBeInTheDocument();
+    expect(screen.getByText("Tone: direct")).toBeInTheDocument();
+    expect(screen.getByText("Mood: practical")).toBeInTheDocument();
+    expect(screen.getByText("Suggested slug: generated-go-guide")).toBeInTheDocument();
   });
 });

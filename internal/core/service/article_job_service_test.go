@@ -67,7 +67,7 @@ func (r *fakeArticleJobRepo) UpdateProgress(_ context.Context, jobID, currentSte
 	return nil
 }
 
-func (r *fakeArticleJobRepo) MarkCompleted(_ context.Context, jobID string, articleID uint, articleSlug string) error {
+func (r *fakeArticleJobRepo) MarkCompleted(_ context.Context, jobID string, articleID uint, articleSlug string, slugSuggestion string, briefSummary *domain.ArticleBriefSummary) error {
 	job := r.jobs[jobID]
 	if job == nil {
 		return domain.ErrNotFound
@@ -79,6 +79,11 @@ func (r *fakeArticleJobRepo) MarkCompleted(_ context.Context, jobID string, arti
 	job.ProgressPct = 100
 	job.ArticleID = &articleID
 	job.ArticleSlug = articleSlug
+	job.SlugSuggestion = slugSuggestion
+	if briefSummary != nil {
+		summary := *briefSummary
+		job.BriefSummary = &summary
+	}
 	return nil
 }
 
@@ -227,6 +232,28 @@ func TestArticleJobProgressUpdatesRunningState(t *testing.T) {
 	}
 }
 
+func TestArticleJobProgressAcceptsBriefStep(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Status: domain.ArticleJobStatusPending}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	payload := json.RawMessage(`{"schema_version":"article-generator.v1","job_id":"job-1","step":"brief","label":"Interpreting article brief","pct":15}`)
+	err := svc.HandleProgress(context.Background(), "article.progress.job-1", payload, domain.ArticleProgressEvent{
+		SchemaVersion: domain.ArticleGeneratorSchemaVersion,
+		JobID:         "job-1",
+		Step:          "brief",
+		Label:         "Interpreting article brief",
+		Pct:           15,
+	})
+	if err != nil {
+		t.Fatalf("HandleProgress returned error: %v", err)
+	}
+	job := jobRepo.jobs["job-1"]
+	if job.Status != domain.ArticleJobStatusRunning || job.CurrentStep != "Interpreting article brief" || job.ProgressPct != 15 {
+		t.Fatalf("expected brief progress to update running job, got %#v", job)
+	}
+}
+
 func TestArticleJobDoneCompletedCreatesDraftArticleFromPendingJob(t *testing.T) {
 	jobRepo := newFakeArticleJobRepo()
 	authorID := uint(7)
@@ -235,15 +262,24 @@ func TestArticleJobDoneCompletedCreatesDraftArticleFromPendingJob(t *testing.T) 
 	categoryRepo := &fakeCategoryRepo{}
 	svc := NewArticleJobService(jobRepo, articleRepo, categoryRepo, &fakeArticleQueue{})
 
-	payload := json.RawMessage(`{"schema_version":"article-generator.v1","job_id":"job-1","status":"completed","markdown":"# Hi","title":"Generated","keywords":["golang best practices"],"tags":["go"]}`)
+	payload := json.RawMessage(`{"schema_version":"article-generator.v1","job_id":"job-1","status":"completed","markdown":"# Hi","title":"Generated","keywords":["golang best practices"],"tags":["go"],"slug_suggestion":" generated-go-guide ","brief_summary":{"audience":"Go developers","reader_level":"advanced","outline_style":"how_to","depth":"deep_dive","content_goal":"teach","seo_intent":"informational"}}`)
 	err := svc.HandleDone(context.Background(), "article.done.job-1", payload, domain.ArticleDoneEvent{
-		SchemaVersion: domain.ArticleGeneratorSchemaVersion,
-		JobID:         "job-1",
-		Status:        "completed",
-		Markdown:      "# Hi",
-		Title:         "Generated",
-		Keywords:      []string{"golang best practices"},
-		Tags:          []string{"go"},
+		SchemaVersion:  domain.ArticleGeneratorSchemaVersion,
+		JobID:          "job-1",
+		Status:         "completed",
+		Markdown:       "# Hi",
+		Title:          "Generated",
+		Keywords:       []string{"golang best practices"},
+		Tags:           []string{"go"},
+		SlugSuggestion: " generated-go-guide ",
+		BriefSummary: &domain.ArticleBriefSummary{
+			Audience:     "Go developers",
+			ReaderLevel:  "advanced",
+			OutlineStyle: "how_to",
+			Depth:        "deep_dive",
+			ContentGoal:  "teach",
+			SEOIntent:    "informational",
+		},
 	})
 	if err != nil {
 		t.Fatalf("HandleDone returned error: %v", err)
@@ -253,6 +289,12 @@ func TestArticleJobDoneCompletedCreatesDraftArticleFromPendingJob(t *testing.T) 
 	}
 	if jobRepo.jobs["job-1"].Status != domain.ArticleJobStatusCompleted || jobRepo.jobs["job-1"].ArticleSlug == "" {
 		t.Fatalf("expected completed job with article slug, got %#v", jobRepo.jobs["job-1"])
+	}
+	if jobRepo.jobs["job-1"].SlugSuggestion != "generated-go-guide" {
+		t.Fatalf("expected informational slug suggestion to be stored, got %#v", jobRepo.jobs["job-1"].SlugSuggestion)
+	}
+	if jobRepo.jobs["job-1"].BriefSummary == nil || jobRepo.jobs["job-1"].BriefSummary.OutlineStyle != "how_to" {
+		t.Fatalf("expected brief summary to be stored, got %#v", jobRepo.jobs["job-1"].BriefSummary)
 	}
 	if len(categoryRepo.synced) == 0 {
 		t.Fatal("expected generated tags to be synced")
