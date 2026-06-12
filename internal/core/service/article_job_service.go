@@ -98,6 +98,14 @@ func (s *articleJobService) Get(ctx context.Context, jobID string, callerID uint
 	return s.jobRepo.FindByIDForAuthor(ctx, jobID, callerID)
 }
 
+func (s *articleJobService) GetByArticleSlug(ctx context.Context, articleSlug string, callerID uint, callerRole domain.Role) (*domain.ArticleJob, error) {
+	var authorID *uint
+	if callerRole != domain.RoleAdmin {
+		authorID = &callerID
+	}
+	return s.jobRepo.FindByArticleSlug(ctx, strings.TrimSpace(articleSlug), authorID)
+}
+
 func (s *articleJobService) ListEvents(ctx context.Context, jobID string, callerID uint, callerRole domain.Role) ([]*domain.ArticleJobEvent, error) {
 	if _, err := s.Get(ctx, jobID, callerID, callerRole); err != nil {
 		return nil, err

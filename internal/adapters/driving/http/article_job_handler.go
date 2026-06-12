@@ -70,6 +70,15 @@ func (h *ArticleJobHandler) Get(c echo.Context) error {
 	return httphelper.OK(c, job)
 }
 
+func (h *ArticleJobHandler) GetByArticleSlug(c echo.Context) error {
+	user := middleware.CurrentUser(c)
+	job, err := h.articleJobSvc.GetByArticleSlug(c.Request().Context(), c.Param("slug"), user.ID, user.Role)
+	if err != nil {
+		return httphelper.HandleError(c, err)
+	}
+	return httphelper.OK(c, job)
+}
+
 func (h *ArticleJobHandler) Events(c echo.Context) error {
 	user := middleware.CurrentUser(c)
 	jobID := c.Param("job_id")

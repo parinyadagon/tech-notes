@@ -368,6 +368,11 @@ export async function getArticleJob(jobId: string): Promise<ArticleJob> {
   return res.data;
 }
 
+export async function getArticleJobByArticleSlug(slug: string): Promise<ArticleJob> {
+  const res = await serverFetch<ApiResponse<ArticleJob>>(`/api/article-jobs/by-article/${encodeURIComponent(slug)}`);
+  return res.data;
+}
+
 // ---------------------------------------------------------------------------
 // Projects
 // ---------------------------------------------------------------------------

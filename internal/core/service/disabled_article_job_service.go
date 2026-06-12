@@ -29,6 +29,10 @@ func (s *disabledArticleJobService) Get(context.Context, string, uint, domain.Ro
 	return nil, generatorDisabledError()
 }
 
+func (s *disabledArticleJobService) GetByArticleSlug(context.Context, string, uint, domain.Role) (*domain.ArticleJob, error) {
+	return nil, generatorDisabledError()
+}
+
 func (s *disabledArticleJobService) ListEvents(context.Context, string, uint, domain.Role) ([]*domain.ArticleJobEvent, error) {
 	return nil, generatorDisabledError()
 }

@@ -132,3 +132,66 @@ func TestArticleJobRepositoryFindByIDScansInformationalMetadata(t *testing.T) {
 		t.Fatalf("unmet sql expectations: %v", err)
 	}
 }
+
+func TestArticleJobRepositoryFindByArticleSlugFiltersByAuthor(t *testing.T) {
+	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
+	if err != nil {
+		t.Fatalf("new sql mock: %v", err)
+	}
+	defer db.Close()
+
+	now := time.Date(2026, 6, 12, 9, 0, 0, 0, time.UTC)
+	authorID := uint(7)
+	mock.ExpectQuery(`SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, created_by_user_id, created_at, updated_at, finished_at
+		 FROM article_jobs WHERE article_slug=$1 AND created_by_user_id=$2 ORDER BY finished_at DESC NULLS LAST, updated_at DESC LIMIT 1`).
+		WithArgs("generated-draft", authorID).
+		WillReturnRows(sqlmock.NewRows([]string{
+			"job_id",
+			"topic",
+			"category",
+			"language",
+			"instructions",
+			"status",
+			"current_step",
+			"progress_pct",
+			"error",
+			"article_id",
+			"article_slug",
+			"slug_suggestion",
+			"brief_summary",
+			"created_by_user_id",
+			"created_at",
+			"updated_at",
+			"finished_at",
+		}).AddRow(
+			"job-1",
+			"Generated",
+			"tech",
+			"en",
+			"Write a how-to",
+			string(domain.ArticleJobStatusCompleted),
+			"completed",
+			100,
+			"",
+			uint(42),
+			"generated-draft",
+			"generated-go-guide",
+			[]byte(`{"tone":"clear"}`),
+			authorID,
+			now,
+			now,
+			now,
+		))
+
+	repo := NewArticleJobRepository(db)
+	job, err := repo.FindByArticleSlug(context.Background(), "generated-draft", &authorID)
+	if err != nil {
+		t.Fatalf("FindByArticleSlug returned error: %v", err)
+	}
+	if job.JobID != "job-1" || job.BriefSummary == nil || job.BriefSummary.Tone != "clear" {
+		t.Fatalf("unexpected job: %#v", job)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet sql expectations: %v", err)
+	}
+}

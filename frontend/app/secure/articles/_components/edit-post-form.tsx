@@ -2,9 +2,9 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Eye } from "lucide-react";
+import { ArrowLeft, Eye, Sparkles } from "lucide-react";
 import { updateArticleAction } from "@/app/actions/articles";
-import type { Article } from "@/lib/api.server";
+import type { Article, ArticleBriefSummary, ArticleJob } from "@/lib/api.server";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +22,55 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-export function EditArticleForm({ article }: { article: Article }) {
+function BriefSummaryPanel({ job }: { job: ArticleJob }) {
+  const summary = job.brief_summary;
+  if (!summary) return null;
+
+  const profile = [
+    ["Audience", summary.audience],
+    ["Reader", summary.reader_level],
+    ["Goal", summary.content_goal],
+    ["SEO intent", summary.seo_intent],
+    ["Depth", summary.depth],
+    ["Outline", summary.outline_style],
+  ].filter(([, value]) => Boolean(value));
+  const specialFormat = formatSpecialFormat(summary);
+
+  return (
+    <section className="rounded-md border border-border p-4">
+      <div className="flex items-start gap-3">
+        <Sparkles size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <h3 className="text-sm font-medium text-foreground">Generator brief</h3>
+            <Link href={`/secure/article-jobs/${job.job_id}`} className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground">
+              View job
+            </Link>
+          </div>
+          {profile.length > 0 && (
+            <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {profile.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+                  <dd className="mt-1 text-sm text-foreground">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {summary.tone && <p className="mt-3 text-sm text-muted-foreground">Tone: {summary.tone}</p>}
+          {summary.mood && <p className="mt-1 text-sm text-muted-foreground">Mood: {summary.mood}</p>}
+          {specialFormat && <p className="mt-1 text-sm text-muted-foreground">Format: {specialFormat}</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function formatSpecialFormat(summary: ArticleBriefSummary): string {
+  return summary.special_format?.filter(Boolean).join(", ") ?? "";
+}
+
+export function EditArticleForm({ article, generatorJob }: { article: Article; generatorJob?: ArticleJob | null }) {
   const boundAction = updateArticleAction.bind(null, article.slug);
   const [state, action, pending] = useActionState(boundAction, {});
   useErrorToast(state.error);
@@ -80,6 +128,7 @@ export function EditArticleForm({ article }: { article: Article }) {
         <Field label="SEO keywords (comma-separated)">
           <Input name="seo_keywords" defaultValue={article.seo_keywords?.join(", ") ?? ""} />
         </Field>
+        {generatorJob?.brief_summary && <BriefSummaryPanel job={generatorJob} />}
         <Field label="Content (markdown)">
           <Textarea name="content" defaultValue={article.content} rows={18} className="font-mono text-sm" />
         </Field>

@@ -124,6 +124,7 @@ func NewRouter(
 	jobs := api.Group("/article-jobs", requireAuth, requireContentRole)
 	jobs.GET("", articleJobH.List)
 	jobs.POST("", articleJobH.Create, writeRateLimiter)
+	jobs.GET("/by-article/:slug", articleJobH.GetByArticleSlug)
 	jobs.GET("/:job_id", articleJobH.Get)
 	jobs.GET("/:job_id/events", articleJobH.Events)
 

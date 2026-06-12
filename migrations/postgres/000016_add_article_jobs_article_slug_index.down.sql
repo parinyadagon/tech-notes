@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS idx_article_jobs_article_slug_finished_at;

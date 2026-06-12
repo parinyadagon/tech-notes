@@ -16,6 +16,7 @@ type ArticleJobService interface {
 	Create(ctx context.Context, input domain.CreateArticleJobInput) (*domain.ArticleJob, error)
 	List(ctx context.Context, page, limit int, status string, callerID uint, callerRole domain.Role) ([]*domain.ArticleJob, int, error)
 	Get(ctx context.Context, jobID string, callerID uint, callerRole domain.Role) (*domain.ArticleJob, error)
+	GetByArticleSlug(ctx context.Context, articleSlug string, callerID uint, callerRole domain.Role) (*domain.ArticleJob, error)
 	ListEvents(ctx context.Context, jobID string, callerID uint, callerRole domain.Role) ([]*domain.ArticleJobEvent, error)
 	Subscribe(jobID string) (<-chan *domain.ArticleJobEvent, func())
 	HandleProgress(ctx context.Context, subject string, payload json.RawMessage, event domain.ArticleProgressEvent) error
@@ -29,6 +30,7 @@ type ArticleJobRepository interface {
 	List(ctx context.Context, page, limit int, status string, authorID *uint) ([]*domain.ArticleJob, int, error)
 	FindByID(ctx context.Context, jobID string) (*domain.ArticleJob, error)
 	FindByIDForAuthor(ctx context.Context, jobID string, authorID uint) (*domain.ArticleJob, error)
+	FindByArticleSlug(ctx context.Context, articleSlug string, authorID *uint) (*domain.ArticleJob, error)
 	InsertEvent(ctx context.Context, event *domain.ArticleJobEvent) error
 	ListEvents(ctx context.Context, jobID string) ([]*domain.ArticleJobEvent, error)
 	UpdateProgress(ctx context.Context, jobID, currentStep string, pct int) error

@@ -42,6 +42,20 @@ func (r *fakeArticleJobRepo) FindByIDForAuthor(ctx context.Context, jobID string
 	return r.FindByID(ctx, jobID)
 }
 
+func (r *fakeArticleJobRepo) FindByArticleSlug(_ context.Context, articleSlug string, authorID *uint) (*domain.ArticleJob, error) {
+	for _, job := range r.jobs {
+		if job.ArticleSlug != articleSlug {
+			continue
+		}
+		if authorID != nil && (job.CreatedByUserID == nil || *job.CreatedByUserID != *authorID) {
+			continue
+		}
+		copy := *job
+		return &copy, nil
+	}
+	return nil, domain.ErrNotFound
+}
+
 func (r *fakeArticleJobRepo) InsertEvent(_ context.Context, event *domain.ArticleJobEvent) error {
 	event.ID = uint64(len(r.events) + 1)
 	event.CreatedAt = time.Now().UTC()
@@ -329,6 +343,29 @@ func TestArticleJobDoneFailedMarksPendingJobFailed(t *testing.T) {
 	}
 	if jobRepo.jobs["job-1"].Status != domain.ArticleJobStatusFailed || jobRepo.jobs["job-1"].Error != "validation failed" {
 		t.Fatalf("unexpected failed state: %#v", jobRepo.jobs["job-1"])
+	}
+}
+
+func TestArticleJobGetByArticleSlugRespectsRoleVisibility(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	authorID := uint(7)
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{
+		JobID:           "job-1",
+		ArticleSlug:     "generated-go-guide",
+		CreatedByUserID: &authorID,
+		BriefSummary:    &domain.ArticleBriefSummary{Tone: "clear"},
+	}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	job, err := svc.GetByArticleSlug(context.Background(), " generated-go-guide ", 99, domain.RoleAdmin)
+	if err != nil {
+		t.Fatalf("admin GetByArticleSlug returned error: %v", err)
+	}
+	if job.JobID != "job-1" || job.BriefSummary == nil || job.BriefSummary.Tone != "clear" {
+		t.Fatalf("unexpected job: %#v", job)
+	}
+	if _, err := svc.GetByArticleSlug(context.Background(), "generated-go-guide", 99, domain.RoleAuthor); !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected other author to receive not found, got %v", err)
 	}
 }
 

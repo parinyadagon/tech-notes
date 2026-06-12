@@ -101,6 +101,26 @@ func (r *articleJobRepository) FindByIDForAuthor(ctx context.Context, jobID stri
 	return r.findByID(ctx, jobID, &authorID)
 }
 
+func (r *articleJobRepository) FindByArticleSlug(ctx context.Context, articleSlug string, authorID *uint) (*domain.ArticleJob, error) {
+	query := `SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, created_by_user_id, created_at, updated_at, finished_at
+		 FROM article_jobs WHERE article_slug=$1`
+	args := []any{articleSlug}
+	if authorID != nil {
+		query += ` AND created_by_user_id=$2`
+		args = append(args, *authorID)
+	}
+	query += ` ORDER BY finished_at DESC NULLS LAST, updated_at DESC LIMIT 1`
+
+	job, err := scanArticleJob(r.db.QueryRowContext(ctx, query, args...))
+	if err == sql.ErrNoRows {
+		return nil, domain.ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find article job by article slug: %w", err)
+	}
+	return job, nil
+}
+
 func (r *articleJobRepository) findByID(ctx context.Context, jobID string, authorID *uint) (*domain.ArticleJob, error) {
 	query := `SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, created_by_user_id, created_at, updated_at, finished_at
 		 FROM article_jobs WHERE job_id=$1`
