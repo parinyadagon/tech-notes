@@ -245,9 +245,10 @@ func (s *articleJobService) saveGeneratedArticle(ctx context.Context, event doma
 		return 0, "", domain.ErrInvalidInput
 	}
 	title := firstNonEmpty(strings.TrimSpace(event.Title), job.Topic)
+	slugBase := generatedArticleSlugBase(event.SlugSuggestion, title, event.JobID)
 	article := &domain.Article{
 		Title:       title,
-		Slug:        uniqueSlugBase(title, event.JobID),
+		Slug:        slugBase,
 		Description: strings.TrimSpace(event.Description),
 		SeoKeywords: nonNilStrings(uniqueNames(event.Keywords)),
 		Content:     event.Markdown,
@@ -262,7 +263,7 @@ func (s *articleJobService) saveGeneratedArticle(ctx context.Context, event doma
 	article.Date = parsedDate
 	for attempt := 0; attempt < 3; attempt++ {
 		if attempt > 0 {
-			article.Slug = fmt.Sprintf("%s-%d", uniqueSlugBase(title, event.JobID), attempt+1)
+			article.Slug = fmt.Sprintf("%s-%d", slugBase, attempt+1)
 		}
 		err = s.articleRepo.Create(ctx, article)
 		if errors.Is(err, domain.ErrConflict) {
@@ -385,14 +386,15 @@ func uniqueNames(values []string) []string {
 
 var slugUnsafe = regexp.MustCompile(`[^a-z0-9]+`)
 
+func generatedArticleSlugBase(slugSuggestion, title, jobID string) string {
+	if slug := slugBase(slugSuggestion); slug != "" {
+		return slug
+	}
+	return uniqueSlugBase(title, jobID)
+}
+
 func uniqueSlugBase(title, jobID string) string {
-	slug := strings.ToLower(strings.Map(func(r rune) rune {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			return r
-		}
-		return '-'
-	}, title))
-	slug = strings.Trim(slugUnsafe.ReplaceAllString(slug, "-"), "-")
+	slug := slugBase(title)
 	if slug == "" {
 		slug = "generated-article"
 	}
@@ -401,6 +403,16 @@ func uniqueSlugBase(title, jobID string) string {
 		suffix = suffix[:8]
 	}
 	return slug + "-" + suffix
+}
+
+func slugBase(value string) string {
+	slug := strings.ToLower(strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return r
+		}
+		return '-'
+	}, value))
+	return strings.Trim(slugUnsafe.ReplaceAllString(slug, "-"), "-")
 }
 
 func readingTime(markdown string) string {

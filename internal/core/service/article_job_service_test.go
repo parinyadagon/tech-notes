@@ -287,8 +287,14 @@ func TestArticleJobDoneCompletedCreatesDraftArticleFromPendingJob(t *testing.T) 
 	if len(articleRepo.created) != 1 || articleRepo.created[0].Status != domain.ArticleStatusDraft {
 		t.Fatalf("expected one draft article, got %#v", articleRepo.created)
 	}
+	if articleRepo.created[0].Slug != "generated-go-guide" {
+		t.Fatalf("expected slug suggestion to become article slug, got %q", articleRepo.created[0].Slug)
+	}
 	if jobRepo.jobs["job-1"].Status != domain.ArticleJobStatusCompleted || jobRepo.jobs["job-1"].ArticleSlug == "" {
 		t.Fatalf("expected completed job with article slug, got %#v", jobRepo.jobs["job-1"])
+	}
+	if jobRepo.jobs["job-1"].ArticleSlug != "generated-go-guide" {
+		t.Fatalf("expected completed job to reference suggested article slug, got %q", jobRepo.jobs["job-1"].ArticleSlug)
 	}
 	if jobRepo.jobs["job-1"].SlugSuggestion != "generated-go-guide" {
 		t.Fatalf("expected informational slug suggestion to be stored, got %#v", jobRepo.jobs["job-1"].SlugSuggestion)

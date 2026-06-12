@@ -171,8 +171,9 @@ without publishing a done event.
 - `keywords` are SEO metadata only. Go stores them on the article as
   `seo_keywords` and uses them for metadata/JSON-LD, but they are not displayed
   as visible tags.
-- `slug_suggestion` is informational job metadata. Go stores it on the article
-  job for review, but it does not replace the final unique article slug.
+- `slug_suggestion` is the preferred article slug. Go normalizes it before
+  saving the generated draft, falls back to a title/topic-derived slug when it
+  is empty, and appends a numeric suffix if the slug already exists.
 - `brief_summary` is a compact review snapshot of the internal Article Brief.
   Go stores it on the article job for review, but it must not include the full
   brief object, internal constraints, or evidence packs.
