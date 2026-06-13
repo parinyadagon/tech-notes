@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql/driver"
 	"encoding/json"
+	"errors"
 	"testing"
 	"time"
 
@@ -55,6 +56,70 @@ func TestArticleJobRepositoryMarkCompletedStoresInformationalMetadata(t *testing
 	})
 	if err != nil {
 		t.Fatalf("MarkCompleted returned error: %v", err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet sql expectations: %v", err)
+	}
+}
+
+func TestArticleJobRepositoryMarkCompletedReturnsConflictWhenTerminal(t *testing.T) {
+	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
+	if err != nil {
+		t.Fatalf("new sql mock: %v", err)
+	}
+	defer db.Close()
+
+	now := time.Date(2026, 6, 12, 9, 0, 0, 0, time.UTC)
+	mock.ExpectExec(`UPDATE article_jobs
+		 SET status='completed', progress_pct=100, current_step='completed', error='', article_id=$2, article_slug=$3, slug_suggestion=$4, brief_summary=$5, updated_at=NOW(), finished_at=NOW()
+		 WHERE job_id=$1 AND status NOT IN ('completed', 'failed')`).
+		WithArgs("job-1", uint(42), "generated-draft", "", nil).
+		WillReturnResult(sqlmock.NewResult(0, 0))
+	mock.ExpectQuery(`SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, created_by_user_id, created_at, updated_at, finished_at
+		 FROM article_jobs WHERE job_id=$1`).
+		WithArgs("job-1").
+		WillReturnRows(sqlmock.NewRows([]string{
+			"job_id",
+			"topic",
+			"category",
+			"language",
+			"instructions",
+			"status",
+			"current_step",
+			"progress_pct",
+			"error",
+			"article_id",
+			"article_slug",
+			"slug_suggestion",
+			"brief_summary",
+			"created_by_user_id",
+			"created_at",
+			"updated_at",
+			"finished_at",
+		}).AddRow(
+			"job-1",
+			"Generated",
+			"tech",
+			"en",
+			"",
+			string(domain.ArticleJobStatusFailed),
+			"completed",
+			100,
+			"article generation canceled",
+			nil,
+			"",
+			"",
+			[]byte(`{}`),
+			uint(7),
+			now,
+			now,
+			now,
+		))
+
+	repo := NewArticleJobRepository(db)
+	err = repo.MarkCompleted(context.Background(), "job-1", 42, "generated-draft", "", nil)
+	if !errors.Is(err, domain.ErrConflict) {
+		t.Fatalf("expected conflict, got %v", err)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("unmet sql expectations: %v", err)

@@ -8,11 +8,14 @@ import (
 	"time"
 
 	"tech-notes/internal/core/domain"
+	"tech-notes/internal/core/port"
 )
 
 type fakeArticleJobRepo struct {
-	jobs   map[string]*domain.ArticleJob
-	events []*domain.ArticleJobEvent
+	jobs            map[string]*domain.ArticleJob
+	events          []*domain.ArticleJobEvent
+	onMarkCompleted func()
+	onMarkFailed    func()
 }
 
 func newFakeArticleJobRepo() *fakeArticleJobRepo {
@@ -38,8 +41,15 @@ func (r *fakeArticleJobRepo) FindByID(_ context.Context, jobID string) (*domain.
 	return &copy, nil
 }
 
-func (r *fakeArticleJobRepo) FindByIDForAuthor(ctx context.Context, jobID string, _ uint) (*domain.ArticleJob, error) {
-	return r.FindByID(ctx, jobID)
+func (r *fakeArticleJobRepo) FindByIDForAuthor(ctx context.Context, jobID string, authorID uint) (*domain.ArticleJob, error) {
+	job, err := r.FindByID(ctx, jobID)
+	if err != nil {
+		return nil, err
+	}
+	if job.CreatedByUserID == nil || *job.CreatedByUserID != authorID {
+		return nil, domain.ErrNotFound
+	}
+	return job, nil
 }
 
 func (r *fakeArticleJobRepo) FindByArticleSlug(_ context.Context, articleSlug string, authorID *uint) (*domain.ArticleJob, error) {
@@ -86,8 +96,11 @@ func (r *fakeArticleJobRepo) MarkCompleted(_ context.Context, jobID string, arti
 	if job == nil {
 		return domain.ErrNotFound
 	}
+	if r.onMarkCompleted != nil {
+		r.onMarkCompleted()
+	}
 	if job.Status == domain.ArticleJobStatusCompleted || job.Status == domain.ArticleJobStatusFailed {
-		return nil
+		return domain.ErrConflict
 	}
 	job.Status = domain.ArticleJobStatusCompleted
 	job.ProgressPct = 100
@@ -105,6 +118,9 @@ func (r *fakeArticleJobRepo) MarkFailed(_ context.Context, jobID, errorMessage s
 	job := r.jobs[jobID]
 	if job == nil {
 		return domain.ErrNotFound
+	}
+	if r.onMarkFailed != nil {
+		r.onMarkFailed()
 	}
 	if job.Status == domain.ArticleJobStatusCompleted || job.Status == domain.ArticleJobStatusFailed {
 		return nil
@@ -149,8 +165,17 @@ func (r *fakeArticleJobRepo) MarkStale(_ context.Context, cutoff time.Time, erro
 }
 
 type fakeArticleQueue struct {
-	command domain.GenerateArticleCommand
-	err     error
+	command              domain.GenerateArticleCommand
+	cancelCommand        domain.CancelArticleCommand
+	suggestCommand       domain.SuggestArticleBriefsCommand
+	suggestCancelCommand domain.CancelArticleBriefSuggestionsCommand
+	suggestResponse      *domain.SuggestArticleBriefsResponse
+	err                  error
+	cancelErr            error
+	suggestCancelErr     error
+	suggestErr           error
+	waitForSuggestCancel bool
+	onCancelPublish      func()
 }
 
 func (q *fakeArticleQueue) PublishGenerateArticle(_ context.Context, command domain.GenerateArticleCommand) error {
@@ -158,8 +183,32 @@ func (q *fakeArticleQueue) PublishGenerateArticle(_ context.Context, command dom
 	return q.err
 }
 
+func (q *fakeArticleQueue) PublishCancelArticle(_ context.Context, command domain.CancelArticleCommand) error {
+	q.cancelCommand = command
+	if q.onCancelPublish != nil {
+		q.onCancelPublish()
+	}
+	return q.cancelErr
+}
+
+func (q *fakeArticleQueue) SuggestArticleBriefs(ctx context.Context, command domain.SuggestArticleBriefsCommand) (*domain.SuggestArticleBriefsResponse, error) {
+	q.suggestCommand = command
+	if q.waitForSuggestCancel {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+	return q.suggestResponse, q.suggestErr
+}
+
+func (q *fakeArticleQueue) PublishCancelArticleBriefSuggestions(_ context.Context, command domain.CancelArticleBriefSuggestionsCommand) error {
+	q.suggestCancelCommand = command
+	return q.suggestCancelErr
+}
+
 type fakeArticleRepo struct {
-	created []*domain.Article
+	created  []*domain.Article
+	deleted  []string
+	onCreate func()
 }
 
 func (r *fakeArticleRepo) List(context.Context, int, int, string, string, string) ([]*domain.Article, int, error) {
@@ -178,12 +227,18 @@ func (r *fakeArticleRepo) FindPublishedBySlug(context.Context, string) (*domain.
 	return nil, nil
 }
 func (r *fakeArticleRepo) Create(_ context.Context, article *domain.Article) error {
+	if r.onCreate != nil {
+		r.onCreate()
+	}
 	article.ID = uint(len(r.created) + 1)
 	r.created = append(r.created, article)
 	return nil
 }
 func (r *fakeArticleRepo) Update(context.Context, *domain.Article) error { return nil }
-func (r *fakeArticleRepo) Delete(context.Context, string) error          { return nil }
+func (r *fakeArticleRepo) Delete(_ context.Context, slug string) error {
+	r.deleted = append(r.deleted, slug)
+	return nil
+}
 func (r *fakeArticleRepo) RecordView(context.Context, string, string, time.Time, time.Duration) (*domain.ArticleViewResult, error) {
 	return nil, nil
 }
@@ -224,6 +279,140 @@ func TestArticleJobCreatePublishesVersionedCommand(t *testing.T) {
 	}
 }
 
+func TestArticleJobCreateRejectsUnsupportedLanguage(t *testing.T) {
+	queue := &fakeArticleQueue{}
+	svc := NewArticleJobService(newFakeArticleJobRepo(), &fakeArticleRepo{}, &fakeCategoryRepo{}, queue)
+
+	_, err := svc.Create(context.Background(), domain.CreateArticleJobInput{
+		Topic:    "NATS contracts",
+		Category: "tech",
+		Language: "both",
+		AuthorID: 7,
+	})
+	if !errors.Is(err, domain.ErrInvalidInput) {
+		t.Fatalf("expected invalid input for both language, got %v", err)
+	}
+	if queue.command.JobID != "" {
+		t.Fatalf("unsupported language should not publish generate command: %#v", queue.command)
+	}
+}
+
+func TestArticleJobSuggestBriefsPublishesVersionedRequest(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	queue := &fakeArticleQueue{
+		suggestResponse: validSuggestionsResponse("en", 5),
+	}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, queue)
+
+	result, err := svc.SuggestBriefs(context.Background(), domain.SuggestArticleBriefsInput{
+		Topic:    " NATS workers ",
+		Language: " EN ",
+		Limit:    100,
+		AuthorID: 7,
+	})
+	if err != nil {
+		t.Fatalf("SuggestBriefs returned error: %v", err)
+	}
+	if queue.suggestCommand.SchemaVersion != domain.ArticleGeneratorSchemaVersion {
+		t.Fatalf("unexpected schema version: %#v", queue.suggestCommand)
+	}
+	if queue.suggestCommand.RequestID == "" {
+		t.Fatalf("expected suggest command to include request_id: %#v", queue.suggestCommand)
+	}
+	if queue.suggestCommand.Topic != "NATS workers" || queue.suggestCommand.Language != "en" || queue.suggestCommand.Limit != 5 {
+		t.Fatalf("unexpected suggest command: %#v", queue.suggestCommand)
+	}
+	if len(result.Suggestions) != 5 {
+		t.Fatalf("expected five suggestions, got %#v", result.Suggestions)
+	}
+}
+
+func TestArticleJobSuggestBriefsPublishesCancelWhenRequestIsCanceled(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	queue := &fakeArticleQueue{waitForSuggestCancel: true}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, queue)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	_, err := svc.SuggestBriefs(ctx, domain.SuggestArticleBriefsInput{
+		Topic:    "NATS",
+		Language: "en",
+		AuthorID: 7,
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected canceled request error, got %v", err)
+	}
+	if queue.suggestCommand.RequestID == "" {
+		t.Fatalf("expected suggest request_id to be set: %#v", queue.suggestCommand)
+	}
+	if queue.suggestCancelCommand.SchemaVersion != domain.ArticleGeneratorSchemaVersion ||
+		queue.suggestCancelCommand.RequestID != queue.suggestCommand.RequestID ||
+		queue.suggestCancelCommand.Reason != articleSuggestionCanceledError {
+		t.Fatalf("unexpected suggest cancel command: %#v", queue.suggestCancelCommand)
+	}
+}
+
+func TestArticleJobSuggestBriefsRejectsInvalidInput(t *testing.T) {
+	svc := NewArticleJobService(newFakeArticleJobRepo(), &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	_, err := svc.SuggestBriefs(context.Background(), domain.SuggestArticleBriefsInput{
+		Topic:    "NATS",
+		Language: "both",
+		AuthorID: 7,
+	})
+	if !errors.Is(err, domain.ErrInvalidInput) {
+		t.Fatalf("expected invalid input, got %v", err)
+	}
+}
+
+func TestArticleJobSuggestBriefsFiltersInvalidWorkerOptions(t *testing.T) {
+	response := validSuggestionsResponse("en", 3)
+	response.Suggestions = append(response.Suggestions,
+		domain.ArticleBriefSuggestion{
+			Title:        "Wrong language",
+			Topic:        "Thai topic",
+			Category:     "tech",
+			Language:     "th",
+			Instructions: "Write something.",
+		},
+		domain.ArticleBriefSuggestion{
+			Title:        "Missing category",
+			Topic:        "Bad option",
+			Language:     "en",
+			Instructions: "Write something.",
+		},
+	)
+	queue := &fakeArticleQueue{suggestResponse: response}
+	svc := NewArticleJobService(newFakeArticleJobRepo(), &fakeArticleRepo{}, &fakeCategoryRepo{}, queue)
+
+	result, err := svc.SuggestBriefs(context.Background(), domain.SuggestArticleBriefsInput{
+		Topic:    "NATS",
+		Language: "en",
+		AuthorID: 7,
+	})
+	if err != nil {
+		t.Fatalf("SuggestBriefs returned error: %v", err)
+	}
+	if len(result.Suggestions) != 3 {
+		t.Fatalf("expected only valid suggestions, got %#v", result.Suggestions)
+	}
+}
+
+func TestArticleJobSuggestBriefsRequiresAtLeastThreeValidOptions(t *testing.T) {
+	response := validSuggestionsResponse("en", 2)
+	queue := &fakeArticleQueue{suggestResponse: response}
+	svc := NewArticleJobService(newFakeArticleJobRepo(), &fakeArticleRepo{}, &fakeCategoryRepo{}, queue)
+
+	_, err := svc.SuggestBriefs(context.Background(), domain.SuggestArticleBriefsInput{
+		Topic:    "NATS",
+		Language: "en",
+		AuthorID: 7,
+	})
+	if !errors.Is(err, domain.ErrUpstream) {
+		t.Fatalf("expected upstream error, got %v", err)
+	}
+}
+
 func TestArticleJobProgressUpdatesRunningState(t *testing.T) {
 	jobRepo := newFakeArticleJobRepo()
 	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Status: domain.ArticleJobStatusPending}
@@ -243,6 +432,32 @@ func TestArticleJobProgressUpdatesRunningState(t *testing.T) {
 	job := jobRepo.jobs["job-1"]
 	if job.Status != domain.ArticleJobStatusRunning || job.CurrentStep != "Outline" || job.ProgressPct != 40 {
 		t.Fatalf("unexpected job state: %#v", job)
+	}
+}
+
+func validSuggestionsResponse(language string, count int) *domain.SuggestArticleBriefsResponse {
+	suggestions := make([]domain.ArticleBriefSuggestion, 0, count)
+	for i := 0; i < count; i++ {
+		suggestions = append(suggestions, domain.ArticleBriefSuggestion{
+			Title:        "Option",
+			Topic:        "Generated NATS article",
+			Category:     "tech",
+			Language:     language,
+			Instructions: "Audience: backend engineers\nTone: practical",
+			Tags:         []string{"nats", "go", "nats"},
+			Reason:       "Good practical angle.",
+			Audience:     "backend engineers",
+			ReaderLevel:  "intermediate",
+			Tone:         "practical",
+			Depth:        "practical",
+			OutlineStyle: "how_to",
+			ContentGoal:  "teach",
+			SEOIntent:    "informational",
+		})
+	}
+	return &domain.SuggestArticleBriefsResponse{
+		SchemaVersion: domain.ArticleGeneratorSchemaVersion,
+		Suggestions:   suggestions,
 	}
 }
 
@@ -327,6 +542,94 @@ func TestArticleJobDoneCompletedCreatesDraftArticleFromPendingJob(t *testing.T) 
 	}
 }
 
+func TestArticleJobDoneSerializesCancelWhileSavingDraft(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	authorID := uint(7)
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Topic: "Race", Category: "tech", Status: domain.ArticleJobStatusRunning, CreatedByUserID: &authorID}
+	createStarted := make(chan struct{})
+	allowCreate := make(chan struct{})
+	articleRepo := &fakeArticleRepo{
+		onCreate: func() {
+			close(createStarted)
+			<-allowCreate
+		},
+	}
+	queue := &fakeArticleQueue{}
+	svc := NewArticleJobService(jobRepo, articleRepo, &fakeCategoryRepo{}, queue)
+	doneErr := make(chan error, 1)
+	go func() {
+		doneErr <- svc.HandleDone(context.Background(), "article.done.job-1", json.RawMessage(`{}`), domain.ArticleDoneEvent{
+			SchemaVersion:  domain.ArticleGeneratorSchemaVersion,
+			JobID:          "job-1",
+			Status:         "completed",
+			Markdown:       "# Done",
+			Title:          "Done",
+			SlugSuggestion: "done-first",
+		})
+	}()
+	<-createStarted
+
+	cancelJob := make(chan *domain.ArticleJob, 1)
+	cancelErr := make(chan error, 1)
+	cancelStarted := make(chan struct{})
+	go func() {
+		close(cancelStarted)
+		job, err := svc.Cancel(context.Background(), "job-1", 7, domain.RoleAuthor)
+		cancelErr <- err
+		cancelJob <- job
+	}()
+	<-cancelStarted
+	time.Sleep(20 * time.Millisecond)
+	close(allowCreate)
+
+	if err := <-doneErr; err != nil {
+		t.Fatalf("HandleDone returned error: %v", err)
+	}
+	if err := <-cancelErr; err != nil {
+		t.Fatalf("Cancel returned error: %v", err)
+	}
+	job := <-cancelJob
+	if job.Status != domain.ArticleJobStatusCompleted || job.ArticleSlug != "done-first" {
+		t.Fatalf("completed done should win once draft saving started, got %#v", job)
+	}
+	if len(articleRepo.created) != 1 || len(articleRepo.deleted) != 0 {
+		t.Fatalf("expected one retained draft, created=%#v deleted=%#v", articleRepo.created, articleRepo.deleted)
+	}
+	if queue.cancelCommand.JobID != "" {
+		t.Fatalf("terminal completed cancel should not publish cancel command, got %#v", queue.cancelCommand)
+	}
+}
+
+func TestArticleJobDoneDeletesDraftWhenCompletionLosesTerminalRace(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	authorID := uint(7)
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Topic: "Race", Category: "tech", Status: domain.ArticleJobStatusRunning, CreatedByUserID: &authorID}
+	jobRepo.onMarkCompleted = func() {
+		jobRepo.jobs["job-1"].Status = domain.ArticleJobStatusFailed
+		jobRepo.jobs["job-1"].Error = articleJobCanceledError
+	}
+	articleRepo := &fakeArticleRepo{}
+	svc := NewArticleJobService(jobRepo, articleRepo, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	err := svc.HandleDone(context.Background(), "article.done.job-1", json.RawMessage(`{}`), domain.ArticleDoneEvent{
+		SchemaVersion:  domain.ArticleGeneratorSchemaVersion,
+		JobID:          "job-1",
+		Status:         "completed",
+		Markdown:       "# Should be removed",
+		Title:          "Should be removed",
+		SlugSuggestion: "race-draft",
+	})
+	if err != nil {
+		t.Fatalf("HandleDone should ack terminal race without error: %v", err)
+	}
+	if jobRepo.jobs["job-1"].Status != domain.ArticleJobStatusFailed || jobRepo.jobs["job-1"].Error != articleJobCanceledError {
+		t.Fatalf("expected failed terminal state to remain, got %#v", jobRepo.jobs["job-1"])
+	}
+	if len(articleRepo.created) != 1 || len(articleRepo.deleted) != 1 || articleRepo.deleted[0] != "race-draft" {
+		t.Fatalf("expected losing completion draft to be deleted, created=%#v deleted=%#v", articleRepo.created, articleRepo.deleted)
+	}
+}
+
 func TestArticleJobDoneFailedMarksPendingJobFailed(t *testing.T) {
 	jobRepo := newFakeArticleJobRepo()
 	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Status: domain.ArticleJobStatusPending}
@@ -343,6 +646,149 @@ func TestArticleJobDoneFailedMarksPendingJobFailed(t *testing.T) {
 	}
 	if jobRepo.jobs["job-1"].Status != domain.ArticleJobStatusFailed || jobRepo.jobs["job-1"].Error != "validation failed" {
 		t.Fatalf("unexpected failed state: %#v", jobRepo.jobs["job-1"])
+	}
+}
+
+func TestArticleJobCancelMarksRunningJobFailedAndRecordsEvent(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	authorID := uint(7)
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Status: domain.ArticleJobStatusRunning, CreatedByUserID: &authorID}
+	queue := &fakeArticleQueue{}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, queue)
+
+	job, err := svc.Cancel(context.Background(), " job-1 ", 7, domain.RoleAuthor)
+	if err != nil {
+		t.Fatalf("Cancel returned error: %v", err)
+	}
+	if queue.cancelCommand.SchemaVersion != domain.ArticleGeneratorSchemaVersion || queue.cancelCommand.JobID != "job-1" || queue.cancelCommand.Reason != articleJobCanceledError {
+		t.Fatalf("expected cancel command to be published, got %#v", queue.cancelCommand)
+	}
+	if job.Status != domain.ArticleJobStatusFailed || job.Error != articleJobCanceledError {
+		t.Fatalf("expected canceled job to be marked failed, got %#v", job)
+	}
+	if len(jobRepo.events) != 1 {
+		t.Fatalf("expected one cancel event, got %#v", jobRepo.events)
+	}
+	event := jobRepo.events[0]
+	if event.EventType != domain.ArticleJobEventTypeDone || event.Subject != "article.cancel.job-1" || event.Error != articleJobCanceledError {
+		t.Fatalf("unexpected cancel event: %#v", event)
+	}
+	var payload struct {
+		SchemaVersion string `json:"schema_version"`
+		JobID         string `json:"job_id"`
+		Status        string `json:"status"`
+		Error         string `json:"error"`
+	}
+	if err := json.Unmarshal(event.Payload, &payload); err != nil {
+		t.Fatalf("unmarshal cancel payload: %v", err)
+	}
+	if payload.SchemaVersion != domain.ArticleGeneratorSchemaVersion || payload.JobID != "job-1" || payload.Status != "failed" || payload.Error != articleJobCanceledError {
+		t.Fatalf("unexpected cancel payload: %#v", payload)
+	}
+}
+
+func TestArticleJobCancelStillMarksFailedWhenCancelPublishFails(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	authorID := uint(7)
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Status: domain.ArticleJobStatusRunning, CreatedByUserID: &authorID}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{cancelErr: errors.New("nats down")})
+
+	job, err := svc.Cancel(context.Background(), "job-1", 7, domain.RoleAuthor)
+	if err != nil {
+		t.Fatalf("Cancel should return canceled job even when worker cancel publish fails: %v", err)
+	}
+	if job.Status != domain.ArticleJobStatusFailed || job.Error != articleJobCanceledError || len(jobRepo.events) != 1 {
+		t.Fatalf("job should be terminal when cancel publish fails, job=%#v events=%#v", job, jobRepo.events)
+	}
+}
+
+func TestArticleJobCancelClosesRaceBeforeWorkerDone(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	authorID := uint(7)
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Topic: "Race", Category: "tech", Status: domain.ArticleJobStatusRunning, CreatedByUserID: &authorID}
+	articleRepo := &fakeArticleRepo{}
+	var svc port.ArticleJobService
+	queue := &fakeArticleQueue{
+		onCancelPublish: func() {
+			err := svc.HandleDone(context.Background(), "article.done.job-1", json.RawMessage(`{}`), domain.ArticleDoneEvent{
+				SchemaVersion: domain.ArticleGeneratorSchemaVersion,
+				JobID:         "job-1",
+				Status:        "completed",
+				Markdown:      "# Should not save",
+				Title:         "Should not save",
+			})
+			if err != nil {
+				t.Fatalf("HandleDone during cancel returned error: %v", err)
+			}
+		},
+	}
+	svc = NewArticleJobService(jobRepo, articleRepo, &fakeCategoryRepo{}, queue)
+
+	job, err := svc.Cancel(context.Background(), "job-1", 7, domain.RoleAuthor)
+	if err != nil {
+		t.Fatalf("Cancel returned error: %v", err)
+	}
+	if job.Status != domain.ArticleJobStatusFailed || job.Error != articleJobCanceledError {
+		t.Fatalf("expected cancel to win race, got %#v", job)
+	}
+	if len(articleRepo.created) != 0 {
+		t.Fatalf("worker done during cancel should not create draft, got %#v", articleRepo.created)
+	}
+}
+
+func TestArticleJobCancelDoesNotPublishWhenJobCompletesBeforeMarkFailed(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	authorID := uint(7)
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Topic: "Race", Category: "tech", Status: domain.ArticleJobStatusRunning, CreatedByUserID: &authorID}
+	jobRepo.onMarkFailed = func() {
+		jobRepo.jobs["job-1"].Status = domain.ArticleJobStatusCompleted
+		jobRepo.jobs["job-1"].ArticleSlug = "completed-first"
+	}
+	queue := &fakeArticleQueue{}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, queue)
+
+	job, err := svc.Cancel(context.Background(), "job-1", 7, domain.RoleAuthor)
+	if err != nil {
+		t.Fatalf("Cancel returned error: %v", err)
+	}
+	if job.Status != domain.ArticleJobStatusCompleted || job.ArticleSlug != "completed-first" {
+		t.Fatalf("expected completed job to win race, got %#v", job)
+	}
+	if queue.cancelCommand.JobID != "" {
+		t.Fatalf("should not publish cancel for completed job, got %#v", queue.cancelCommand)
+	}
+	if len(jobRepo.events) != 0 {
+		t.Fatalf("should not record cancel event for completed job, got %#v", jobRepo.events)
+	}
+}
+
+func TestArticleJobCancelRespectsAuthorVisibility(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	authorID := uint(7)
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Status: domain.ArticleJobStatusRunning, CreatedByUserID: &authorID}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	_, err := svc.Cancel(context.Background(), "job-1", 8, domain.RoleAuthor)
+	if !errors.Is(err, domain.ErrNotFound) {
+		t.Fatalf("expected not found for a different author, got %v", err)
+	}
+	if jobRepo.jobs["job-1"].Status != domain.ArticleJobStatusRunning {
+		t.Fatalf("job should be untouched, got %#v", jobRepo.jobs["job-1"])
+	}
+}
+
+func TestArticleJobCancelLeavesTerminalJobUntouched(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	authorID := uint(7)
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Status: domain.ArticleJobStatusCompleted, ProgressPct: 100, CreatedByUserID: &authorID}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	job, err := svc.Cancel(context.Background(), "job-1", 7, domain.RoleAuthor)
+	if err != nil {
+		t.Fatalf("Cancel returned error: %v", err)
+	}
+	if job.Status != domain.ArticleJobStatusCompleted || len(jobRepo.events) != 0 {
+		t.Fatalf("terminal job should be returned without cancel event, job=%#v events=%#v", job, jobRepo.events)
 	}
 }
 

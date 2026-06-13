@@ -3,7 +3,9 @@ package articlequeue
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/nats-io/nats.go"
@@ -11,12 +13,16 @@ import (
 
 	"tech-notes/internal/core/domain"
 	"tech-notes/internal/core/port"
+	"tech-notes/utils/errs"
 )
 
 const (
-	GenerateSubject = "article.generate"
-	ProgressSubject = "article.progress.*"
-	DoneSubject     = "article.done.*"
+	GenerateSubject      = "article.generate"
+	SuggestSubject       = "article.suggest"
+	SuggestCancelSubject = "article.suggest.cancel.*"
+	CancelSubject        = "article.cancel.*"
+	ProgressSubject      = "article.progress.*"
+	DoneSubject          = "article.done.*"
 
 	progressDashboardDurable = "article-progress-dashboard-v2"
 	doneDashboardDurable     = "article-done-dashboard-v2"
@@ -90,6 +96,59 @@ func (q *NATSQueue) PublishGenerateArticle(ctx context.Context, command domain.G
 	return nil
 }
 
+func (q *NATSQueue) PublishCancelArticle(ctx context.Context, command domain.CancelArticleCommand) error {
+	payload, err := json.Marshal(command)
+	if err != nil {
+		return fmt.Errorf("marshal cancel article command: %w", err)
+	}
+	subject := fmt.Sprintf("article.cancel.%s", command.JobID)
+	_, err = q.js.Publish(subject, payload, nats.Context(ctx))
+	if err != nil {
+		return errs.New(http.StatusServiceUnavailable, "article generator cancellation unavailable", err)
+	}
+	q.log.Info("published article cancellation command", zap.String("job_id", command.JobID), zap.String("subject", subject))
+	return nil
+}
+
+func (q *NATSQueue) PublishCancelArticleBriefSuggestions(ctx context.Context, command domain.CancelArticleBriefSuggestionsCommand) error {
+	payload, err := json.Marshal(command)
+	if err != nil {
+		return fmt.Errorf("marshal cancel article brief suggestions command: %w", err)
+	}
+	subject := fmt.Sprintf("article.suggest.cancel.%s", command.RequestID)
+	if err := q.conn.Publish(subject, payload); err != nil {
+		return errs.New(http.StatusServiceUnavailable, "article generator suggestion cancellation unavailable", err)
+	}
+	if err := q.conn.FlushWithContext(ctx); err != nil {
+		return errs.New(http.StatusServiceUnavailable, "article generator suggestion cancellation unavailable", err)
+	}
+	q.log.Info("published article suggestion cancellation command", zap.String("request_id", command.RequestID), zap.String("subject", subject))
+	return nil
+}
+
+func (q *NATSQueue) SuggestArticleBriefs(ctx context.Context, command domain.SuggestArticleBriefsCommand) (*domain.SuggestArticleBriefsResponse, error) {
+	payload, err := json.Marshal(command)
+	if err != nil {
+		return nil, fmt.Errorf("marshal suggest article briefs command: %w", err)
+	}
+	msg, err := q.conn.RequestWithContext(ctx, SuggestSubject, payload)
+	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, nats.ErrTimeout) {
+			return nil, errs.New(http.StatusGatewayTimeout, "article generator suggestions timed out", err)
+		}
+		if errors.Is(err, nats.ErrNoResponders) {
+			return nil, errs.New(http.StatusServiceUnavailable, "article generator suggestions unavailable", err)
+		}
+		return nil, errs.New(http.StatusServiceUnavailable, "article generator suggestions unavailable", err)
+	}
+	var response domain.SuggestArticleBriefsResponse
+	if err := json.Unmarshal(msg.Data, &response); err != nil {
+		return nil, errs.New(http.StatusBadGateway, "article generator returned invalid suggestions", err)
+	}
+	q.log.Info("received article brief suggestions", zap.String("subject", SuggestSubject), zap.Int("suggestions", len(response.Suggestions)))
+	return &response, nil
+}
+
 func (q *NATSQueue) StartConsumers(jobSvc port.ArticleJobService) error {
 	q.log.Info("starting article generator consumer",
 		zap.String("stream", q.stream),
@@ -135,7 +194,7 @@ func (q *NATSQueue) Close() {
 }
 
 func (q *NATSQueue) ensureStream() error {
-	subjects := []string{GenerateSubject, ProgressSubject, DoneSubject}
+	subjects := []string{GenerateSubject, CancelSubject, ProgressSubject, DoneSubject}
 	info, err := q.js.StreamInfo(q.stream)
 	if err == nil && info != nil {
 		if !hasAllSubjects(info.Config.Subjects, subjects) {

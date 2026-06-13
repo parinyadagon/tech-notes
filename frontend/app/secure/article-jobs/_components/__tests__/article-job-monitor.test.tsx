@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ArticleJobMonitor } from "../article-job-monitor";
 import type { ArticleJob, ArticleJobEvent } from "@/lib/api.server";
@@ -109,6 +110,65 @@ describe("ArticleJobMonitor", () => {
         cache: "no-store",
       });
     });
+  });
+
+  it("cancels running jobs through the same-origin proxy", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          data: {
+            ...initialJob,
+            status: "failed",
+            error: "article generation canceled",
+          },
+        }),
+      })),
+    );
+    const user = userEvent.setup();
+    render(<ArticleJobMonitor initialJob={initialJob} />);
+
+    await user.click(screen.getByRole("button", { name: /cancel/i }));
+
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith("/api/article-jobs/job-1/cancel", {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+      });
+      expect(screen.getByText("article generation canceled")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /cancel/i })).not.toBeInTheDocument();
+    });
+  });
+
+  it("does not apply progress events after a job is terminal", async () => {
+    render(
+      <ArticleJobMonitor
+        initialJob={{
+          ...initialJob,
+          status: "failed",
+          current_step: "Canceled",
+          error: "article generation canceled",
+        }}
+      />,
+    );
+
+    act(() => {
+      FakeEventSource.instances[0].emit("article-job-event", {
+        id: 1,
+        job_id: "job-1",
+        event_type: "progress",
+        subject: "article.progress.job-1",
+        payload_json: { step: "draft", label: "Writing draft", pct: 90 },
+        error: "",
+        created_at: "2026-01-01T00:00:01Z",
+      });
+    });
+
+    expect(screen.getByText("Canceled")).toBeInTheDocument();
+    expect(screen.queryByText("90%")).not.toBeInTheDocument();
+    expect(screen.getByText("50%")).toBeInTheDocument();
   });
 
   it("shows informational metadata for completed jobs", () => {

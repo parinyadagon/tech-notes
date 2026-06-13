@@ -10,4 +10,5 @@ var (
 	ErrForbidden    = errors.New("forbidden")
 	ErrConflict     = errors.New("already exists")
 	ErrInvalidInput = errors.New("invalid input")
+	ErrUpstream     = errors.New("upstream service error")
 )

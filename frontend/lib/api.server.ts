@@ -75,6 +75,16 @@ export type ArticleBriefSummary = {
   special_format?: string[];
 };
 
+export type ArticleBriefSuggestion = ArticleBriefSummary & {
+  title: string;
+  topic: string;
+  category: string;
+  language: "en" | "th";
+  instructions: string;
+  tags: string[];
+  reason: string;
+};
+
 export type ArticleJob = {
   job_id: string;
   topic: string;

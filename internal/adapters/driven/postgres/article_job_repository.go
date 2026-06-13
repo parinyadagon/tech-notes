@@ -221,8 +221,10 @@ func (r *articleJobRepository) MarkCompleted(ctx context.Context, jobID string, 
 	}
 	affected, _ := res.RowsAffected()
 	if affected == 0 {
-		_, findErr := r.FindByID(ctx, jobID)
-		return findErr
+		if _, findErr := r.FindByID(ctx, jobID); findErr != nil {
+			return findErr
+		}
+		return domain.ErrConflict
 	}
 	return nil
 }

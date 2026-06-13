@@ -10,10 +10,15 @@ import (
 
 type ArticleGenerationQueue interface {
 	PublishGenerateArticle(ctx context.Context, command domain.GenerateArticleCommand) error
+	PublishCancelArticle(ctx context.Context, command domain.CancelArticleCommand) error
+	SuggestArticleBriefs(ctx context.Context, command domain.SuggestArticleBriefsCommand) (*domain.SuggestArticleBriefsResponse, error)
+	PublishCancelArticleBriefSuggestions(ctx context.Context, command domain.CancelArticleBriefSuggestionsCommand) error
 }
 
 type ArticleJobService interface {
 	Create(ctx context.Context, input domain.CreateArticleJobInput) (*domain.ArticleJob, error)
+	SuggestBriefs(ctx context.Context, input domain.SuggestArticleBriefsInput) (*domain.ArticleBriefSuggestions, error)
+	Cancel(ctx context.Context, jobID string, callerID uint, callerRole domain.Role) (*domain.ArticleJob, error)
 	List(ctx context.Context, page, limit int, status string, callerID uint, callerRole domain.Role) ([]*domain.ArticleJob, int, error)
 	Get(ctx context.Context, jobID string, callerID uint, callerRole domain.Role) (*domain.ArticleJob, error)
 	GetByArticleSlug(ctx context.Context, articleSlug string, callerID uint, callerRole domain.Role) (*domain.ArticleJob, error)

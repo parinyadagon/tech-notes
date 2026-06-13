@@ -21,6 +21,14 @@ func (s *disabledArticleJobService) Create(context.Context, domain.CreateArticle
 	return nil, generatorDisabledError()
 }
 
+func (s *disabledArticleJobService) SuggestBriefs(context.Context, domain.SuggestArticleBriefsInput) (*domain.ArticleBriefSuggestions, error) {
+	return nil, generatorDisabledError()
+}
+
+func (s *disabledArticleJobService) Cancel(context.Context, string, uint, domain.Role) (*domain.ArticleJob, error) {
+	return nil, generatorDisabledError()
+}
+
 func (s *disabledArticleJobService) List(context.Context, int, int, string, uint, domain.Role) ([]*domain.ArticleJob, int, error) {
 	return nil, 0, generatorDisabledError()
 }

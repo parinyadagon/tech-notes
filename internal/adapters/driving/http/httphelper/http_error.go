@@ -30,6 +30,8 @@ func MapError(err error) *echo.HTTPError {
 		return echo.NewHTTPError(http.StatusConflict, "resource already exists")
 	case errors.Is(err, domain.ErrInvalidInput):
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid input")
+	case errors.Is(err, domain.ErrUpstream):
+		return echo.NewHTTPError(http.StatusBadGateway, "upstream service error")
 	default:
 		return echo.NewHTTPError(http.StatusInternalServerError, "internal server error")
 	}

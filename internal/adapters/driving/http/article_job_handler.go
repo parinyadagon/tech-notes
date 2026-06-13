@@ -27,8 +27,14 @@ func NewArticleJobHandler(articleJobSvc port.ArticleJobService, log *zap.Logger)
 type createArticleJobRequest struct {
 	Topic        string `json:"topic" validate:"required,min=1,max=500"`
 	Category     string `json:"category" validate:"required,min=1,max=100"`
-	Language     string `json:"language" validate:"required,min=2,max=20"`
+	Language     string `json:"language" validate:"required,oneof=en th"`
 	Instructions string `json:"instructions"`
+}
+
+type suggestArticleBriefsRequest struct {
+	Topic    string `json:"topic" validate:"required,min=1,max=200"`
+	Language string `json:"language" validate:"required,oneof=en th"`
+	Limit    int    `json:"limit"`
 }
 
 func (h *ArticleJobHandler) Create(c echo.Context) error {
@@ -48,6 +54,33 @@ func (h *ArticleJobHandler) Create(c echo.Context) error {
 		return httphelper.HandleError(c, err)
 	}
 	return httphelper.Accepted(c, job)
+}
+
+func (h *ArticleJobHandler) SuggestBriefs(c echo.Context) error {
+	var req suggestArticleBriefsRequest
+	if err := httphelper.BindAndValidate(c, &req); err != nil {
+		return err
+	}
+	user := middleware.CurrentUser(c)
+	suggestions, err := h.articleJobSvc.SuggestBriefs(c.Request().Context(), domain.SuggestArticleBriefsInput{
+		Topic:    req.Topic,
+		Language: req.Language,
+		Limit:    req.Limit,
+		AuthorID: user.ID,
+	})
+	if err != nil {
+		return httphelper.HandleError(c, err)
+	}
+	return httphelper.OK(c, suggestions)
+}
+
+func (h *ArticleJobHandler) Cancel(c echo.Context) error {
+	user := middleware.CurrentUser(c)
+	job, err := h.articleJobSvc.Cancel(c.Request().Context(), c.Param("job_id"), user.ID, user.Role)
+	if err != nil {
+		return httphelper.HandleError(c, err)
+	}
+	return httphelper.OK(c, job)
 }
 
 func (h *ArticleJobHandler) List(c echo.Context) error {

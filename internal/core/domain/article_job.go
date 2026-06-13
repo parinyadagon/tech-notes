@@ -36,6 +36,29 @@ type ArticleBriefSummary struct {
 	SpecialFormat []string `json:"special_format"`
 }
 
+type ArticleBriefSuggestion struct {
+	Title         string   `json:"title"`
+	Topic         string   `json:"topic"`
+	Category      string   `json:"category"`
+	Language      string   `json:"language"`
+	Instructions  string   `json:"instructions"`
+	Tags          []string `json:"tags"`
+	Reason        string   `json:"reason"`
+	Audience      string   `json:"audience"`
+	ReaderLevel   string   `json:"reader_level"`
+	Mood          string   `json:"mood"`
+	Tone          string   `json:"tone"`
+	Depth         string   `json:"depth"`
+	OutlineStyle  string   `json:"outline_style"`
+	ContentGoal   string   `json:"content_goal"`
+	SEOIntent     string   `json:"seo_intent"`
+	SpecialFormat []string `json:"special_format"`
+}
+
+type ArticleBriefSuggestions struct {
+	Suggestions []ArticleBriefSuggestion `json:"suggestions"`
+}
+
 type ArticleJob struct {
 	JobID           string               `json:"job_id"`
 	Topic           string               `json:"topic"`
@@ -74,6 +97,13 @@ type CreateArticleJobInput struct {
 	AuthorID     uint
 }
 
+type SuggestArticleBriefsInput struct {
+	Topic    string
+	Language string
+	Limit    int
+	AuthorID uint
+}
+
 type GenerateArticleCommand struct {
 	SchemaVersion string `json:"schema_version"`
 	JobID         string `json:"job_id"`
@@ -81,6 +111,34 @@ type GenerateArticleCommand struct {
 	Category      string `json:"category"`
 	Language      string `json:"language"`
 	Instructions  string `json:"instructions"`
+}
+
+type CancelArticleCommand struct {
+	SchemaVersion string    `json:"schema_version"`
+	JobID         string    `json:"job_id"`
+	Reason        string    `json:"reason"`
+	Timestamp     time.Time `json:"ts"`
+}
+
+type SuggestArticleBriefsCommand struct {
+	SchemaVersion string `json:"schema_version"`
+	RequestID     string `json:"request_id,omitempty"`
+	Topic         string `json:"topic"`
+	Language      string `json:"language"`
+	Limit         int    `json:"limit"`
+}
+
+type CancelArticleBriefSuggestionsCommand struct {
+	SchemaVersion string    `json:"schema_version"`
+	RequestID     string    `json:"request_id"`
+	Reason        string    `json:"reason"`
+	Timestamp     time.Time `json:"ts"`
+}
+
+type SuggestArticleBriefsResponse struct {
+	SchemaVersion string                   `json:"schema_version"`
+	Suggestions   []ArticleBriefSuggestion `json:"suggestions"`
+	Error         string                   `json:"error,omitempty"`
 }
 
 type ArticleProgressEvent struct {

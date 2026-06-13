@@ -8,6 +8,8 @@ generator in production-style local or server environments.
 ```text
 Dashboard -> Go API -> NATS ARTICLE -> Python worker
 Dashboard <- SSE/DB <- Go API <- NATS progress/done <- Python worker
+Dashboard -> Go API -> NATS article.suggest request/reply -> Python worker
+Dashboard -> Go API -> NATS article.suggest.cancel.* -> Python worker
 ```
 
 The browser never connects to NATS directly.
@@ -86,6 +88,12 @@ The Python worker must connect to the same NATS server and credentials. If the
 worker runs as a container, attach it to `tech-notes-net`. If it runs directly
 on the VPS host, use `NATS_URL=nats://127.0.0.1:4222`.
 
+Brief suggestions use the core NATS subject `article.suggest` with a short
+request/reply timeout. Go includes a transient `request_id` so canceled or timed
+out suggestion requests can publish `article.suggest.cancel.{request_id}`.
+Suggestions and their cancel messages are not persisted in PostgreSQL or
+JetStream.
+
 ## GitHub Actions
 
 This repo includes `Deploy Article Generator NATS`, which deploys only the NATS
@@ -136,6 +144,29 @@ The article generator health check verifies that NATS is reachable and the
 
 ## Timeout Behavior
 
+Users can cancel pending/running jobs from the dashboard. Cancel marks the job as
+failed with:
+
+```text
+article generation canceled
+```
+
+Go marks the job failed first, records a local cancel event, and then publishes
+`article.cancel.{job_id}` to the `ARTICLE` JetStream stream best-effort. The
+worker records the job as canceled and signals any active pipeline cancellation
+token. This prevents queued canceled jobs from starting and stops running jobs
+before the next worker step. A provider request already in flight may still run
+until the SDK call returns, but the worker will not continue to the next LLM
+step. If the cancel publish fails or a worker done event arrives late, Go keeps
+the terminal canceled job and does not save a generated draft.
+
+Users can also cancel a brief suggestion request while the dashboard is waiting
+for options. The browser aborts the same-origin request, Next forwards that
+signal to Go, and Go publishes `article.suggest.cancel.{request_id}` if it stops
+waiting for the worker. This prevents suggestion work from starting when the
+cancel arrives first and stops it at the next worker checkpoint when it is
+already running.
+
 Go marks old `pending` or `running` jobs as failed when `updated_at` is older
 than `ARTICLE_JOB_STALE_AFTER`. The sweeper runs every
 `ARTICLE_JOB_SWEEP_INTERVAL`.
@@ -166,4 +197,8 @@ can show why the job failed.
 - Worker SQLite state is persisted in the worker deployment.
 - `GET /api/health` returns healthy after deployment.
 - A test job reaches `completed` and creates a draft article.
+- A test brief suggestion request returns 3-5 options or gracefully falls back
+  to manual form entry.
+- A canceled brief suggestion request clears the dashboard loading state and
+  does not show stale options if the worker replies late.
 - A stopped worker causes stale jobs to fail after the configured timeout.
