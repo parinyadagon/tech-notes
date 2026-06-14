@@ -11,6 +11,12 @@ function statusClass(status: string) {
   return "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400";
 }
 
+function scoreClass(status?: string) {
+  if (status === "approved") return "border-green-200 text-green-700 dark:border-green-900/70 dark:text-green-400";
+  if (status) return "border-amber-200 text-amber-700 dark:border-amber-900/70 dark:text-amber-400";
+  return "border-border text-muted-foreground";
+}
+
 export default async function ArticleJobsPage() {
   const { data: jobsRaw } = await getArticleJobs(1, 50);
   const jobs = jobsRaw ?? [];
@@ -38,6 +44,11 @@ export default async function ArticleJobsPage() {
                     <span className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${statusClass(job.status)}`}>
                       {job.status}
                     </span>
+                    {(job.review || job.status === "completed" || job.status === "failed") && (
+                      <span className={`shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${scoreClass(job.review?.status)}`}>
+                        {job.review ? `Score ${job.review.overall_score}/100` : "Score pending"}
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                     <span>{job.language}</span>

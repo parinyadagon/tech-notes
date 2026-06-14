@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, Sparkles } from "lucide-react";
 import { updateArticleAction } from "@/app/actions/articles";
+import { ArticleReviewScorePendingPanel, ArticleReviewScorecardPanel } from "@/components/article-review-scorecard";
 import type { Article, ArticleBriefSummary, ArticleJob } from "@/lib/api.server";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,6 +75,7 @@ export function EditArticleForm({ article, generatorJob }: { article: Article; g
   const boundAction = updateArticleAction.bind(null, article.slug);
   const [state, action, pending] = useActionState(boundAction, {});
   useErrorToast(state.error);
+  const shouldShowPendingScore = generatorJob && !generatorJob.review && (generatorJob.status === "completed" || generatorJob.status === "failed");
 
   return (
     <section>
@@ -128,6 +130,7 @@ export function EditArticleForm({ article, generatorJob }: { article: Article; g
         <Field label="SEO keywords (comma-separated)">
           <Input name="seo_keywords" defaultValue={article.seo_keywords?.join(", ") ?? ""} />
         </Field>
+        {generatorJob?.review ? <ArticleReviewScorecardPanel review={generatorJob.review} /> : shouldShowPendingScore ? <ArticleReviewScorePendingPanel /> : null}
         {generatorJob?.brief_summary && <BriefSummaryPanel job={generatorJob} />}
         <Field label="Content (markdown)">
           <Textarea name="content" defaultValue={article.content} rows={18} className="font-mono text-sm" />

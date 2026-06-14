@@ -5,7 +5,8 @@ import Link from "next/link";
 import { AlertTriangle, ExternalLink, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
-import type { ArticleBriefSummary, ArticleJob, ArticleJobEvent } from "@/lib/api.server";
+import { ArticleReviewScorePendingPanel, ArticleReviewScorecardPanel } from "@/components/article-review-scorecard";
+import type { ArticleBriefSummary, ArticleJob, ArticleJobEvent, ArticleReviewScorecard } from "@/lib/api.server";
 
 type DonePayload = {
   status?: string;
@@ -15,6 +16,7 @@ type DonePayload = {
   keywords?: string[];
   slug_suggestion?: string;
   brief_summary?: ArticleBriefSummary;
+  review?: ArticleReviewScorecard;
   error?: string;
 };
 
@@ -82,9 +84,11 @@ export function ArticleJobMonitor({ initialJob }: { initialJob: ArticleJob }) {
   }, [events]);
   const slugSuggestion = job.slug_suggestion || lastDone.slug_suggestion || "";
   const briefSummary = job.brief_summary || lastDone.brief_summary;
+  const review = job.review || lastDone.review;
   const briefProfile = formatBriefProfile(briefSummary);
   const canceled = isCanceledJobStatus(job.status, job.error);
   const canCancel = job.status === "pending" || job.status === "running";
+  const shouldShowPendingScore = !review && (job.status === "completed" || job.status === "failed");
 
   async function handleCancel() {
     if (!canCancel || isCanceling) return;
@@ -126,6 +130,8 @@ export function ArticleJobMonitor({ initialJob }: { initialJob: ArticleJob }) {
           <p>{job.error || lastDone.error || "Article generation failed."}</p>
         </div>
       )}
+
+      {review ? <ArticleReviewScorecardPanel review={review} /> : shouldShowPendingScore ? <ArticleReviewScorePendingPanel /> : null}
 
       {job.status === "completed" && (
         <div className="rounded-md border border-border p-4">

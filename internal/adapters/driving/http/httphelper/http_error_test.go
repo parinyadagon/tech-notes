@@ -2,6 +2,7 @@ package httphelper
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -24,6 +25,7 @@ func TestMapErrorMapsDomainAndAppErrors(t *testing.T) {
 		{name: "forbidden", err: domain.ErrForbidden, code: http.StatusForbidden, message: "forbidden"},
 		{name: "conflict", err: domain.ErrConflict, code: http.StatusConflict, message: "resource already exists"},
 		{name: "invalid input", err: domain.ErrInvalidInput, code: http.StatusBadRequest, message: "invalid input"},
+		{name: "upstream detail", err: fmt.Errorf("%w: suggestion model returned invalid JSON", domain.ErrUpstream), code: http.StatusBadGateway, message: "suggestion model returned invalid JSON"},
 		{name: "app error", err: errs.New(http.StatusTooManyRequests, "slow down"), code: http.StatusTooManyRequests, message: "slow down"},
 	}
 

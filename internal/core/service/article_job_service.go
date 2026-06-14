@@ -22,12 +22,12 @@ const staleArticleJobError = "article generation timed out"
 const articleJobCanceledError = "article generation canceled"
 const articleSuggestionCanceledError = "article brief suggestion canceled"
 const (
-	defaultBriefSuggestionLimit  = 5
-	minBriefSuggestionLimit      = 3
-	maxBriefSuggestionLimit      = 5
-	articleCancelPublishTimeout  = 2 * time.Second
-	briefSuggestionTimeout       = 12 * time.Second
-	briefSuggestionCancelTimeout = 2 * time.Second
+	defaultBriefSuggestionLimit   = 5
+	minBriefSuggestionLimit       = 3
+	maxBriefSuggestionLimit       = 5
+	articleCancelPublishTimeout   = 2 * time.Second
+	defaultBriefSuggestionTimeout = 45 * time.Second
+	briefSuggestionCancelTimeout  = 2 * time.Second
 
 	maxSuggestionTitleChars        = 120
 	maxSuggestionTopicChars        = 200
@@ -55,6 +55,8 @@ type articleJobService struct {
 
 	jobLocksMu sync.Mutex
 	jobLocks   map[string]*keyedJobLock
+
+	briefSuggestionTimeout time.Duration
 }
 
 type keyedJobLock struct {
@@ -68,13 +70,33 @@ func NewArticleJobService(
 	categoryRepo port.CategoryRepository,
 	queue port.ArticleGenerationQueue,
 ) port.ArticleJobService {
+	return NewArticleJobServiceWithSuggestionTimeout(
+		jobRepo,
+		articleRepo,
+		categoryRepo,
+		queue,
+		defaultBriefSuggestionTimeout,
+	)
+}
+
+func NewArticleJobServiceWithSuggestionTimeout(
+	jobRepo port.ArticleJobRepository,
+	articleRepo port.ArticleRepository,
+	categoryRepo port.CategoryRepository,
+	queue port.ArticleGenerationQueue,
+	briefSuggestionTimeout time.Duration,
+) port.ArticleJobService {
+	if briefSuggestionTimeout <= 0 {
+		briefSuggestionTimeout = defaultBriefSuggestionTimeout
+	}
 	return &articleJobService{
-		jobRepo:      jobRepo,
-		articleRepo:  articleRepo,
-		categoryRepo: categoryRepo,
-		queue:        queue,
-		subscribers:  make(map[string]map[chan *domain.ArticleJobEvent]struct{}),
-		jobLocks:     make(map[string]*keyedJobLock),
+		jobRepo:                jobRepo,
+		articleRepo:            articleRepo,
+		categoryRepo:           categoryRepo,
+		queue:                  queue,
+		subscribers:            make(map[string]map[chan *domain.ArticleJobEvent]struct{}),
+		jobLocks:               make(map[string]*keyedJobLock),
+		briefSuggestionTimeout: briefSuggestionTimeout,
 	}
 }
 
@@ -110,7 +132,7 @@ func (s *articleJobService) Create(ctx context.Context, input domain.CreateArtic
 		Instructions:  job.Instructions,
 	}
 	if err := s.queue.PublishGenerateArticle(ctx, command); err != nil {
-		_ = s.jobRepo.MarkFailed(ctx, jobID, "failed to publish generate command")
+		_ = s.jobRepo.MarkFailed(ctx, jobID, "failed to publish generate command", nil)
 		return nil, fmt.Errorf("publish article generation command: %w", err)
 	}
 	return s.jobRepo.FindByID(ctx, jobID)
@@ -134,7 +156,7 @@ func (s *articleJobService) SuggestBriefs(ctx context.Context, input domain.Sugg
 		Language:      language,
 		Limit:         limit,
 	}
-	reqCtx, cancel := context.WithTimeout(ctx, briefSuggestionTimeout)
+	reqCtx, cancel := context.WithTimeout(ctx, s.briefSuggestionTimeout)
 	defer cancel()
 	response, err := s.queue.SuggestArticleBriefs(reqCtx, command)
 	if err != nil {
@@ -193,7 +215,7 @@ func (s *articleJobService) cancelLocked(ctx context.Context, jobID string, call
 	if isTerminalArticleJobStatus(job.Status) {
 		return job, false, nil
 	}
-	if err := s.jobRepo.MarkFailed(ctx, job.JobID, articleJobCanceledError); err != nil {
+	if err := s.jobRepo.MarkFailed(ctx, job.JobID, articleJobCanceledError, nil); err != nil {
 		return nil, false, err
 	}
 	job, err = s.Get(ctx, job.JobID, callerID, callerRole)
@@ -334,11 +356,11 @@ func (s *articleJobService) HandleDone(ctx context.Context, subject string, payl
 	case "completed":
 		articleID, articleSlug, err := s.saveGeneratedArticle(ctx, event)
 		if err != nil {
-			_ = s.jobRepo.MarkFailed(ctx, event.JobID, "failed to save generated article")
+			_ = s.jobRepo.MarkFailed(ctx, event.JobID, "failed to save generated article", event.Review)
 			return err
 		}
 		slugSuggestion := strings.TrimSpace(event.SlugSuggestion)
-		if err := s.jobRepo.MarkCompleted(ctx, event.JobID, articleID, articleSlug, slugSuggestion, event.BriefSummary); err != nil {
+		if err := s.jobRepo.MarkCompleted(ctx, event.JobID, articleID, articleSlug, slugSuggestion, event.BriefSummary, event.Review); err != nil {
 			if errors.Is(err, domain.ErrConflict) {
 				_ = s.articleRepo.Delete(ctx, articleSlug)
 				s.notify(timelineEvent)
@@ -347,7 +369,7 @@ func (s *articleJobService) HandleDone(ctx context.Context, subject string, payl
 			return err
 		}
 	case "failed":
-		if err := s.jobRepo.MarkFailed(ctx, event.JobID, firstNonEmpty(event.Error, "article generation failed")); err != nil {
+		if err := s.jobRepo.MarkFailed(ctx, event.JobID, firstNonEmpty(event.Error, "article generation failed"), event.Review); err != nil {
 			return err
 		}
 	default:

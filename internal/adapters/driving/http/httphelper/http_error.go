@@ -3,6 +3,7 @@ package httphelper
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/labstack/echo/v4"
 
@@ -31,10 +32,20 @@ func MapError(err error) *echo.HTTPError {
 	case errors.Is(err, domain.ErrInvalidInput):
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid input")
 	case errors.Is(err, domain.ErrUpstream):
-		return echo.NewHTTPError(http.StatusBadGateway, "upstream service error")
+		return echo.NewHTTPError(http.StatusBadGateway, upstreamMessage(err))
 	default:
 		return echo.NewHTTPError(http.StatusInternalServerError, "internal server error")
 	}
+}
+
+func upstreamMessage(err error) string {
+	message := strings.TrimSpace(err.Error())
+	message = strings.TrimPrefix(message, domain.ErrUpstream.Error()+":")
+	message = strings.TrimSpace(message)
+	if message == "" {
+		return "upstream service error"
+	}
+	return message
 }
 
 // HandleError stores the original error in the Echo context (so the

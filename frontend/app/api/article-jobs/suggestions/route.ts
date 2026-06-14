@@ -3,6 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const API_URL = process.env.API_URL ?? "http://localhost:8080";
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 async function sessionCookieHeader() {
   const sessionId = (await cookies()).get("session_id")?.value;
   return sessionId ? `session_id=${sessionId}` : "";

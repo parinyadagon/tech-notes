@@ -39,8 +39,8 @@ type ArticleJobRepository interface {
 	InsertEvent(ctx context.Context, event *domain.ArticleJobEvent) error
 	ListEvents(ctx context.Context, jobID string) ([]*domain.ArticleJobEvent, error)
 	UpdateProgress(ctx context.Context, jobID, currentStep string, pct int) error
-	MarkCompleted(ctx context.Context, jobID string, articleID uint, articleSlug string, slugSuggestion string, briefSummary *domain.ArticleBriefSummary) error
-	MarkFailed(ctx context.Context, jobID, errorMessage string) error
+	MarkCompleted(ctx context.Context, jobID string, articleID uint, articleSlug string, slugSuggestion string, briefSummary *domain.ArticleBriefSummary, review *domain.ArticleReviewScorecard) error
+	MarkFailed(ctx context.Context, jobID, errorMessage string, review *domain.ArticleReviewScorecard) error
 	IsTerminal(ctx context.Context, jobID string) (bool, error)
 	MarkStale(ctx context.Context, cutoff time.Time, errorMessage string, now time.Time) ([]*domain.ArticleJobEvent, error)
 }

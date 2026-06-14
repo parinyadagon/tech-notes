@@ -85,6 +85,33 @@ export type ArticleBriefSuggestion = ArticleBriefSummary & {
   reason: string;
 };
 
+export type ArticleReviewRevisionAction = {
+  priority: "critical" | "major" | "minor" | string;
+  category: string;
+  action: string;
+  reason?: string;
+};
+
+export type ArticleReviewHistoryEntry = {
+  round: number;
+  status: string;
+  scores: Record<string, number>;
+  overall_score: number;
+  blocking_reasons: string[];
+  revision_actions: ArticleReviewRevisionAction[];
+  verification_flags: string[];
+};
+
+export type ArticleReviewScorecard = {
+  status: string;
+  overall_score: number;
+  scores: Record<string, number>;
+  blocking_reasons: string[];
+  revision_actions: ArticleReviewRevisionAction[];
+  verification_flags: string[];
+  history?: ArticleReviewHistoryEntry[];
+};
+
 export type ArticleJob = {
   job_id: string;
   topic: string;
@@ -99,6 +126,7 @@ export type ArticleJob = {
   article_slug?: string;
   slug_suggestion?: string;
   brief_summary?: ArticleBriefSummary;
+  review?: ArticleReviewScorecard;
   created_by_user_id?: number;
   created_at: string;
   updated_at: string;

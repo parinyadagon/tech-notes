@@ -55,28 +55,56 @@ type ArticleBriefSuggestion struct {
 	SpecialFormat []string `json:"special_format"`
 }
 
+type ArticleReviewRevisionAction struct {
+	Priority string `json:"priority"`
+	Category string `json:"category"`
+	Action   string `json:"action"`
+	Reason   string `json:"reason"`
+}
+
+type ArticleReviewHistoryEntry struct {
+	Round             int                           `json:"round"`
+	Status            string                        `json:"status"`
+	Scores            map[string]int                `json:"scores"`
+	OverallScore      int                           `json:"overall_score"`
+	BlockingReasons   []string                      `json:"blocking_reasons"`
+	RevisionActions   []ArticleReviewRevisionAction `json:"revision_actions"`
+	VerificationFlags []string                      `json:"verification_flags"`
+}
+
+type ArticleReviewScorecard struct {
+	Status            string                        `json:"status"`
+	OverallScore      int                           `json:"overall_score"`
+	Scores            map[string]int                `json:"scores"`
+	BlockingReasons   []string                      `json:"blocking_reasons"`
+	RevisionActions   []ArticleReviewRevisionAction `json:"revision_actions"`
+	VerificationFlags []string                      `json:"verification_flags"`
+	History           []ArticleReviewHistoryEntry   `json:"history,omitempty"`
+}
+
 type ArticleBriefSuggestions struct {
 	Suggestions []ArticleBriefSuggestion `json:"suggestions"`
 }
 
 type ArticleJob struct {
-	JobID           string               `json:"job_id"`
-	Topic           string               `json:"topic"`
-	Category        string               `json:"category"`
-	Language        string               `json:"language"`
-	Instructions    string               `json:"instructions"`
-	Status          ArticleJobStatus     `json:"status"`
-	CurrentStep     string               `json:"current_step"`
-	ProgressPct     int                  `json:"progress_pct"`
-	Error           string               `json:"error"`
-	ArticleID       *uint                `json:"article_id,omitempty"`
-	ArticleSlug     string               `json:"article_slug,omitempty"`
-	SlugSuggestion  string               `json:"slug_suggestion,omitempty"`
-	BriefSummary    *ArticleBriefSummary `json:"brief_summary,omitempty"`
-	CreatedByUserID *uint                `json:"created_by_user_id,omitempty"`
-	CreatedAt       time.Time            `json:"created_at"`
-	UpdatedAt       time.Time            `json:"updated_at"`
-	FinishedAt      *time.Time           `json:"finished_at,omitempty"`
+	JobID           string                  `json:"job_id"`
+	Topic           string                  `json:"topic"`
+	Category        string                  `json:"category"`
+	Language        string                  `json:"language"`
+	Instructions    string                  `json:"instructions"`
+	Status          ArticleJobStatus        `json:"status"`
+	CurrentStep     string                  `json:"current_step"`
+	ProgressPct     int                     `json:"progress_pct"`
+	Error           string                  `json:"error"`
+	ArticleID       *uint                   `json:"article_id,omitempty"`
+	ArticleSlug     string                  `json:"article_slug,omitempty"`
+	SlugSuggestion  string                  `json:"slug_suggestion,omitempty"`
+	BriefSummary    *ArticleBriefSummary    `json:"brief_summary,omitempty"`
+	Review          *ArticleReviewScorecard `json:"review,omitempty"`
+	CreatedByUserID *uint                   `json:"created_by_user_id,omitempty"`
+	CreatedAt       time.Time               `json:"created_at"`
+	UpdatedAt       time.Time               `json:"updated_at"`
+	FinishedAt      *time.Time              `json:"finished_at,omitempty"`
 }
 
 type ArticleJobEvent struct {
@@ -152,19 +180,20 @@ type ArticleProgressEvent struct {
 }
 
 type ArticleDoneEvent struct {
-	SchemaVersion  string               `json:"schema_version"`
-	JobID          string               `json:"job_id"`
-	Language       string               `json:"language"`
-	Status         string               `json:"status"`
-	Markdown       string               `json:"markdown"`
-	Title          string               `json:"title"`
-	Description    string               `json:"description"`
-	Keywords       []string             `json:"keywords"`
-	Tags           []string             `json:"tags"`
-	Date           string               `json:"date"`
-	SlugSuggestion string               `json:"slug_suggestion"`
-	BriefSummary   *ArticleBriefSummary `json:"brief_summary,omitempty"`
-	OutputPath     string               `json:"output_path"`
-	Error          string               `json:"error"`
-	Timestamp      time.Time            `json:"ts"`
+	SchemaVersion  string                  `json:"schema_version"`
+	JobID          string                  `json:"job_id"`
+	Language       string                  `json:"language"`
+	Status         string                  `json:"status"`
+	Markdown       string                  `json:"markdown"`
+	Title          string                  `json:"title"`
+	Description    string                  `json:"description"`
+	Keywords       []string                `json:"keywords"`
+	Tags           []string                `json:"tags"`
+	Date           string                  `json:"date"`
+	SlugSuggestion string                  `json:"slug_suggestion"`
+	BriefSummary   *ArticleBriefSummary    `json:"brief_summary,omitempty"`
+	Review         *ArticleReviewScorecard `json:"review,omitempty"`
+	OutputPath     string                  `json:"output_path"`
+	Error          string                  `json:"error"`
+	Timestamp      time.Time               `json:"ts"`
 }

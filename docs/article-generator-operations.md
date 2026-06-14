@@ -20,6 +20,7 @@ The browser never connects to NATS directly.
 ARTICLE_GENERATOR_ENABLED=true
 ARTICLE_JOB_STALE_AFTER=30m
 ARTICLE_JOB_SWEEP_INTERVAL=1m
+ARTICLE_BRIEF_SUGGESTION_TIMEOUT=45s
 NATS_URL=nats://nats:4222
 NATS_STREAM=ARTICLE
 NATS_USER=blogx
@@ -89,10 +90,17 @@ worker runs as a container, attach it to `tech-notes-net`. If it runs directly
 on the VPS host, use `NATS_URL=nats://127.0.0.1:4222`.
 
 Brief suggestions use the core NATS subject `article.suggest` with a short
-request/reply timeout. Go includes a transient `request_id` so canceled or timed
+request/reply timeout. Go defaults to `45s`, configurable with
+`ARTICLE_BRIEF_SUGGESTION_TIMEOUT`; use a longer value such as `60s` or `90s`
+for slower providers. Go includes a transient `request_id` so canceled or timed
 out suggestion requests can publish `article.suggest.cancel.{request_id}`.
 Suggestions and their cancel messages are not persisted in PostgreSQL or
 JetStream.
+
+When the frontend is deployed to Vercel with Fluid Compute disabled, keep
+`ARTICLE_BRIEF_SUGGESTION_TIMEOUT` at `45s` or lower. The Next.js suggestions
+proxy route sets `maxDuration = 60`, so a longer backend timeout can be cut off
+by Vercel before Go receives the worker reply.
 
 ## GitHub Actions
 

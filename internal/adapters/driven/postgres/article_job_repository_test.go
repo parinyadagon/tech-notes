@@ -30,6 +30,23 @@ func (a briefSummaryJSONArg) Match(value driver.Value) bool {
 	return summary.OutlineStyle == a.outlineStyle && summary.Depth == a.depth
 }
 
+type reviewScorecardJSONArg struct {
+	status       string
+	overallScore int
+}
+
+func (a reviewScorecardJSONArg) Match(value driver.Value) bool {
+	data, ok := value.([]byte)
+	if !ok {
+		return false
+	}
+	var review domain.ArticleReviewScorecard
+	if err := json.Unmarshal(data, &review); err != nil {
+		return false
+	}
+	return review.Status == a.status && review.OverallScore == a.overallScore
+}
+
 func TestArticleJobRepositoryMarkCompletedStoresInformationalMetadata(t *testing.T) {
 	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
 	if err != nil {
@@ -38,7 +55,7 @@ func TestArticleJobRepositoryMarkCompletedStoresInformationalMetadata(t *testing
 	defer db.Close()
 
 	mock.ExpectExec(`UPDATE article_jobs
-		 SET status='completed', progress_pct=100, current_step='completed', error='', article_id=$2, article_slug=$3, slug_suggestion=$4, brief_summary=$5, updated_at=NOW(), finished_at=NOW()
+		 SET status='completed', progress_pct=100, current_step='completed', error='', article_id=$2, article_slug=$3, slug_suggestion=$4, brief_summary=$5, review_scorecard=$6, updated_at=NOW(), finished_at=NOW()
 		 WHERE job_id=$1 AND status NOT IN ('completed', 'failed')`).
 		WithArgs(
 			"job-1",
@@ -46,6 +63,7 @@ func TestArticleJobRepositoryMarkCompletedStoresInformationalMetadata(t *testing
 			"generated-draft",
 			"generated-go-guide",
 			briefSummaryJSONArg{outlineStyle: "how_to", depth: "deep_dive"},
+			reviewScorecardJSONArg{status: "approved", overallScore: 86},
 		).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 
@@ -53,7 +71,7 @@ func TestArticleJobRepositoryMarkCompletedStoresInformationalMetadata(t *testing
 	err = repo.MarkCompleted(context.Background(), "job-1", 42, "generated-draft", "generated-go-guide", &domain.ArticleBriefSummary{
 		OutlineStyle: "how_to",
 		Depth:        "deep_dive",
-	})
+	}, &domain.ArticleReviewScorecard{Status: "approved", OverallScore: 86})
 	if err != nil {
 		t.Fatalf("MarkCompleted returned error: %v", err)
 	}
@@ -71,11 +89,11 @@ func TestArticleJobRepositoryMarkCompletedReturnsConflictWhenTerminal(t *testing
 
 	now := time.Date(2026, 6, 12, 9, 0, 0, 0, time.UTC)
 	mock.ExpectExec(`UPDATE article_jobs
-		 SET status='completed', progress_pct=100, current_step='completed', error='', article_id=$2, article_slug=$3, slug_suggestion=$4, brief_summary=$5, updated_at=NOW(), finished_at=NOW()
+		 SET status='completed', progress_pct=100, current_step='completed', error='', article_id=$2, article_slug=$3, slug_suggestion=$4, brief_summary=$5, review_scorecard=$6, updated_at=NOW(), finished_at=NOW()
 		 WHERE job_id=$1 AND status NOT IN ('completed', 'failed')`).
-		WithArgs("job-1", uint(42), "generated-draft", "", nil).
+		WithArgs("job-1", uint(42), "generated-draft", "", nil, nil).
 		WillReturnResult(sqlmock.NewResult(0, 0))
-	mock.ExpectQuery(`SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, created_by_user_id, created_at, updated_at, finished_at
+	mock.ExpectQuery(`SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, review_scorecard, created_by_user_id, created_at, updated_at, finished_at
 		 FROM article_jobs WHERE job_id=$1`).
 		WithArgs("job-1").
 		WillReturnRows(sqlmock.NewRows([]string{
@@ -92,6 +110,7 @@ func TestArticleJobRepositoryMarkCompletedReturnsConflictWhenTerminal(t *testing
 			"article_slug",
 			"slug_suggestion",
 			"brief_summary",
+			"review_scorecard",
 			"created_by_user_id",
 			"created_at",
 			"updated_at",
@@ -110,6 +129,7 @@ func TestArticleJobRepositoryMarkCompletedReturnsConflictWhenTerminal(t *testing
 			"",
 			"",
 			[]byte(`{}`),
+			nil,
 			uint(7),
 			now,
 			now,
@@ -117,7 +137,7 @@ func TestArticleJobRepositoryMarkCompletedReturnsConflictWhenTerminal(t *testing
 		))
 
 	repo := NewArticleJobRepository(db)
-	err = repo.MarkCompleted(context.Background(), "job-1", 42, "generated-draft", "", nil)
+	err = repo.MarkCompleted(context.Background(), "job-1", 42, "generated-draft", "", nil, nil)
 	if !errors.Is(err, domain.ErrConflict) {
 		t.Fatalf("expected conflict, got %v", err)
 	}
@@ -135,7 +155,8 @@ func TestArticleJobRepositoryFindByIDScansInformationalMetadata(t *testing.T) {
 
 	now := time.Date(2026, 6, 12, 9, 0, 0, 0, time.UTC)
 	briefSummary := []byte(`{"audience":"Go developers","reader_level":"advanced","mood":"practical","tone":"direct","depth":"deep_dive","outline_style":"how_to","content_goal":"teach","seo_intent":"informational","special_format":["checklist"]}`)
-	mock.ExpectQuery(`SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, created_by_user_id, created_at, updated_at, finished_at
+	reviewScorecard := []byte(`{"status":"approved","overall_score":86,"scores":{"brief_alignment":5,"factual_grounding":4},"blocking_reasons":[],"revision_actions":[],"verification_flags":[]}`)
+	mock.ExpectQuery(`SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, review_scorecard, created_by_user_id, created_at, updated_at, finished_at
 		 FROM article_jobs WHERE job_id=$1`).
 		WithArgs("job-1").
 		WillReturnRows(sqlmock.NewRows([]string{
@@ -152,6 +173,7 @@ func TestArticleJobRepositoryFindByIDScansInformationalMetadata(t *testing.T) {
 			"article_slug",
 			"slug_suggestion",
 			"brief_summary",
+			"review_scorecard",
 			"created_by_user_id",
 			"created_at",
 			"updated_at",
@@ -170,6 +192,7 @@ func TestArticleJobRepositoryFindByIDScansInformationalMetadata(t *testing.T) {
 			"generated-draft",
 			"generated-go-guide",
 			briefSummary,
+			reviewScorecard,
 			uint(7),
 			now,
 			now,
@@ -193,6 +216,12 @@ func TestArticleJobRepositoryFindByIDScansInformationalMetadata(t *testing.T) {
 	if len(job.BriefSummary.SpecialFormat) != 1 || job.BriefSummary.SpecialFormat[0] != "checklist" {
 		t.Fatalf("unexpected special format: %#v", job.BriefSummary.SpecialFormat)
 	}
+	if job.Review == nil || job.Review.Status != "approved" || job.Review.OverallScore != 86 {
+		t.Fatalf("expected review scorecard to round-trip, got %#v", job.Review)
+	}
+	if job.Review.Scores["brief_alignment"] != 5 {
+		t.Fatalf("expected review scores to round-trip, got %#v", job.Review.Scores)
+	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("unmet sql expectations: %v", err)
 	}
@@ -207,7 +236,7 @@ func TestArticleJobRepositoryFindByArticleSlugFiltersByAuthor(t *testing.T) {
 
 	now := time.Date(2026, 6, 12, 9, 0, 0, 0, time.UTC)
 	authorID := uint(7)
-	mock.ExpectQuery(`SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, created_by_user_id, created_at, updated_at, finished_at
+	mock.ExpectQuery(`SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, review_scorecard, created_by_user_id, created_at, updated_at, finished_at
 		 FROM article_jobs WHERE article_slug=$1 AND created_by_user_id=$2 ORDER BY finished_at DESC NULLS LAST, updated_at DESC LIMIT 1`).
 		WithArgs("generated-draft", authorID).
 		WillReturnRows(sqlmock.NewRows([]string{
@@ -224,6 +253,7 @@ func TestArticleJobRepositoryFindByArticleSlugFiltersByAuthor(t *testing.T) {
 			"article_slug",
 			"slug_suggestion",
 			"brief_summary",
+			"review_scorecard",
 			"created_by_user_id",
 			"created_at",
 			"updated_at",
@@ -242,6 +272,7 @@ func TestArticleJobRepositoryFindByArticleSlugFiltersByAuthor(t *testing.T) {
 			"generated-draft",
 			"generated-go-guide",
 			[]byte(`{"tone":"clear"}`),
+			nil,
 			authorID,
 			now,
 			now,

@@ -12,24 +12,25 @@ import (
 )
 
 type Config struct {
-	DBDriver                string
-	DatabaseDSN             string
-	DBUser                  string
-	DBPassword              string
-	DBHost                  string
-	DBPort                  string
-	DBName                  string
-	Port                    string
-	CORSOrigin              string
-	Env                     string // "development" | "production"
-	ArticleViewSalt         string
-	ArticleGeneratorEnabled bool
-	ArticleJobStaleAfter    time.Duration
-	ArticleJobSweepInterval time.Duration
-	NATSURL                 string
-	NATSUser                string
-	NATSPassword            string
-	NATSStream              string
+	DBDriver                      string
+	DatabaseDSN                   string
+	DBUser                        string
+	DBPassword                    string
+	DBHost                        string
+	DBPort                        string
+	DBName                        string
+	Port                          string
+	CORSOrigin                    string
+	Env                           string // "development" | "production"
+	ArticleViewSalt               string
+	ArticleGeneratorEnabled       bool
+	ArticleJobStaleAfter          time.Duration
+	ArticleJobSweepInterval       time.Duration
+	ArticleBriefSuggestionTimeout time.Duration
+	NATSURL                       string
+	NATSUser                      string
+	NATSPassword                  string
+	NATSStream                    string
 }
 
 func Load() (*Config, error) {
@@ -65,6 +66,7 @@ func Load() (*Config, error) {
 	articleGeneratorEnabled := parseBoolEnv("ARTICLE_GENERATOR_ENABLED", false)
 	articleJobStaleAfter := parseDurationEnv("ARTICLE_JOB_STALE_AFTER", 30*time.Minute)
 	articleJobSweepInterval := parseDurationEnv("ARTICLE_JOB_SWEEP_INTERVAL", time.Minute)
+	articleBriefSuggestionTimeout := parseDurationEnv("ARTICLE_BRIEF_SUGGESTION_TIMEOUT", 45*time.Second)
 	natsURL := strings.TrimSpace(os.Getenv("NATS_URL"))
 	if natsURL == "" {
 		natsURL = "nats://127.0.0.1:4222"
@@ -75,24 +77,25 @@ func Load() (*Config, error) {
 	}
 
 	return &Config{
-		DBDriver:                dbCfg.Driver,
-		DatabaseDSN:             dbCfg.ConnectionDSN,
-		DBUser:                  dbCfg.User,
-		DBPassword:              dbCfg.Password,
-		DBHost:                  dbCfg.Host,
-		DBPort:                  dbCfg.Port,
-		DBName:                  dbCfg.Name,
-		Port:                    port,
-		CORSOrigin:              corsOrigin,
-		Env:                     env,
-		ArticleViewSalt:         articleViewSalt,
-		ArticleGeneratorEnabled: articleGeneratorEnabled,
-		ArticleJobStaleAfter:    articleJobStaleAfter,
-		ArticleJobSweepInterval: articleJobSweepInterval,
-		NATSURL:                 natsURL,
-		NATSUser:                strings.TrimSpace(os.Getenv("NATS_USER")),
-		NATSPassword:            os.Getenv("NATS_PASSWORD"),
-		NATSStream:              natsStream,
+		DBDriver:                      dbCfg.Driver,
+		DatabaseDSN:                   dbCfg.ConnectionDSN,
+		DBUser:                        dbCfg.User,
+		DBPassword:                    dbCfg.Password,
+		DBHost:                        dbCfg.Host,
+		DBPort:                        dbCfg.Port,
+		DBName:                        dbCfg.Name,
+		Port:                          port,
+		CORSOrigin:                    corsOrigin,
+		Env:                           env,
+		ArticleViewSalt:               articleViewSalt,
+		ArticleGeneratorEnabled:       articleGeneratorEnabled,
+		ArticleJobStaleAfter:          articleJobStaleAfter,
+		ArticleJobSweepInterval:       articleJobSweepInterval,
+		ArticleBriefSuggestionTimeout: articleBriefSuggestionTimeout,
+		NATSURL:                       natsURL,
+		NATSUser:                      strings.TrimSpace(os.Getenv("NATS_USER")),
+		NATSPassword:                  os.Getenv("NATS_PASSWORD"),
+		NATSStream:                    natsStream,
 	}, nil
 }
 

@@ -103,7 +103,7 @@ func main() {
 			}
 			queue = natsQueue
 		}
-		articleJobSvc = service.NewArticleJobService(articleJobRepo, articleRepo, categoryRepo, queue)
+		articleJobSvc = service.NewArticleJobServiceWithSuggestionTimeout(articleJobRepo, articleRepo, categoryRepo, queue, cfg.ArticleBriefSuggestionTimeout)
 		if natsQueue != nil {
 			if err := natsQueue.StartConsumers(articleJobSvc); err != nil {
 				log.Fatal("article generator nats consumers failed", zap.Error(err))

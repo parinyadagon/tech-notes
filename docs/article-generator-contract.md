@@ -56,7 +56,8 @@ changes must use a new schema version instead of silently changing v1.
 ## Suggest Briefs Request/Reply
 
 Go sends a core NATS request to `article.suggest` before creating an article
-job. The recommended request timeout is 12 seconds.
+job. The default request timeout is 45 seconds and can be changed with
+`ARTICLE_BRIEF_SUGGESTION_TIMEOUT`.
 
 Request:
 
@@ -263,6 +264,22 @@ Completed:
     "seo_intent": "informational",
     "special_format": ["checklist"]
   },
+  "review": {
+    "status": "approved",
+    "overall_score": 86,
+    "scores": {
+      "brief_alignment": 5,
+      "factual_grounding": 4,
+      "coverage_depth": 4,
+      "readability_flow": 5,
+      "structure": 4,
+      "seo_readiness": 3
+    },
+    "blocking_reasons": [],
+    "revision_actions": [],
+    "verification_flags": [],
+    "history": []
+  },
   "output_path": "output/article.md",
   "error": "",
   "ts": "2026-05-31T10:05:00Z"
@@ -285,6 +302,21 @@ Failed:
   "date": "",
   "slug_suggestion": "",
   "brief_summary": {},
+  "review": {
+    "status": "blocked",
+    "overall_score": 58,
+    "scores": {
+      "brief_alignment": 4,
+      "factual_grounding": 2,
+      "coverage_depth": 3,
+      "readability_flow": 4,
+      "structure": 4,
+      "seo_readiness": 3
+    },
+    "blocking_reasons": ["critical score(s) at blocking level: factual_grounding"],
+    "revision_actions": [],
+    "verification_flags": ["The statistics in the introduction need a source."]
+  },
   "output_path": "",
   "error": "model validation failed",
   "ts": "2026-05-31T10:05:00Z"
@@ -308,4 +340,7 @@ without publishing a done event.
 - `brief_summary` is a compact review snapshot of the internal Article Brief.
   Go stores it on the article job for review, but it must not include the full
   brief object, internal constraints, or evidence packs.
+- `review` is the AI quality gate scorecard. Go stores it on the article job
+  and shows it in the dashboard so a human can inspect scores, warnings, and
+  revision actions before publishing the generated draft.
 - The job `category` may be added as a visible tag by Go.

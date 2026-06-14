@@ -91,7 +91,7 @@ func (r *fakeArticleJobRepo) UpdateProgress(_ context.Context, jobID, currentSte
 	return nil
 }
 
-func (r *fakeArticleJobRepo) MarkCompleted(_ context.Context, jobID string, articleID uint, articleSlug string, slugSuggestion string, briefSummary *domain.ArticleBriefSummary) error {
+func (r *fakeArticleJobRepo) MarkCompleted(_ context.Context, jobID string, articleID uint, articleSlug string, slugSuggestion string, briefSummary *domain.ArticleBriefSummary, review *domain.ArticleReviewScorecard) error {
 	job := r.jobs[jobID]
 	if job == nil {
 		return domain.ErrNotFound
@@ -111,10 +111,14 @@ func (r *fakeArticleJobRepo) MarkCompleted(_ context.Context, jobID string, arti
 		summary := *briefSummary
 		job.BriefSummary = &summary
 	}
+	if review != nil {
+		scorecard := *review
+		job.Review = &scorecard
+	}
 	return nil
 }
 
-func (r *fakeArticleJobRepo) MarkFailed(_ context.Context, jobID, errorMessage string) error {
+func (r *fakeArticleJobRepo) MarkFailed(_ context.Context, jobID, errorMessage string, review *domain.ArticleReviewScorecard) error {
 	job := r.jobs[jobID]
 	if job == nil {
 		return domain.ErrNotFound
@@ -127,6 +131,10 @@ func (r *fakeArticleJobRepo) MarkFailed(_ context.Context, jobID, errorMessage s
 	}
 	job.Status = domain.ArticleJobStatusFailed
 	job.Error = errorMessage
+	if review != nil {
+		scorecard := *review
+		job.Review = &scorecard
+	}
 	return nil
 }
 
@@ -176,6 +184,8 @@ type fakeArticleQueue struct {
 	suggestErr           error
 	waitForSuggestCancel bool
 	onCancelPublish      func()
+	suggestDeadline      time.Time
+	suggestHasDeadline   bool
 }
 
 func (q *fakeArticleQueue) PublishGenerateArticle(_ context.Context, command domain.GenerateArticleCommand) error {
@@ -193,6 +203,7 @@ func (q *fakeArticleQueue) PublishCancelArticle(_ context.Context, command domai
 
 func (q *fakeArticleQueue) SuggestArticleBriefs(ctx context.Context, command domain.SuggestArticleBriefsCommand) (*domain.SuggestArticleBriefsResponse, error) {
 	q.suggestCommand = command
+	q.suggestDeadline, q.suggestHasDeadline = ctx.Deadline()
 	if q.waitForSuggestCancel {
 		<-ctx.Done()
 		return nil, ctx.Err()
@@ -352,6 +363,55 @@ func TestArticleJobSuggestBriefsPublishesCancelWhenRequestIsCanceled(t *testing.
 	}
 }
 
+func TestArticleJobSuggestBriefsUsesConfiguredTimeout(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	queue := &fakeArticleQueue{
+		suggestResponse: validSuggestionsResponse("en", 3),
+	}
+	timeout := 30 * time.Second
+	svc := NewArticleJobServiceWithSuggestionTimeout(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, queue, timeout)
+	start := time.Now()
+
+	_, err := svc.SuggestBriefs(context.Background(), domain.SuggestArticleBriefsInput{
+		Topic:    "NATS",
+		Language: "en",
+		AuthorID: 7,
+	})
+	if err != nil {
+		t.Fatalf("SuggestBriefs returned error: %v", err)
+	}
+	if !queue.suggestHasDeadline {
+		t.Fatal("expected suggest context to include a deadline")
+	}
+	remaining := time.Until(queue.suggestDeadline)
+	if remaining <= 0 || remaining > timeout {
+		t.Fatalf("expected deadline within configured timeout, got remaining %v", remaining)
+	}
+	if queue.suggestDeadline.Before(start.Add(timeout - time.Second)) {
+		t.Fatalf("expected deadline near configured timeout, got %v", queue.suggestDeadline.Sub(start))
+	}
+}
+
+func TestArticleJobSuggestBriefsPublishesCancelWhenConfiguredTimeoutExpires(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	queue := &fakeArticleQueue{waitForSuggestCancel: true}
+	svc := NewArticleJobServiceWithSuggestionTimeout(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, queue, time.Millisecond)
+
+	_, err := svc.SuggestBriefs(context.Background(), domain.SuggestArticleBriefsInput{
+		Topic:    "NATS",
+		Language: "en",
+		AuthorID: 7,
+	})
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected deadline exceeded, got %v", err)
+	}
+	if queue.suggestCancelCommand.SchemaVersion != domain.ArticleGeneratorSchemaVersion ||
+		queue.suggestCancelCommand.RequestID != queue.suggestCommand.RequestID ||
+		queue.suggestCancelCommand.Reason != "article brief suggestion timed out" {
+		t.Fatalf("unexpected suggest timeout cancel command: %#v", queue.suggestCancelCommand)
+	}
+}
+
 func TestArticleJobSuggestBriefsRejectsInvalidInput(t *testing.T) {
 	svc := NewArticleJobService(newFakeArticleJobRepo(), &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
 
@@ -491,7 +551,7 @@ func TestArticleJobDoneCompletedCreatesDraftArticleFromPendingJob(t *testing.T) 
 	categoryRepo := &fakeCategoryRepo{}
 	svc := NewArticleJobService(jobRepo, articleRepo, categoryRepo, &fakeArticleQueue{})
 
-	payload := json.RawMessage(`{"schema_version":"article-generator.v1","job_id":"job-1","status":"completed","markdown":"# Hi","title":"Generated","keywords":["golang best practices"],"tags":["go"],"slug_suggestion":" generated-go-guide ","brief_summary":{"audience":"Go developers","reader_level":"advanced","outline_style":"how_to","depth":"deep_dive","content_goal":"teach","seo_intent":"informational"}}`)
+	payload := json.RawMessage(`{"schema_version":"article-generator.v1","job_id":"job-1","status":"completed","markdown":"# Hi","title":"Generated","keywords":["golang best practices"],"tags":["go"],"slug_suggestion":" generated-go-guide ","brief_summary":{"audience":"Go developers","reader_level":"advanced","outline_style":"how_to","depth":"deep_dive","content_goal":"teach","seo_intent":"informational"},"review":{"status":"approved","overall_score":86,"scores":{"brief_alignment":5,"factual_grounding":4},"blocking_reasons":[],"revision_actions":[],"verification_flags":[]}}`)
 	err := svc.HandleDone(context.Background(), "article.done.job-1", payload, domain.ArticleDoneEvent{
 		SchemaVersion:  domain.ArticleGeneratorSchemaVersion,
 		JobID:          "job-1",
@@ -508,6 +568,14 @@ func TestArticleJobDoneCompletedCreatesDraftArticleFromPendingJob(t *testing.T) 
 			Depth:        "deep_dive",
 			ContentGoal:  "teach",
 			SEOIntent:    "informational",
+		},
+		Review: &domain.ArticleReviewScorecard{
+			Status:       "approved",
+			OverallScore: 86,
+			Scores: map[string]int{
+				"brief_alignment":   5,
+				"factual_grounding": 4,
+			},
 		},
 	})
 	if err != nil {
@@ -530,6 +598,9 @@ func TestArticleJobDoneCompletedCreatesDraftArticleFromPendingJob(t *testing.T) 
 	}
 	if jobRepo.jobs["job-1"].BriefSummary == nil || jobRepo.jobs["job-1"].BriefSummary.OutlineStyle != "how_to" {
 		t.Fatalf("expected brief summary to be stored, got %#v", jobRepo.jobs["job-1"].BriefSummary)
+	}
+	if jobRepo.jobs["job-1"].Review == nil || jobRepo.jobs["job-1"].Review.OverallScore != 86 {
+		t.Fatalf("expected review scorecard to be stored, got %#v", jobRepo.jobs["job-1"].Review)
 	}
 	if len(categoryRepo.synced) == 0 {
 		t.Fatal("expected generated tags to be synced")
@@ -646,6 +717,37 @@ func TestArticleJobDoneFailedMarksPendingJobFailed(t *testing.T) {
 	}
 	if jobRepo.jobs["job-1"].Status != domain.ArticleJobStatusFailed || jobRepo.jobs["job-1"].Error != "validation failed" {
 		t.Fatalf("unexpected failed state: %#v", jobRepo.jobs["job-1"])
+	}
+}
+
+func TestArticleJobDoneFailedStoresReviewScorecard(t *testing.T) {
+	jobRepo := newFakeArticleJobRepo()
+	jobRepo.jobs["job-1"] = &domain.ArticleJob{JobID: "job-1", Status: domain.ArticleJobStatusPending}
+	svc := NewArticleJobService(jobRepo, &fakeArticleRepo{}, &fakeCategoryRepo{}, &fakeArticleQueue{})
+
+	err := svc.HandleDone(context.Background(), "article.done.job-1", json.RawMessage(`{}`), domain.ArticleDoneEvent{
+		SchemaVersion: domain.ArticleGeneratorSchemaVersion,
+		JobID:         "job-1",
+		Status:        "failed",
+		Error:         "Review gate blocked publishing",
+		Review: &domain.ArticleReviewScorecard{
+			Status:       "blocked",
+			OverallScore: 58,
+			Scores: map[string]int{
+				"factual_grounding": 2,
+			},
+			BlockingReasons: []string{"critical score(s) at blocking level: factual_grounding"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("HandleDone returned error: %v", err)
+	}
+	job := jobRepo.jobs["job-1"]
+	if job.Status != domain.ArticleJobStatusFailed || job.Review == nil {
+		t.Fatalf("expected failed job with review scorecard, got %#v", job)
+	}
+	if job.Review.Status != "blocked" || job.Review.OverallScore != 58 {
+		t.Fatalf("unexpected review scorecard: %#v", job.Review)
 	}
 }
 

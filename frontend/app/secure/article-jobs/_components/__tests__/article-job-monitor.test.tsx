@@ -180,6 +180,21 @@ describe("ArticleJobMonitor", () => {
           progress_pct: 100,
           article_slug: "generated-draft",
           slug_suggestion: "generated-go-guide",
+          review: {
+            status: "approved",
+            overall_score: 86,
+            scores: {
+              brief_alignment: 5,
+              factual_grounding: 4,
+              coverage_depth: 4,
+              readability_flow: 5,
+              structure: 4,
+              seo_readiness: 3,
+            },
+            blocking_reasons: [],
+            revision_actions: [],
+            verification_flags: [],
+          },
           brief_summary: {
             outline_style: "how_to",
             depth: "deep_dive",
@@ -193,8 +208,28 @@ describe("ArticleJobMonitor", () => {
     );
 
     expect(screen.getByText("Brief: how_to / deep_dive / advanced / teach")).toBeInTheDocument();
+    expect(screen.getByText("Review scorecard")).toBeInTheDocument();
+    expect(screen.getByText("86/100")).toBeInTheDocument();
+    expect(screen.getByText("Facts")).toBeInTheDocument();
+    expect(screen.getAllByText("4/5").length).toBeGreaterThan(0);
     expect(screen.getByText("Tone: direct")).toBeInTheDocument();
     expect(screen.getByText("Mood: practical")).toBeInTheDocument();
     expect(screen.getByText("Suggested slug: generated-go-guide")).toBeInTheDocument();
+  });
+
+  it("shows pending score state for terminal jobs without review data", () => {
+    render(
+      <ArticleJobMonitor
+        initialJob={{
+          ...initialJob,
+          status: "completed",
+          progress_pct: 100,
+          article_slug: "generated-draft",
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Review scorecard")).toBeInTheDocument();
+    expect(screen.getByText(/Score pending/i)).toBeInTheDocument();
   });
 });
