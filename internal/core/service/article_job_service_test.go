@@ -28,7 +28,7 @@ func (r *fakeArticleJobRepo) Create(_ context.Context, job *domain.ArticleJob) e
 	return nil
 }
 
-func (r *fakeArticleJobRepo) List(context.Context, int, int, string, *uint) ([]*domain.ArticleJob, int, error) {
+func (r *fakeArticleJobRepo) List(context.Context, int, int, string, string, *uint) ([]*domain.ArticleJob, int, error) {
 	return nil, 0, nil
 }
 

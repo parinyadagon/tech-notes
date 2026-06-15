@@ -86,8 +86,9 @@ func (h *ArticleJobHandler) Cancel(c echo.Context) error {
 func (h *ArticleJobHandler) List(c echo.Context) error {
 	page, limit := httphelper.ParsePagination(c)
 	status := c.QueryParam("status")
+	search := c.QueryParam("search")
 	user := middleware.CurrentUser(c)
-	jobs, total, err := h.articleJobSvc.List(c.Request().Context(), page, limit, status, user.ID, user.Role)
+	jobs, total, err := h.articleJobSvc.List(c.Request().Context(), page, limit, status, search, user.ID, user.Role)
 	if err != nil {
 		return httphelper.HandleError(c, err)
 	}

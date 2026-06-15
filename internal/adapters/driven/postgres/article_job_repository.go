@@ -34,7 +34,7 @@ func (r *articleJobRepository) Create(ctx context.Context, job *domain.ArticleJo
 	return nil
 }
 
-func (r *articleJobRepository) List(ctx context.Context, page, limit int, status string, authorID *uint) ([]*domain.ArticleJob, int, error) {
+func (r *articleJobRepository) List(ctx context.Context, page, limit int, status, search string, authorID *uint) ([]*domain.ArticleJob, int, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -57,6 +57,13 @@ func (r *articleJobRepository) List(ctx context.Context, page, limit int, status
 	}
 	if status != "" {
 		addWhere(fmt.Sprintf("status=$%d", len(args)+1), status)
+	}
+	if search != "" {
+		placeholder := fmt.Sprintf("$%d", len(args)+1)
+		addWhere(
+			"(job_id::text ILIKE '%' || "+placeholder+" || '%' OR topic ILIKE '%' || "+placeholder+" || '%' OR category ILIKE '%' || "+placeholder+" || '%' OR language ILIKE '%' || "+placeholder+" || '%' OR instructions ILIKE '%' || "+placeholder+" || '%' OR current_step ILIKE '%' || "+placeholder+" || '%' OR error ILIKE '%' || "+placeholder+" || '%' OR article_slug ILIKE '%' || "+placeholder+" || '%' OR slug_suggestion ILIKE '%' || "+placeholder+" || '%')",
+			search,
+		)
 	}
 	if authorID != nil {
 		addWhere(fmt.Sprintf("created_by_user_id=$%d", len(args)+1), *authorID)

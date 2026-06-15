@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 type ArticleSearchFormProps = {
-  action: "/" | "/secure/articles";
+  action: "/" | "/secure/articles" | "/secure/article-jobs";
   search?: string;
   status?: string;
   compact?: boolean;
+  placeholder?: string;
 };
 
-export function ArticleSearchForm({ action, search, status, compact = false }: ArticleSearchFormProps) {
+export function ArticleSearchForm({ action, search, status, compact = false, placeholder = "Search articles" }: ArticleSearchFormProps) {
   const router = useRouter();
   const [value, setValue] = useState(search ?? "");
   const trimmed = value.trim();
@@ -50,7 +51,7 @@ export function ArticleSearchForm({ action, search, status, compact = false }: A
           name="search"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder="Search articles"
+          placeholder={placeholder}
           className="pl-8"
         />
       </div>

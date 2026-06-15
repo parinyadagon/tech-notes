@@ -247,7 +247,7 @@ func (s *articleJobService) publishCancelArticle(jobID string) {
 	})
 }
 
-func (s *articleJobService) List(ctx context.Context, page, limit int, status string, callerID uint, callerRole domain.Role) ([]*domain.ArticleJob, int, error) {
+func (s *articleJobService) List(ctx context.Context, page, limit int, status, search string, callerID uint, callerRole domain.Role) ([]*domain.ArticleJob, int, error) {
 	if limit < 1 {
 		limit = defaultArticleJobLimit
 	}
@@ -255,7 +255,7 @@ func (s *articleJobService) List(ctx context.Context, page, limit int, status st
 	if callerRole != domain.RoleAdmin {
 		authorID = &callerID
 	}
-	return s.jobRepo.List(ctx, page, limit, strings.TrimSpace(status), authorID)
+	return s.jobRepo.List(ctx, page, limit, strings.TrimSpace(status), strings.TrimSpace(search), authorID)
 }
 
 func (s *articleJobService) Get(ctx context.Context, jobID string, callerID uint, callerRole domain.Role) (*domain.ArticleJob, error) {

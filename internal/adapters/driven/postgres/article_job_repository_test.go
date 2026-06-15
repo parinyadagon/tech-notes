@@ -291,3 +291,73 @@ func TestArticleJobRepositoryFindByArticleSlugFiltersByAuthor(t *testing.T) {
 		t.Fatalf("unmet sql expectations: %v", err)
 	}
 }
+
+func TestArticleJobRepositoryListSearchesJobFieldsAndPaginates(t *testing.T) {
+	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
+	if err != nil {
+		t.Fatalf("new sql mock: %v", err)
+	}
+	defer db.Close()
+
+	now := time.Date(2026, 6, 15, 9, 0, 0, 0, time.UTC)
+	authorID := uint(7)
+	where := ` WHERE status=$1 AND (job_id::text ILIKE '%' || $2 || '%' OR topic ILIKE '%' || $2 || '%' OR category ILIKE '%' || $2 || '%' OR language ILIKE '%' || $2 || '%' OR instructions ILIKE '%' || $2 || '%' OR current_step ILIKE '%' || $2 || '%' OR error ILIKE '%' || $2 || '%' OR article_slug ILIKE '%' || $2 || '%' OR slug_suggestion ILIKE '%' || $2 || '%') AND created_by_user_id=$3`
+
+	mock.ExpectQuery(`SELECT COUNT(*) FROM article_jobs`+where).
+		WithArgs("completed", "NATS", authorID).
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(12))
+	mock.ExpectQuery(`SELECT job_id, topic, category, language, instructions, status, current_step, progress_pct, error, article_id, article_slug, slug_suggestion, brief_summary, review_scorecard, created_by_user_id, created_at, updated_at, finished_at
+		 FROM article_jobs`+where+` ORDER BY created_at DESC LIMIT $4 OFFSET $5`).
+		WithArgs("completed", "NATS", authorID, 10, 10).
+		WillReturnRows(sqlmock.NewRows([]string{
+			"job_id",
+			"topic",
+			"category",
+			"language",
+			"instructions",
+			"status",
+			"current_step",
+			"progress_pct",
+			"error",
+			"article_id",
+			"article_slug",
+			"slug_suggestion",
+			"brief_summary",
+			"review_scorecard",
+			"created_by_user_id",
+			"created_at",
+			"updated_at",
+			"finished_at",
+		}).AddRow(
+			"job-1",
+			"NATS worker reliability",
+			"backend",
+			"en",
+			"Focus on queue groups",
+			string(domain.ArticleJobStatusCompleted),
+			"completed",
+			100,
+			"",
+			uint(42),
+			"nats-worker-reliability",
+			"nats-worker-guide",
+			nil,
+			nil,
+			authorID,
+			now,
+			now,
+			now,
+		))
+
+	repo := NewArticleJobRepository(db)
+	jobs, total, err := repo.List(context.Background(), 2, 10, "completed", "NATS", &authorID)
+	if err != nil {
+		t.Fatalf("List returned error: %v", err)
+	}
+	if total != 12 || len(jobs) != 1 || jobs[0].JobID != "job-1" {
+		t.Fatalf("unexpected list result: total=%d jobs=%#v", total, jobs)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet sql expectations: %v", err)
+	}
+}

@@ -29,7 +29,7 @@ func (s *disabledArticleJobService) Cancel(context.Context, string, uint, domain
 	return nil, generatorDisabledError()
 }
 
-func (s *disabledArticleJobService) List(context.Context, int, int, string, uint, domain.Role) ([]*domain.ArticleJob, int, error) {
+func (s *disabledArticleJobService) List(context.Context, int, int, string, string, uint, domain.Role) ([]*domain.ArticleJob, int, error) {
 	return nil, 0, generatorDisabledError()
 }
 

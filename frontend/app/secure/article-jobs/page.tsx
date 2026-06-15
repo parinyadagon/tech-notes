@@ -1,8 +1,13 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Clock, FileText } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { ArticleSearchForm } from "@/components/article-search-form";
+import { Pagination } from "@/components/pagination";
 import { getArticleJobs } from "@/lib/api.server";
 import { NewArticleJobForm } from "./_components/new-article-job-form";
+
+const PAGE_SIZE = 10;
 
 function statusClass(status: string) {
   if (status === "completed") return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400";
@@ -17,9 +22,23 @@ function scoreClass(status?: string) {
   return "border-border text-muted-foreground";
 }
 
-export default async function ArticleJobsPage() {
-  const { data: jobsRaw } = await getArticleJobs(1, 50);
+export default async function ArticleJobsPage({ searchParams }: { searchParams: Promise<{ page?: string; status?: string; search?: string }> }) {
+  const { page: pageParam, status, search: searchParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam ?? "1") || 1);
+  const search = searchParam?.trim() || undefined;
+  const { data: jobsRaw, total } = await getArticleJobs(page, PAGE_SIZE, status, search);
   const jobs = jobsRaw ?? [];
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (total > 0 && page > totalPages) {
+    const params = new URLSearchParams();
+    if (totalPages > 1) params.set("page", String(totalPages));
+    if (status) params.set("status", status);
+    if (search) params.set("search", search);
+    const qs = params.toString();
+    redirect(qs ? `/secure/article-jobs?${qs}` : "/secure/article-jobs");
+  }
+  const firstItem = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const lastItem = Math.min(total, page * PAGE_SIZE);
 
   return (
     <section>
@@ -31,9 +50,19 @@ export default async function ArticleJobsPage() {
       <NewArticleJobForm />
 
       <div className="mt-8">
-        <h3 className="text-sm font-medium text-foreground">Jobs</h3>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h3 className="text-sm font-medium text-foreground">Jobs</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {total === 0 ? (search ? `No jobs matched "${search}".` : "No generator jobs yet.") : `Showing ${firstItem}-${lastItem} of ${total} jobs`}
+            </p>
+          </div>
+          <ArticleSearchForm action="/secure/article-jobs" status={status} search={search} compact placeholder="Search jobs" />
+        </div>
         {jobs.length === 0 ? (
-          <p className="mt-4 rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No generator jobs yet.</p>
+          <p className="mt-4 rounded-md border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            {search ? "No jobs matched your search." : "No generator jobs yet."}
+          </p>
         ) : (
           <ul className="mt-4 divide-y divide-border border-y border-border">
             {jobs.map((job) => (
@@ -67,6 +96,7 @@ export default async function ArticleJobsPage() {
             ))}
           </ul>
         )}
+        <Pagination currentPage={page} totalPages={totalPages} to="/secure/article-jobs" query={{ status, search }} />
       </div>
     </section>
   );

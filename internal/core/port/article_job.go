@@ -19,7 +19,7 @@ type ArticleJobService interface {
 	Create(ctx context.Context, input domain.CreateArticleJobInput) (*domain.ArticleJob, error)
 	SuggestBriefs(ctx context.Context, input domain.SuggestArticleBriefsInput) (*domain.ArticleBriefSuggestions, error)
 	Cancel(ctx context.Context, jobID string, callerID uint, callerRole domain.Role) (*domain.ArticleJob, error)
-	List(ctx context.Context, page, limit int, status string, callerID uint, callerRole domain.Role) ([]*domain.ArticleJob, int, error)
+	List(ctx context.Context, page, limit int, status, search string, callerID uint, callerRole domain.Role) ([]*domain.ArticleJob, int, error)
 	Get(ctx context.Context, jobID string, callerID uint, callerRole domain.Role) (*domain.ArticleJob, error)
 	GetByArticleSlug(ctx context.Context, articleSlug string, callerID uint, callerRole domain.Role) (*domain.ArticleJob, error)
 	ListEvents(ctx context.Context, jobID string, callerID uint, callerRole domain.Role) ([]*domain.ArticleJobEvent, error)
@@ -32,7 +32,7 @@ type ArticleJobService interface {
 
 type ArticleJobRepository interface {
 	Create(ctx context.Context, job *domain.ArticleJob) error
-	List(ctx context.Context, page, limit int, status string, authorID *uint) ([]*domain.ArticleJob, int, error)
+	List(ctx context.Context, page, limit int, status, search string, authorID *uint) ([]*domain.ArticleJob, int, error)
 	FindByID(ctx context.Context, jobID string) (*domain.ArticleJob, error)
 	FindByIDForAuthor(ctx context.Context, jobID string, authorID uint) (*domain.ArticleJob, error)
 	FindByArticleSlug(ctx context.Context, articleSlug string, authorID *uint) (*domain.ArticleJob, error)

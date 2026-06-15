@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 type PaginationProps = {
   currentPage: number;
   totalPages: number;
-  to: "/" | "/projects";
+  to: "/" | "/projects" | "/secure/article-jobs";
   query?: Record<string, string | undefined>;
   onPageChange?: (page: number) => void;
   pendingPage?: number | null;

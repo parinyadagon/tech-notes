@@ -395,9 +395,10 @@ export async function createArticleJob(payload: CreateArticleJobPayload): Promis
   return res.data;
 }
 
-export async function getArticleJobs(page = 1, limit = 50, status?: string): Promise<PagedResponse<ArticleJob>> {
+export async function getArticleJobs(page = 1, limit = 50, status?: string, search?: string): Promise<PagedResponse<ArticleJob>> {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (status) params.set("status", status);
+  if (search) params.set("search", search);
   return serverFetch<PagedResponse<ArticleJob>>(`/api/article-jobs?${params}`);
 }
 
