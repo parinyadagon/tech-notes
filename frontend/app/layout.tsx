@@ -32,7 +32,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Tech Notes by Parinya - Software notes and lessons",
+    default: `${SITE_NAME} - Software notes and lessons`,
     template: `%s - ${SITE_NAME}`,
   },
   description: "Short essays, technical notes, and lessons from building software.",
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: SITE_LOCALE,
     url: "/",
-    siteName: "Tech Notes",
+    siteName: SITE_NAME,
     title: SITE_NAME,
     description: "Short essays, technical notes, and lessons from building software.",
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: SITE_NAME }],

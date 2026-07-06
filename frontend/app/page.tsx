@@ -5,7 +5,7 @@ import { ArticleListSection } from "@/components/article-list-section";
 import { ArticleSearchForm } from "@/components/article-search-form";
 import { getArticles } from "@/lib/api.server";
 import { SITE_URL } from "@/lib/config";
-import { DEFAULT_AUTHOR_NAME, SITE_LANGUAGE, SITE_NAME } from "@/lib/seo";
+import { DEFAULT_AUTHOR_NAME, SITE_ALTERNATE_NAME, SITE_LANGUAGE, SITE_NAME } from "@/lib/seo";
 
 const PAGE_SIZE = 5;
 
@@ -77,6 +77,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 "@type": "WebSite",
                 "@id": `${SITE_URL}/#website`,
                 name: SITE_NAME,
+                alternateName: SITE_ALTERNATE_NAME,
                 url: SITE_URL,
                 inLanguage: SITE_LANGUAGE,
                 publisher: { "@id": `${SITE_URL}/about#person` },

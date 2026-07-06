@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   try {
     const article = await getArticle(slug);
-    const description = article.description || `Read ${article.title} on Tech Notes by Parinya.`;
+    const description = article.description || `Read ${article.title} on ${SITE_NAME}.`;
     const authorName = getArticleAuthorName(article);
     const keywords = getArticleKeywords(article);
     return {

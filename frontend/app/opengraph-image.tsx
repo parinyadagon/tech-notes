@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
 import { SITE_URL } from "@/lib/config";
+import { SITE_NAME } from "@/lib/seo";
 
-export const alt = "Tech Notes by Parinya";
+export const alt = SITE_NAME;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -27,7 +28,7 @@ export default function Image() {
           margin: 0,
           marginBottom: 24,
         }}>
-        Tech Notes by Parinya
+        {SITE_NAME}
       </p>
       <h1
         style={{
