@@ -195,6 +195,7 @@ func TestArticleServiceUpdateAppliesFieldsStatusAndTags(t *testing.T) {
 	categoryRepo := &articleCategoryRepositoryRecorder{}
 	svc := NewArticleService(articleRepo, categoryRepo, nil)
 	title := "Updated title"
+	slug := "updated-post"
 	description := "Updated description"
 	content := "Updated body"
 	seoKeywords := []string{"updated keyword"}
@@ -203,6 +204,7 @@ func TestArticleServiceUpdateAppliesFieldsStatusAndTags(t *testing.T) {
 	status := string(domain.ArticleStatusPublished)
 
 	article, err := svc.Update(context.Background(), "post", domain.UpdateArticleInput{
+		Slug:        &slug,
 		Title:       &title,
 		Description: &description,
 		SeoKeywords: seoKeywords,
@@ -218,7 +220,7 @@ func TestArticleServiceUpdateAppliesFieldsStatusAndTags(t *testing.T) {
 	if articleRepo.updated == nil {
 		t.Fatal("repository Update should be called")
 	}
-	if article.Title != title || article.Description != description || article.Content != content || article.ReadingTime != readingTime {
+	if article.Slug != slug || article.Title != title || article.Description != description || article.Content != content || article.ReadingTime != readingTime {
 		t.Fatalf("expected updated text fields, got %#v", article)
 	}
 	if len(article.SeoKeywords) != 1 || article.SeoKeywords[0] != "updated keyword" {

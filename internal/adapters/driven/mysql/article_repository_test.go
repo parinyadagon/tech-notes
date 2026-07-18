@@ -140,6 +140,37 @@ func TestArticleRepositoryFindPublishedBySlugHydratesAuthor(t *testing.T) {
 	}
 }
 
+func TestArticleRepositoryUpdatePersistsSlug(t *testing.T) {
+	db, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherEqual))
+	if err != nil {
+		t.Fatalf("new sql mock: %v", err)
+	}
+	defer db.Close()
+
+	mock.ExpectExec(`UPDATE articles SET slug=?, title=?, description=?, seo_keywords=?, content=?, reading_time=?, date=?, status=?, series_id=?, series_position=?, updated_at=NOW() WHERE id=?`).
+		WithArgs("updated-post", "Post", "Desc", []byte(`["go guide"]`), "Content", "3 min read", mustDate(t, "2026-05-31"), domain.ArticleStatusPublished, nil, nil, uint(42)).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+
+	repo := NewArticleRepository(db, categoryRepoStub{})
+	err = repo.Update(context.Background(), &domain.Article{
+		ID:          42,
+		Slug:        "updated-post",
+		Title:       "Post",
+		Description: "Desc",
+		SeoKeywords: []string{"go guide"},
+		Content:     "Content",
+		ReadingTime: "3 min read",
+		Date:        mustDate(t, "2026-05-31"),
+		Status:      domain.ArticleStatusPublished,
+	})
+	if err != nil {
+		t.Fatalf("Update returned error: %v", err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet sql expectations: %v", err)
+	}
+}
+
 func articleCountSQL(join, where string) string {
 	return `SELECT COUNT(DISTINCT a.id) FROM articles a` + join + where
 }
@@ -194,6 +225,15 @@ func articleRows() *sqlmock.Rows {
 		now,
 		now,
 	)
+}
+
+func mustDate(t *testing.T, value string) time.Time {
+	t.Helper()
+	parsed, err := time.Parse("2006-01-02", value)
+	if err != nil {
+		t.Fatalf("parse date: %v", err)
+	}
+	return parsed
 }
 
 func articleDetailRows() *sqlmock.Rows {

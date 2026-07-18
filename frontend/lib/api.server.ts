@@ -362,7 +362,7 @@ export async function createArticle(payload: CreateArticlePayload): Promise<Arti
   return res.data;
 }
 
-export type UpdateArticlePayload = Partial<Omit<CreateArticlePayload, "slug">>;
+export type UpdateArticlePayload = Partial<CreateArticlePayload>;
 
 export async function updateArticle(slug: string, payload: UpdateArticlePayload): Promise<Article> {
   const res = await serverFetch<ApiResponse<Article>>(`/api/articles/${slug}`, {

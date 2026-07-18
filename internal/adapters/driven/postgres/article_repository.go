@@ -197,13 +197,28 @@ func (r *articleRepository) Create(ctx context.Context, article *domain.Article)
 }
 
 func (r *articleRepository) Update(ctx context.Context, article *domain.Article) error {
-	_, err := r.db.ExecContext(ctx,
-		`UPDATE articles SET title=$1, description=$2, seo_keywords=$3, content=$4, reading_time=$5, date=$6, status=$7, series_id=$8, series_position=$9, updated_at=NOW() WHERE id=$10`,
-		article.Title, article.Description, seoKeywordsArray(article.SeoKeywords), article.Content, article.ReadingTime, article.Date, article.Status,
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin update article: %w", err)
+	}
+	defer tx.Rollback() //nolint:errcheck
+
+	_, err = tx.ExecContext(ctx,
+		`UPDATE articles SET slug=$1, title=$2, description=$3, seo_keywords=$4, content=$5, reading_time=$6, date=$7, status=$8, series_id=$9, series_position=$10, updated_at=NOW() WHERE id=$11`,
+		article.Slug, article.Title, article.Description, seoKeywordsArray(article.SeoKeywords), article.Content, article.ReadingTime, article.Date, article.Status,
 		article.SeriesID, article.SeriesPosition, article.ID,
 	)
 	if err != nil {
+		if isUniqueViolation(err) {
+			return domain.ErrConflict
+		}
 		return fmt.Errorf("update article: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE article_jobs SET article_slug=$1 WHERE article_id=$2`, article.Slug, article.ID); err != nil {
+		return fmt.Errorf("sync article job slug: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit update article: %w", err)
 	}
 	return nil
 }

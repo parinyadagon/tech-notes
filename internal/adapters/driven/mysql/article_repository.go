@@ -219,11 +219,14 @@ func (r *articleRepository) Update(ctx context.Context, article *domain.Article)
 		return err
 	}
 	_, err = r.db.ExecContext(ctx,
-		`UPDATE articles SET title=?, description=?, seo_keywords=?, content=?, reading_time=?, date=?, status=?, series_id=?, series_position=?, updated_at=NOW() WHERE id=?`,
-		article.Title, article.Description, seoKeywords, article.Content, article.ReadingTime, article.Date, article.Status,
+		`UPDATE articles SET slug=?, title=?, description=?, seo_keywords=?, content=?, reading_time=?, date=?, status=?, series_id=?, series_position=?, updated_at=NOW() WHERE id=?`,
+		article.Slug, article.Title, article.Description, seoKeywords, article.Content, article.ReadingTime, article.Date, article.Status,
 		article.SeriesID, article.SeriesPosition, article.ID,
 	)
 	if err != nil {
+		if isUniqueViolation(err) {
+			return domain.ErrConflict
+		}
 		return fmt.Errorf("update article: %w", err)
 	}
 	return nil

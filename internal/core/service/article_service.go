@@ -105,6 +105,12 @@ func (s *articleService) Update(ctx context.Context, slug string, input domain.U
 	if callerRole != domain.RoleAdmin && (article.AuthorID == nil || *article.AuthorID != callerID) {
 		return nil, domain.ErrForbidden
 	}
+	if input.Slug != nil {
+		if *input.Slug == "" {
+			return nil, domain.ErrInvalidInput
+		}
+		article.Slug = *input.Slug
+	}
 	if input.Title != nil {
 		article.Title = *input.Title
 	}

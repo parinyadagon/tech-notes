@@ -60,6 +60,7 @@ type CreateArticleInput struct {
 }
 
 type UpdateArticleInput struct {
+	Slug           *string
 	Title          *string
 	Description    *string
 	SeoKeywords    []string // nil = no change, []string{} = clear all SEO keywords

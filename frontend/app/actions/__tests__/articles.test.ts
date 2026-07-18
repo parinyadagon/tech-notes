@@ -54,9 +54,29 @@ const articleForm = {
   status: "published",
 };
 
+function articleResponse(slug = "custom-post") {
+  return {
+    id: 1,
+    slug,
+    title: "Custom Post",
+    description: "",
+    seo_keywords: [],
+    content: "Body",
+    reading_time: "4 min read",
+    date: "2026-05-30",
+    author_id: 1,
+    status: "published" as const,
+    view_count: 0,
+    tags: [],
+    created_at: "2026-05-30T00:00:00Z",
+    updated_at: "2026-05-30T00:00:00Z",
+  };
+}
+
 describe("article actions", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(updateArticle).mockResolvedValue(articleResponse());
   });
 
   it("creates an article with normalized payload and redirects", async () => {
@@ -106,6 +126,7 @@ describe("article actions", () => {
     await updateArticleAction("custom-post", {}, makeFormData(articleForm));
 
     expect(updateArticle).toHaveBeenCalledWith("custom-post", {
+      slug: "custom-post",
       title: "Custom Post",
       description: "A short description",
       seo_keywords: ["go guide", "backend seo"],
@@ -118,7 +139,29 @@ describe("article actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/secure/articles");
     expect(revalidatePath).toHaveBeenCalledWith("/");
     expect(revalidatePath).toHaveBeenCalledWith("/articles/custom-post");
+    expect(revalidatePath).toHaveBeenCalledWith("/secure/articles/custom-post");
     expect(redirect).toHaveBeenCalledWith("/secure/articles");
+  });
+
+  it("updates an article slug and revalidates old and new article paths", async () => {
+    vi.mocked(updateArticle).mockResolvedValue(articleResponse("renamed-post"));
+
+    await updateArticleAction("custom-post", {}, makeFormData({ ...articleForm, slug: "renamed-post" }));
+
+    expect(updateArticle).toHaveBeenCalledWith("custom-post", expect.objectContaining({ slug: "renamed-post" }));
+    expect(revalidatePath).toHaveBeenCalledWith("/articles/custom-post");
+    expect(revalidatePath).toHaveBeenCalledWith("/articles/renamed-post");
+    expect(revalidatePath).toHaveBeenCalledWith("/secure/articles/custom-post");
+    expect(revalidatePath).toHaveBeenCalledWith("/secure/articles/renamed-post");
+  });
+
+  it("returns friendly conflict error when updated article slug already exists", async () => {
+    vi.mocked(updateArticle).mockRejectedValue(new ApiError(409, "already exists"));
+
+    const result = await updateArticleAction("custom-post", {}, makeFormData({ ...articleForm, slug: "renamed-post" }));
+
+    expect(result.error).toBe('Slug "renamed-post" already exists.');
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it("returns safe fallback when article update fails with a server error", async () => {

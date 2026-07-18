@@ -71,11 +71,20 @@ function formatSpecialFormat(summary: ArticleBriefSummary): string {
   return summary.special_format?.filter(Boolean).join(", ") ?? "";
 }
 
+function defaultEditableSlug(articleSlug: string, suggestion?: string): string {
+  const suggestedSlug = suggestion?.trim();
+  if (!suggestedSlug) return articleSlug;
+
+  const stillGeneratedSlug = articleSlug === suggestedSlug || articleSlug.startsWith(`${suggestedSlug}-`);
+  return stillGeneratedSlug ? suggestedSlug : articleSlug;
+}
+
 export function EditArticleForm({ article, generatorJob }: { article: Article; generatorJob?: ArticleJob | null }) {
   const boundAction = updateArticleAction.bind(null, article.slug);
   const [state, action, pending] = useActionState(boundAction, {});
   useErrorToast(state.error);
   const shouldShowPendingScore = generatorJob && !generatorJob.review && (generatorJob.status === "completed" || generatorJob.status === "failed");
+  const defaultSlug = defaultEditableSlug(article.slug, generatorJob?.slug_suggestion);
 
   return (
     <section>
@@ -111,7 +120,7 @@ export function EditArticleForm({ article, generatorJob }: { article: Article; g
           <Input name="title" defaultValue={article.title} required />
         </Field>
         <Field label="Slug">
-          <Input value={article.slug} disabled />
+          <Input name="slug" defaultValue={defaultSlug} required />
         </Field>
         <Field label="Description">
           <Input name="description" defaultValue={article.description} />

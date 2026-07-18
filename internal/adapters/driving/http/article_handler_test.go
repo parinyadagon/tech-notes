@@ -191,7 +191,7 @@ func TestArticleUpdatePassesCallerAndPayloadToService(t *testing.T) {
 	e := echo.New()
 	svc := &articleServiceStub{}
 	h := NewArticleHandler(svc, zap.NewNop())
-	body := `{"title":"Updated","content":"Body","date":"2026-05-30","status":"published","seo_keywords":[]}`
+	body := `{"slug":"updated-post","title":"Updated","content":"Body","date":"2026-05-30","status":"published","seo_keywords":[]}`
 	req := httptest.NewRequest(http.MethodPut, "/api/articles/post", bytes.NewBufferString(body))
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
@@ -208,6 +208,9 @@ func TestArticleUpdatePassesCallerAndPayloadToService(t *testing.T) {
 	}
 	if svc.updateInput.Title == nil || *svc.updateInput.Title != "Updated" {
 		t.Fatalf("expected title payload forwarded, got %#v", svc.updateInput.Title)
+	}
+	if svc.updateInput.Slug == nil || *svc.updateInput.Slug != "updated-post" {
+		t.Fatalf("expected slug payload forwarded, got %#v", svc.updateInput.Slug)
 	}
 	if svc.updateInput.Status == nil || *svc.updateInput.Status != string(domain.ArticleStatusPublished) {
 		t.Fatalf("expected status payload forwarded, got %#v", svc.updateInput.Status)

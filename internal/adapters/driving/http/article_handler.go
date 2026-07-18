@@ -114,6 +114,7 @@ func (h *ArticleHandler) Create(c echo.Context) error {
 }
 
 type updateArticleRequest struct {
+	Slug        *string  `json:"slug" validate:"omitempty,min=1,max=255"`
 	Title       *string  `json:"title" validate:"omitempty,min=1,max=500"`
 	Description *string  `json:"description"`
 	SeoKeywords []string `json:"seo_keywords"`
@@ -134,6 +135,7 @@ func (h *ArticleHandler) Update(c echo.Context) error {
 		c.Request().Context(),
 		c.Param("slug"),
 		domain.UpdateArticleInput{
+			Slug:        req.Slug,
 			Title:       req.Title,
 			Description: req.Description,
 			SeoKeywords: req.SeoKeywords,

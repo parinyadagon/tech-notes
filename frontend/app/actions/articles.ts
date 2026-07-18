@@ -61,9 +61,16 @@ export async function createArticleAction(_prev: ActionState, formData: FormData
 // ---------------------------------------------------------------------------
 
 export async function updateArticleAction(slug: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const title = String(formData.get("title") ?? "").trim();
+  const nextSlug = String(formData.get("slug") ?? "").trim();
+
+  if (!slug || !nextSlug || !title) return { error: "Title and slug are required." };
+
+  let updatedSlug = nextSlug;
   try {
-    await updateArticle(slug, {
-      title: String(formData.get("title") ?? ""),
+    const article = await updateArticle(slug, {
+      slug: nextSlug,
+      title,
       description: String(formData.get("description") ?? ""),
       seo_keywords: parseCommaSeparatedList(formData.get("seo_keywords")),
       content: String(formData.get("content") ?? ""),
@@ -72,13 +79,22 @@ export async function updateArticleAction(slug: string, _prev: ActionState, form
       tags: parseCommaSeparatedList(formData.get("tags")),
       status: (formData.get("status") as "draft" | "published") || undefined,
     });
+    updatedSlug = article.slug;
   } catch (err) {
+    if (err instanceof ApiError && err.status === 409) {
+      return { error: `Slug "${nextSlug}" already exists.` };
+    }
     return { error: publicActionError(err, "Failed to update article.") };
   }
 
   revalidatePath("/secure/articles");
   revalidatePath("/");
   revalidatePath(`/articles/${slug}`);
+  revalidatePath(`/secure/articles/${slug}`);
+  if (updatedSlug !== slug) {
+    revalidatePath(`/articles/${updatedSlug}`);
+    revalidatePath(`/secure/articles/${updatedSlug}`);
+  }
   await setActionToast({
     type: "success",
     message: "Article updated",
