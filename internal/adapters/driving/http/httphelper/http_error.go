@@ -31,6 +31,8 @@ func MapError(err error) *echo.HTTPError {
 		return echo.NewHTTPError(http.StatusConflict, "resource already exists")
 	case errors.Is(err, domain.ErrInvalidInput):
 		return echo.NewHTTPError(http.StatusBadRequest, "invalid input")
+	case errors.Is(err, domain.ErrAIConfigTestExpired):
+		return echo.NewHTTPError(http.StatusBadRequest, "configuration test expired or already used")
 	case errors.Is(err, domain.ErrUpstream):
 		return echo.NewHTTPError(http.StatusBadGateway, upstreamMessage(err))
 	default:

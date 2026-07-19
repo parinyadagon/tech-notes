@@ -54,6 +54,7 @@ func main() {
 		projectRepo    port.ProjectRepository
 		seriesRepo     port.SeriesRepository
 		articleJobRepo port.ArticleJobRepository
+		aiConfigRepo   port.AIConfigRepository
 	)
 	switch cfg.DBDriver {
 	case "mysql":
@@ -71,6 +72,7 @@ func main() {
 		projectRepo = postgresrepo.NewProjectRepository(db)
 		seriesRepo = postgresrepo.NewSeriesRepository(db)
 		articleJobRepo = postgresrepo.NewArticleJobRepository(db)
+		aiConfigRepo = postgresrepo.NewAIConfigRepository(db)
 	default:
 		log.Fatal("unsupported database driver", zap.String("driver", cfg.DBDriver))
 	}
@@ -82,6 +84,7 @@ func main() {
 	seriesSvc := service.NewSeriesService(seriesRepo, articleRepo)
 	var (
 		articleJobSvc port.ArticleJobService
+		aiConfigSvc   port.AIConfigService
 		natsQueue     *articlequeue.NATSQueue
 	)
 	if cfg.DBDriver != "postgres" {
@@ -110,6 +113,17 @@ func main() {
 			}
 			defer natsQueue.Close()
 		}
+	}
+	if aiConfigRepo != nil {
+		cipher, cipherErr := service.NewAIConfigCipher(cfg.AIConfigEncryptionKey)
+		if cipherErr != nil {
+			log.Fatal("AI configuration encryption setup failed", zap.Error(cipherErr))
+		}
+		var tester port.AIConfigTester
+		if natsQueue != nil {
+			tester = natsQueue
+		}
+		aiConfigSvc = service.NewAIConfigService(aiConfigRepo, cipher, tester, cfg.ArticleConfigTestTimeout)
 	}
 
 	if cfg.ArticleGeneratorEnabled {
@@ -150,7 +164,7 @@ func main() {
 	if natsQueue != nil {
 		healthChecks.NATS = natsQueue.Health
 	}
-	e := handler.NewRouter(authSvc, articleSvc, articleJobSvc, projectSvc, seriesSvc, cfg.CORSOrigin, cfg.Env, cfg.ArticleViewSalt, log, healthChecks)
+	e := handler.NewRouter(authSvc, articleSvc, articleJobSvc, projectSvc, seriesSvc, aiConfigSvc, cfg.CORSOrigin, cfg.Env, cfg.ArticleViewSalt, log, healthChecks, cfg.ArticleConfigServiceToken)
 
 	// Start server in a goroutine so the main goroutine can listen for signals
 	addr := fmt.Sprintf(":%s", cfg.Port)

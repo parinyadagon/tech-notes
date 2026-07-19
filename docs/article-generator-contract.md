@@ -344,3 +344,47 @@ without publishing a done event.
   and shows it in the dashboard so a human can inspect scores, warnings, and
   revision actions before publishing the generated draft.
 - The job `category` may be added as a visible tag by Go.
+
+## Managed LLM Configuration (`article-config.v1`)
+
+Generation/progress/done messages never contain model configuration or
+credentials. The worker fetches a normalized runtime snapshot from:
+
+```text
+GET /internal/article-generator/llm-config
+GET /internal/article-generator/config-tests/:test_id
+Authorization: Bearer <ARTICLE_CONFIG_SERVICE_TOKEN>
+Cache-Control: no-store
+```
+
+The runtime response contains a credential map and agent entries that refer to
+credential IDs. It must contain exactly `suggestion`, `brief`, `researcher`,
+`outline`, `writer`, `editor`, `reviewer`, and `seo`; otherwise Go returns
+`AI_CONFIG_INCOMPLETE`. API keys must not appear in NATS, JetStream, browser
+responses, logs, SQLite, or output files.
+
+## Configuration Test Request/Reply
+
+`article.config.test` is Core NATS request/reply and is intentionally not an
+`ARTICLE` JetStream subject.
+
+```json
+{
+  "schema_version": "article-config.v1",
+  "test_id": "018fd9c2-8b2d-7a20-9c09-6d6fbd5a2a11",
+  "test_type": "credential"
+}
+```
+
+```json
+{
+  "schema_version": "article-config.v1",
+  "test_id": "018fd9c2-8b2d-7a20-9c09-6d6fbd5a2a11",
+  "status": "passed",
+  "error_code": "",
+  "error": ""
+}
+```
+
+`test_type` is `credential` or `agent`. The worker uses `test_id` to fetch the
+single-use candidate from the Internal API; NATS carries no secret.

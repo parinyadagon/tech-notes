@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/nats-io/nats.go"
 	"go.uber.org/zap"
@@ -23,6 +24,7 @@ const (
 	CancelSubject        = "article.cancel.*"
 	ProgressSubject      = "article.progress.*"
 	DoneSubject          = "article.done.*"
+	ConfigTestSubject    = "article.config.test"
 
 	progressDashboardDurable = "article-progress-dashboard-v2"
 	doneDashboardDurable     = "article-done-dashboard-v2"
@@ -147,6 +149,30 @@ func (q *NATSQueue) SuggestArticleBriefs(ctx context.Context, command domain.Sug
 	}
 	q.log.Info("received article brief suggestions", zap.String("subject", SuggestSubject), zap.Int("suggestions", len(response.Suggestions)))
 	return &response, nil
+}
+
+func (q *NATSQueue) TestAIConfig(ctx context.Context, request domain.AIConfigTestRequest, timeout time.Duration) (*domain.AIConfigTestResult, error) {
+	payload, err := json.Marshal(request)
+	if err != nil {
+		return nil, fmt.Errorf("marshal AI configuration test request: %w", err)
+	}
+	testCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	msg, err := q.conn.RequestWithContext(testCtx, ConfigTestSubject, payload)
+	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, nats.ErrTimeout) {
+			return nil, errs.New(http.StatusGatewayTimeout, "AI configuration test timed out", err)
+		}
+		if errors.Is(err, nats.ErrNoResponders) {
+			return nil, errs.New(http.StatusServiceUnavailable, "AI configuration tester unavailable", err)
+		}
+		return nil, errs.New(http.StatusServiceUnavailable, "AI configuration test unavailable", err)
+	}
+	var result domain.AIConfigTestResult
+	if err := json.Unmarshal(msg.Data, &result); err != nil {
+		return nil, errs.New(http.StatusBadGateway, "AI configuration tester returned an invalid response", err)
+	}
+	return &result, nil
 }
 
 func (q *NATSQueue) StartConsumers(jobSvc port.ArticleJobService) error {

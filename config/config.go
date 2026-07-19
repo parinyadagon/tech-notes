@@ -27,6 +27,9 @@ type Config struct {
 	ArticleJobStaleAfter          time.Duration
 	ArticleJobSweepInterval       time.Duration
 	ArticleBriefSuggestionTimeout time.Duration
+	AIConfigEncryptionKey         string
+	ArticleConfigServiceToken     string
+	ArticleConfigTestTimeout      time.Duration
 	NATSURL                       string
 	NATSUser                      string
 	NATSPassword                  string
@@ -67,6 +70,23 @@ func Load() (*Config, error) {
 	articleJobStaleAfter := parseDurationEnv("ARTICLE_JOB_STALE_AFTER", 30*time.Minute)
 	articleJobSweepInterval := parseDurationEnv("ARTICLE_JOB_SWEEP_INTERVAL", time.Minute)
 	articleBriefSuggestionTimeout := parseDurationEnv("ARTICLE_BRIEF_SUGGESTION_TIMEOUT", 45*time.Second)
+	aiConfigEncryptionKey := strings.TrimSpace(os.Getenv("AI_CONFIG_ENCRYPTION_KEY"))
+	articleConfigServiceToken := strings.TrimSpace(os.Getenv("ARTICLE_CONFIG_SERVICE_TOKEN"))
+	articleConfigTestTimeout := parseDurationEnv("ARTICLE_CONFIG_TEST_TIMEOUT", 60*time.Second)
+	if env == "production" {
+		if aiConfigEncryptionKey == "" {
+			return nil, fmt.Errorf("AI_CONFIG_ENCRYPTION_KEY is required in production")
+		}
+		if articleConfigServiceToken == "" {
+			return nil, fmt.Errorf("ARTICLE_CONFIG_SERVICE_TOKEN is required in production")
+		}
+	}
+	if aiConfigEncryptionKey == "" {
+		aiConfigEncryptionKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+	}
+	if articleConfigServiceToken == "" {
+		articleConfigServiceToken = "development-article-config-token"
+	}
 	natsURL := strings.TrimSpace(os.Getenv("NATS_URL"))
 	if natsURL == "" {
 		natsURL = "nats://127.0.0.1:4222"
@@ -92,6 +112,9 @@ func Load() (*Config, error) {
 		ArticleJobStaleAfter:          articleJobStaleAfter,
 		ArticleJobSweepInterval:       articleJobSweepInterval,
 		ArticleBriefSuggestionTimeout: articleBriefSuggestionTimeout,
+		AIConfigEncryptionKey:         aiConfigEncryptionKey,
+		ArticleConfigServiceToken:     articleConfigServiceToken,
+		ArticleConfigTestTimeout:      articleConfigTestTimeout,
 		NATSURL:                       natsURL,
 		NATSUser:                      strings.TrimSpace(os.Getenv("NATS_USER")),
 		NATSPassword:                  os.Getenv("NATS_PASSWORD"),

@@ -530,3 +530,119 @@ export async function batchAssignArticlesToSeries(seriesSlug: string, articles: 
     body: JSON.stringify({ articles }),
   });
 }
+
+// ---------------------------------------------------------------------------
+// AI configuration (admin only)
+// ---------------------------------------------------------------------------
+
+export type AIProvider = "openai" | "gemini" | "deepseek";
+export type AIReasoning = "off" | "low" | "medium" | "high";
+
+export type AICredentialProfile = {
+  id: string;
+  name: string;
+  provider: AIProvider;
+  masked_api_key: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AIAgentConfig = {
+  agent_id: string;
+  credential_profile_id: string;
+  credential_name?: string;
+  provider?: AIProvider;
+  model: string;
+  temperature: number;
+  reasoning: AIReasoning;
+  request_timeout_seconds: number;
+  max_retries: number;
+  configured: boolean;
+  updated_at?: string;
+};
+
+export type AIAgentConfigInput = Pick<
+  AIAgentConfig,
+  "credential_profile_id" | "model" | "temperature" | "reasoning" | "request_timeout_seconds" | "max_retries"
+>;
+
+export type AIConfigTestResult = {
+  schema_version: "article-config.v1";
+  test_id: string;
+  status: "passed" | "failed";
+  error_code: string;
+  error: string;
+};
+
+export async function getAICredentials(): Promise<AICredentialProfile[]> {
+  const res = await serverFetch<ApiResponse<AICredentialProfile[]>>("/api/ai-config/credentials");
+  return res.data ?? [];
+}
+
+export async function testNewAICredential(payload: { provider: AIProvider; api_key: string }): Promise<AIConfigTestResult> {
+  const res = await serverFetch<ApiResponse<AIConfigTestResult>>("/api/ai-config/credential-tests", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+}
+
+export async function testStoredAICredential(id: string): Promise<AIConfigTestResult> {
+  const res = await serverFetch<ApiResponse<AIConfigTestResult>>(`/api/ai-config/credentials/${encodeURIComponent(id)}/tests`, {
+    method: "POST",
+  });
+  return res.data;
+}
+
+export async function createAICredential(payload: { name: string; test_id: string }): Promise<AICredentialProfile> {
+  const res = await serverFetch<ApiResponse<AICredentialProfile>>("/api/ai-config/credentials", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+}
+
+export async function updateAICredentialName(id: string, name: string): Promise<AICredentialProfile> {
+  const res = await serverFetch<ApiResponse<AICredentialProfile>>(`/api/ai-config/credentials/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify({ name }),
+  });
+  return res.data;
+}
+
+export async function testAICredentialReplacement(id: string, apiKey: string): Promise<AIConfigTestResult> {
+  const res = await serverFetch<ApiResponse<AIConfigTestResult>>(`/api/ai-config/credentials/${encodeURIComponent(id)}/replacement-tests`, {
+    method: "POST",
+    body: JSON.stringify({ api_key: apiKey }),
+  });
+  return res.data;
+}
+
+export async function replaceAICredential(id: string, testId: string): Promise<AICredentialProfile> {
+  const res = await serverFetch<ApiResponse<AICredentialProfile>>(`/api/ai-config/credentials/${encodeURIComponent(id)}/replace`, {
+    method: "POST",
+    body: JSON.stringify({ test_id: testId }),
+  });
+  return res.data;
+}
+
+export async function getAIAgentConfigs(): Promise<AIAgentConfig[]> {
+  const res = await serverFetch<ApiResponse<AIAgentConfig[]>>("/api/ai-config/agents");
+  return res.data ?? [];
+}
+
+export async function testAIAgentConfig(agentId: string, payload: AIAgentConfigInput): Promise<AIConfigTestResult> {
+  const res = await serverFetch<ApiResponse<AIConfigTestResult>>(`/api/ai-config/agents/${encodeURIComponent(agentId)}/tests`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+}
+
+export async function saveAIAgentConfig(agentId: string, testId: string): Promise<AIAgentConfig> {
+  const res = await serverFetch<ApiResponse<AIAgentConfig>>(`/api/ai-config/agents/${encodeURIComponent(agentId)}`, {
+    method: "PUT",
+    body: JSON.stringify({ test_id: testId }),
+  });
+  return res.data;
+}

@@ -25,6 +25,7 @@ const secureTabs = [
   { href: "/secure/projects", label: "Projects", value: "projects", adminOnly: false },
   { href: "/secure/series", label: "Series", value: "series", adminOnly: false },
   { href: "/secure/users", label: "Users", value: "users", adminOnly: true },
+  { href: "/secure/ai-configuration", label: "AI Config", value: "ai-config", adminOnly: true },
 ] as const;
 
 type SecureTabValue = (typeof secureTabs)[number]["value"];
