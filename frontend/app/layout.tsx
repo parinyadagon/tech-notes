@@ -84,7 +84,7 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <PageTransitionProvider>{children}</PageTransitionProvider>
-          <Toaster richColors closeButton position="top-right" />
+          <Toaster richColors closeButton position="bottom-right" />
           <ActionToastListener />
         </ThemeProvider>
       </body>
