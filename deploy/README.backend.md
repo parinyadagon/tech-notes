@@ -1,7 +1,6 @@
 # Backend VPS Deploy
 
-This folder is backend-only. It does not manage Postgres, NATS, Caddy, Nginx,
-or the article worker.
+This folder is backend-only. It does not manage Postgres, Caddy, or Nginx.
 
 Expected VPS layout:
 
@@ -9,8 +8,8 @@ Expected VPS layout:
 /opt/tech-notes
 ```
 
-Postgres and NATS JetStream must already be reachable from the VPS. The
-frontend is deployed separately to Vercel.
+Postgres must already be reachable from the VPS. The frontend is deployed
+separately to Vercel.
 
 Create the shared Docker network once if Postgres is managed by this repo's
 split compose files:
@@ -27,9 +26,6 @@ cp .env.backend.example .env
 ```
 
 Fill real values in `.env`.
-
-Use `ARTICLE_GENERATOR_ENABLED=false` for the first backend deploy. Turn it on
-only after NATS is reachable and the worker is ready.
 
 ## Run
 

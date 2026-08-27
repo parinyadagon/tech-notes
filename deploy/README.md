@@ -62,26 +62,6 @@ Authentication: Password or Private Key
 With SSH Tunnel enabled, `127.0.0.1:5432` means localhost on the VPS side, not
 the local machine.
 
-## NATS JetStream
-
-```bash
-cd deploy/nats
-cp .env.nats.example .env
-docker compose --env-file .env -f docker-compose.nats.yml up -d
-```
-
-Use these backend/worker env values when they run on the same VPS:
-
-```env
-NATS_URL=nats://nats:4222
-NATS_USER=blogx
-NATS_PASSWORD=<same-as-nats-env>
-NATS_STREAM=ARTICLE
-```
-
-If the worker runs outside Docker on the same VPS, use
-`NATS_URL=nats://127.0.0.1:4222` for the worker.
-
 ## Reverse Proxy
 
 ```bash

@@ -2,8 +2,7 @@
 
 Tech Notes is a full-stack personal blog and portfolio application. It combines
 a public Next.js site with a Go API for content management, authentication,
-projects, article series, user administration, and optional AI article
-generation through NATS JetStream.
+projects, article series, and user administration.
 
 ## Stack
 
@@ -12,10 +11,8 @@ generation through NATS JetStream.
 - Backend: Go, Echo, validator, zap logging, and clean/hexagonal-style package
   boundaries.
 - Database: PostgreSQL by default, with MySQL repository and migration support.
-- Queue: optional NATS JetStream integration for external article generation
-  workers.
 - Deployment: backend Docker image, GHCR, split Docker Compose services for
-  PostgreSQL, NATS, and Caddy proxy.
+  PostgreSQL and Caddy proxy.
 
 ## Features
 
@@ -24,13 +21,10 @@ generation through NATS JetStream.
   metadata, Open Graph images, and view tracking.
 - Series pages for grouped articles.
 - Project portfolio pages with published/draft visibility.
-- Secure dashboard for articles, series, projects, article generation jobs, and
-  users.
+- Secure dashboard for articles, series, projects, and users.
 - Role-based access control for `admin` and `author` users.
 - Session-based authentication with secure HTTP middleware and rate limits.
 - Automatic database migrations on backend startup.
-- Optional article generator workflow using NATS, server-sent events, and job
-  progress tracking.
 
 ## Repository Layout
 
@@ -38,11 +32,11 @@ generation through NATS JetStream.
 cmd/                    Go entrypoints: API server, seed CLI, user CLI
 config/                 Environment loading, database connections, migrations
 internal/core/          Domain models, ports, and application services
-internal/adapters/      HTTP handlers, middleware, DB adapters, NATS adapter
+internal/adapters/      HTTP handlers, middleware, and DB adapters
 migrations/             PostgreSQL and MySQL migration sets
 frontend/               Next.js application
 deploy/                 Docker Compose files and VPS deployment docs
-docs/                   CI/CD and article generator documentation
+docs/                   CI/CD and project documentation
 utils/                  Shared backend helpers
 ```
 
@@ -53,7 +47,7 @@ For more backend details, see [BACKEND_STRUCTURE.md](BACKEND_STRUCTURE.md).
 - Go 1.26.3 or the version declared in [go.mod](go.mod).
 - Node.js 24 and npm for the frontend.
 - PostgreSQL for the default local setup.
-- Docker, optional but useful for PostgreSQL and NATS.
+- Docker, optional but useful for PostgreSQL.
 
 ## Local Development
 
@@ -170,33 +164,6 @@ Main backend routes are grouped under `/api`:
 - `/api/series` for public and secure article series.
 - `/api/projects` for portfolio projects.
 - `/api/users` for admin-only user management.
-- `/api/article-jobs` for article generator jobs and SSE events.
-
-## Article Generator
-
-The article generator is disabled by default. It requires PostgreSQL and NATS
-JetStream.
-
-Enable it only when NATS and the external worker are available:
-
-```env
-ARTICLE_GENERATOR_ENABLED=true
-NATS_URL=nats://127.0.0.1:4222
-NATS_STREAM=ARTICLE
-NATS_USER=blogx
-NATS_PASSWORD=change-me-local-only
-```
-
-Start local NATS from the repo root:
-
-```bash
-docker compose -f docker-compose.nats.yml --env-file .env up -d
-```
-
-The worker is intentionally outside this repository. See:
-
-- [docs/article-generator-contract.md](docs/article-generator-contract.md)
-- [docs/article-generator-operations.md](docs/article-generator-operations.md)
 
 ## Deployment
 
@@ -216,7 +183,7 @@ Production environment notes:
 - Set `ARTICLE_VIEW_SALT` to a long random secret.
 - Set `DB_SSLMODE` explicitly for PostgreSQL.
 - Set `CORS_ORIGIN` to the public frontend origin.
-- Keep PostgreSQL and NATS private; expose the API through the reverse proxy.
+- Keep PostgreSQL private; expose the API through the reverse proxy.
 
 ## CI
 

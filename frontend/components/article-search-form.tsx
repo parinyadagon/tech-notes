@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 type ArticleSearchFormProps = {
-  action: "/" | "/secure/articles" | "/secure/article-jobs";
+  action: "/" | "/secure/articles";
   search?: string;
   status?: string;
   compact?: boolean;

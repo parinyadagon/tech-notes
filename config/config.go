@@ -4,36 +4,23 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"strconv"
 	"strings"
-	"time"
 
 	"github.com/joho/godotenv"
 )
 
 type Config struct {
-	DBDriver                      string
-	DatabaseDSN                   string
-	DBUser                        string
-	DBPassword                    string
-	DBHost                        string
-	DBPort                        string
-	DBName                        string
-	Port                          string
-	CORSOrigin                    string
-	Env                           string // "development" | "production"
-	ArticleViewSalt               string
-	ArticleGeneratorEnabled       bool
-	ArticleJobStaleAfter          time.Duration
-	ArticleJobSweepInterval       time.Duration
-	ArticleBriefSuggestionTimeout time.Duration
-	AIConfigEncryptionKey         string
-	ArticleConfigServiceToken     string
-	ArticleConfigTestTimeout      time.Duration
-	NATSURL                       string
-	NATSUser                      string
-	NATSPassword                  string
-	NATSStream                    string
+	DBDriver        string
+	DatabaseDSN     string
+	DBUser          string
+	DBPassword      string
+	DBHost          string
+	DBPort          string
+	DBName          string
+	Port            string
+	CORSOrigin      string
+	Env             string // "development" | "production"
+	ArticleViewSalt string
 }
 
 func Load() (*Config, error) {
@@ -66,84 +53,19 @@ func Load() (*Config, error) {
 		}
 		articleViewSalt = "development-article-view-salt"
 	}
-	articleGeneratorEnabled := parseBoolEnv("ARTICLE_GENERATOR_ENABLED", false)
-	articleJobStaleAfter := parseDurationEnv("ARTICLE_JOB_STALE_AFTER", 30*time.Minute)
-	articleJobSweepInterval := parseDurationEnv("ARTICLE_JOB_SWEEP_INTERVAL", time.Minute)
-	articleBriefSuggestionTimeout := parseDurationEnv("ARTICLE_BRIEF_SUGGESTION_TIMEOUT", 45*time.Second)
-	aiConfigEncryptionKey := strings.TrimSpace(os.Getenv("AI_CONFIG_ENCRYPTION_KEY"))
-	articleConfigServiceToken := strings.TrimSpace(os.Getenv("ARTICLE_CONFIG_SERVICE_TOKEN"))
-	articleConfigTestTimeout := parseDurationEnv("ARTICLE_CONFIG_TEST_TIMEOUT", 60*time.Second)
-	if env == "production" {
-		if aiConfigEncryptionKey == "" {
-			return nil, fmt.Errorf("AI_CONFIG_ENCRYPTION_KEY is required in production")
-		}
-		if articleConfigServiceToken == "" {
-			return nil, fmt.Errorf("ARTICLE_CONFIG_SERVICE_TOKEN is required in production")
-		}
-	}
-	if aiConfigEncryptionKey == "" {
-		aiConfigEncryptionKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
-	}
-	if articleConfigServiceToken == "" {
-		articleConfigServiceToken = "development-article-config-token"
-	}
-	natsURL := strings.TrimSpace(os.Getenv("NATS_URL"))
-	if natsURL == "" {
-		natsURL = "nats://127.0.0.1:4222"
-	}
-	natsStream := strings.TrimSpace(os.Getenv("NATS_STREAM"))
-	if natsStream == "" {
-		natsStream = "ARTICLE"
-	}
-
 	return &Config{
-		DBDriver:                      dbCfg.Driver,
-		DatabaseDSN:                   dbCfg.ConnectionDSN,
-		DBUser:                        dbCfg.User,
-		DBPassword:                    dbCfg.Password,
-		DBHost:                        dbCfg.Host,
-		DBPort:                        dbCfg.Port,
-		DBName:                        dbCfg.Name,
-		Port:                          port,
-		CORSOrigin:                    corsOrigin,
-		Env:                           env,
-		ArticleViewSalt:               articleViewSalt,
-		ArticleGeneratorEnabled:       articleGeneratorEnabled,
-		ArticleJobStaleAfter:          articleJobStaleAfter,
-		ArticleJobSweepInterval:       articleJobSweepInterval,
-		ArticleBriefSuggestionTimeout: articleBriefSuggestionTimeout,
-		AIConfigEncryptionKey:         aiConfigEncryptionKey,
-		ArticleConfigServiceToken:     articleConfigServiceToken,
-		ArticleConfigTestTimeout:      articleConfigTestTimeout,
-		NATSURL:                       natsURL,
-		NATSUser:                      strings.TrimSpace(os.Getenv("NATS_USER")),
-		NATSPassword:                  os.Getenv("NATS_PASSWORD"),
-		NATSStream:                    natsStream,
+		DBDriver:        dbCfg.Driver,
+		DatabaseDSN:     dbCfg.ConnectionDSN,
+		DBUser:          dbCfg.User,
+		DBPassword:      dbCfg.Password,
+		DBHost:          dbCfg.Host,
+		DBPort:          dbCfg.Port,
+		DBName:          dbCfg.Name,
+		Port:            port,
+		CORSOrigin:      corsOrigin,
+		Env:             env,
+		ArticleViewSalt: articleViewSalt,
 	}, nil
-}
-
-func parseDurationEnv(key string, fallback time.Duration) time.Duration {
-	value := strings.TrimSpace(os.Getenv(key))
-	if value == "" {
-		return fallback
-	}
-	parsed, err := time.ParseDuration(value)
-	if err != nil || parsed <= 0 {
-		return fallback
-	}
-	return parsed
-}
-
-func parseBoolEnv(key string, fallback bool) bool {
-	value := strings.TrimSpace(os.Getenv(key))
-	if value == "" {
-		return fallback
-	}
-	parsed, err := strconv.ParseBool(value)
-	if err != nil {
-		return fallback
-	}
-	return parsed
 }
 
 type databaseConfig struct {

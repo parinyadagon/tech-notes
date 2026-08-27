@@ -130,9 +130,6 @@ func TestArticleRepositoryUpdatePersistsSlug(t *testing.T) {
 	mock.ExpectExec(`UPDATE articles SET slug=$1, title=$2, description=$3, seo_keywords=$4, content=$5, reading_time=$6, date=$7, status=$8, series_id=$9, series_position=$10, updated_at=NOW() WHERE id=$11`).
 		WithArgs("updated-post", "Post", "Desc", pq.StringArray{"go guide"}, "Content", "3 min read", mustDate(t, "2026-05-31"), domain.ArticleStatusPublished, nil, nil, uint(42)).
 		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`UPDATE article_jobs SET article_slug=$1 WHERE article_id=$2`).
-		WithArgs("updated-post", uint(42)).
-		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
 	repo := NewArticleRepository(db, categoryRepoStub{})

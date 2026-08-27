@@ -14,10 +14,6 @@ func TestHealthHandlerReportsOKWhenDependenciesAreHealthy(t *testing.T) {
 	e := echo.New()
 	h := NewHealthHandler(HealthChecks{
 		DB: func(context.Context) error { return nil },
-		NATS: func(context.Context) error {
-			return nil
-		},
-		ArticleGeneratorEnabled: true,
 	})
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
@@ -30,14 +26,12 @@ func TestHealthHandlerReportsOKWhenDependenciesAreHealthy(t *testing.T) {
 	}
 }
 
-func TestHealthHandlerReportsUnavailableWhenNATSIsUnhealthy(t *testing.T) {
+func TestHealthHandlerReportsUnavailableWhenDatabaseIsUnhealthy(t *testing.T) {
 	e := echo.New()
 	h := NewHealthHandler(HealthChecks{
-		DB: func(context.Context) error { return nil },
-		NATS: func(context.Context) error {
-			return errors.New("nats down")
+		DB: func(context.Context) error {
+			return errors.New("database down")
 		},
-		ArticleGeneratorEnabled: true,
 	})
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/health", nil)

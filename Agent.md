@@ -8,11 +8,11 @@ intentionally concise; detailed guidance is split under `docs/agents/`.
 - `docs/agents/project-overview.md` explains the product shape, repo layout, and
   main domains.
 - `docs/agents/backend.md` explains the Go API, ports/adapters structure,
-  database support, migrations, auth rules, and article generator integration.
+  database support, migrations, and auth rules.
 - `docs/agents/frontend.md` explains the Next.js frontend, server actions, API
   client, public/admin routes, UI conventions, and frontend checks.
 - `docs/agents/operations.md` explains local startup, environment variables,
-  CI/CD, deployment, Postgres, and NATS.
+  CI/CD, deployment, and Postgres.
 - `frontend/AGENTS.md` contains a strict warning for frontend work: this project
   uses a newer Next.js version, so read the relevant local Next.js docs before
   changing framework-sensitive code.
@@ -26,10 +26,8 @@ This repository contains a personal blog and portfolio app:
   content domains.
 - Frontend: Next.js 16, React 19, App Router, server actions, server-side API
   client, shadcn-style UI components, Vitest and Testing Library.
-- Content domains: auth/users, articles, tags, series, projects, article views,
-  and article generator jobs.
-- Article generator: optional PostgreSQL + NATS JetStream integration with an
-  external Python worker. The browser never connects to NATS directly.
+- Content domains: auth/users, articles, tags, series, projects, and article
+  views.
 
 ## Common Commands
 
@@ -52,12 +50,6 @@ npm run build
 npm run dev
 ```
 
-Local NATS for the article generator:
-
-```powershell
-docker compose -f docker-compose.nats.yml --env-file .env up -d
-```
-
 ## Working Rules
 
 - Keep changes scoped to the requested behavior. Do not refactor unrelated
@@ -70,7 +62,6 @@ docker compose -f docker-compose.nats.yml --env-file .env up -d
   types, ports, and services; adapters depend on core, not the other way around.
 - When adding shared schema changes, update matching migrations and repositories
   for both PostgreSQL and MySQL unless the feature is explicitly PostgreSQL-only.
-- Article generator jobs are PostgreSQL-only. Do not enable them for MySQL.
 - Frontend server-side API code belongs in server-only modules such as
   `frontend/lib/api.server.ts`; do not import it from client components.
 - For UI work, follow the existing component style and verify with browser-level
@@ -87,7 +78,5 @@ docker compose -f docker-compose.nats.yml --env-file .env up -d
 - UI changed: run the app and inspect the relevant local page in a browser.
 - Database changed: add compatible migrations, repository updates, and focused
   tests for the affected driver(s).
-- Article generator changed: verify the NATS contract docs and health behavior.
 - Documentation changed: read the edited Markdown files and run
   `git status --short` to confirm only intended files changed.
-

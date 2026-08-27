@@ -80,8 +80,6 @@ Secure routes include:
 - `/secure/users`
 - `/secure/users/new`
 - `/secure/users/[id]`
-- `/secure/article-jobs`
-- `/secure/article-jobs/[job_id]`
 
 `/secure` redirects to `/secure/articles`.
 

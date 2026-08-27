@@ -32,16 +32,13 @@ const (
 func NewRouter(
 	authSvc port.AuthService,
 	articleSvc port.ArticleService,
-	articleJobSvc port.ArticleJobService,
 	projectSvc port.ProjectService,
 	seriesSvc port.SeriesService,
-	aiConfigSvc port.AIConfigService,
 	corsOrigin string,
 	env string,
 	articleViewSalt string,
 	log *zap.Logger,
 	healthChecks HealthChecks,
-	articleConfigServiceToken string,
 ) *echo.Echo {
 	e := echo.New()
 	e.HideBanner = true
@@ -70,10 +67,8 @@ func NewRouter(
 	authH := NewAuthHandler(authSvc, log)
 	healthH := NewHealthHandler(healthChecks)
 	articleH := NewArticleHandler(articleSvc, log, articleViewSalt)
-	articleJobH := NewArticleJobHandler(articleJobSvc, log)
 	projectH := NewProjectHandler(projectSvc, log)
 	seriesH := NewSeriesHandler(seriesSvc, log)
-	aiConfigH := NewAIConfigHandler(aiConfigSvc)
 
 	// Middleware factories
 	requireAuth := middleware.RequireAuth(authSvc)
@@ -124,15 +119,6 @@ func NewRouter(
 	art.DELETE("/:slug", articleH.Delete, requireAuth, requireContentRole, writeRateLimiter)
 	art.PATCH("/:slug/series", seriesH.AssignArticle, requireAuth, requireContentRole, writeRateLimiter)
 
-	jobs := api.Group("/article-jobs", requireAuth, requireContentRole)
-	jobs.GET("", articleJobH.List)
-	jobs.POST("", articleJobH.Create, writeRateLimiter)
-	jobs.POST("/suggestions", articleJobH.SuggestBriefs, writeRateLimiter)
-	jobs.GET("/by-article/:slug", articleJobH.GetByArticleSlug)
-	jobs.POST("/:job_id/cancel", articleJobH.Cancel, writeRateLimiter)
-	jobs.GET("/:job_id", articleJobH.Get)
-	jobs.GET("/:job_id/events", articleJobH.Events)
-
 	// ── Series ────────────────────────────────────────────────────────────
 	ser := api.Group("/series")
 	ser.GET("/secure", seriesH.ListSecure, requireAuth, requireContentRole)
@@ -162,24 +148,6 @@ func NewRouter(
 	u.POST("", authH.CreateUser)
 	u.PUT("/:id", authH.UpdateUser)
 	u.DELETE("/:id", authH.DeleteUser)
-
-	if aiConfigSvc != nil {
-		ai := api.Group("/ai-config", requireAuth, requireAdmin)
-		ai.GET("/credentials", aiConfigH.ListCredentials)
-		ai.POST("/credential-tests", aiConfigH.TestCredential, writeRateLimiter)
-		ai.POST("/credentials", aiConfigH.CreateCredential, writeRateLimiter)
-		ai.PUT("/credentials/:id", aiConfigH.UpdateCredentialName, writeRateLimiter)
-		ai.POST("/credentials/:id/replacement-tests", aiConfigH.TestCredentialReplacement, writeRateLimiter)
-		ai.POST("/credentials/:id/tests", aiConfigH.TestStoredCredential, writeRateLimiter)
-		ai.POST("/credentials/:id/replace", aiConfigH.ReplaceCredential, writeRateLimiter)
-		ai.GET("/agents", aiConfigH.ListAgents)
-		ai.POST("/agents/:agent_id/tests", aiConfigH.TestAgent, writeRateLimiter)
-		ai.PUT("/agents/:agent_id", aiConfigH.SaveAgent, writeRateLimiter)
-
-		internal := e.Group("/internal/article-generator", RequireArticleConfigServiceToken(articleConfigServiceToken))
-		internal.GET("/llm-config", aiConfigH.RuntimeConfig)
-		internal.GET("/config-tests/:test_id", aiConfigH.TestCandidate)
-	}
 
 	return e
 }

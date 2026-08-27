@@ -12,7 +12,6 @@ import (
 	"go.uber.org/zap"
 
 	"tech-notes/config"
-	"tech-notes/internal/adapters/driven/articlequeue"
 	mysqlrepo "tech-notes/internal/adapters/driven/mysql"
 	postgresrepo "tech-notes/internal/adapters/driven/postgres"
 	handler "tech-notes/internal/adapters/driving/http"
@@ -47,14 +46,12 @@ func main() {
 
 	// Repositories (driven adapters)
 	var (
-		userRepo       port.UserRepository
-		sessionRepo    port.SessionRepository
-		categoryRepo   port.CategoryRepository
-		articleRepo    port.ArticleRepository
-		projectRepo    port.ProjectRepository
-		seriesRepo     port.SeriesRepository
-		articleJobRepo port.ArticleJobRepository
-		aiConfigRepo   port.AIConfigRepository
+		userRepo     port.UserRepository
+		sessionRepo  port.SessionRepository
+		categoryRepo port.CategoryRepository
+		articleRepo  port.ArticleRepository
+		projectRepo  port.ProjectRepository
+		seriesRepo   port.SeriesRepository
 	)
 	switch cfg.DBDriver {
 	case "mysql":
@@ -71,8 +68,6 @@ func main() {
 		articleRepo = postgresrepo.NewArticleRepository(db, categoryRepo)
 		projectRepo = postgresrepo.NewProjectRepository(db)
 		seriesRepo = postgresrepo.NewSeriesRepository(db)
-		articleJobRepo = postgresrepo.NewArticleJobRepository(db)
-		aiConfigRepo = postgresrepo.NewAIConfigRepository(db)
 	default:
 		log.Fatal("unsupported database driver", zap.String("driver", cfg.DBDriver))
 	}
@@ -82,67 +77,6 @@ func main() {
 	articleSvc := service.NewArticleService(articleRepo, categoryRepo, seriesRepo)
 	projectSvc := service.NewProjectService(projectRepo)
 	seriesSvc := service.NewSeriesService(seriesRepo, articleRepo)
-	var (
-		articleJobSvc port.ArticleJobService
-		aiConfigSvc   port.AIConfigService
-		natsQueue     *articlequeue.NATSQueue
-	)
-	if cfg.DBDriver != "postgres" {
-		if cfg.ArticleGeneratorEnabled {
-			log.Fatal("article generator requires postgres")
-		}
-		articleJobSvc = service.NewDisabledArticleJobService()
-	} else {
-		queue := port.ArticleGenerationQueue(articlequeue.NewDisabledQueue())
-		if cfg.ArticleGeneratorEnabled {
-			natsQueue, err = articlequeue.NewNATSQueue(articlequeue.NATSConfig{
-				URL:      cfg.NATSURL,
-				User:     cfg.NATSUser,
-				Password: cfg.NATSPassword,
-				Stream:   cfg.NATSStream,
-			}, log)
-			if err != nil {
-				log.Fatal("article generator nats setup failed", zap.Error(err))
-			}
-			queue = natsQueue
-		}
-		articleJobSvc = service.NewArticleJobServiceWithSuggestionTimeout(articleJobRepo, articleRepo, categoryRepo, queue, cfg.ArticleBriefSuggestionTimeout)
-		if natsQueue != nil {
-			if err := natsQueue.StartConsumers(articleJobSvc); err != nil {
-				log.Fatal("article generator nats consumers failed", zap.Error(err))
-			}
-			defer natsQueue.Close()
-		}
-	}
-	if aiConfigRepo != nil {
-		cipher, cipherErr := service.NewAIConfigCipher(cfg.AIConfigEncryptionKey)
-		if cipherErr != nil {
-			log.Fatal("AI configuration encryption setup failed", zap.Error(cipherErr))
-		}
-		var tester port.AIConfigTester
-		if natsQueue != nil {
-			tester = natsQueue
-		}
-		aiConfigSvc = service.NewAIConfigService(aiConfigRepo, cipher, tester, cfg.ArticleConfigTestTimeout)
-	}
-
-	if cfg.ArticleGeneratorEnabled {
-		go func() {
-			ticker := time.NewTicker(cfg.ArticleJobSweepInterval)
-			defer ticker.Stop()
-			for range ticker.C {
-				count, err := articleJobSvc.SweepStaleJobs(context.Background(), time.Now().UTC(), cfg.ArticleJobStaleAfter)
-				if err != nil {
-					log.Warn("article job stale sweep failed", zap.Error(err))
-					continue
-				}
-				if count > 0 {
-					log.Warn("marked stale article jobs failed", zap.Int("count", count), zap.Duration("stale_after", cfg.ArticleJobStaleAfter))
-				}
-			}
-		}()
-	}
-
 	// Background: remove expired sessions every hour
 	go func() {
 		ticker := time.NewTicker(1 * time.Hour)
@@ -159,12 +93,8 @@ func main() {
 		DB: func(ctx context.Context) error {
 			return db.PingContext(ctx)
 		},
-		ArticleGeneratorEnabled: cfg.ArticleGeneratorEnabled,
 	}
-	if natsQueue != nil {
-		healthChecks.NATS = natsQueue.Health
-	}
-	e := handler.NewRouter(authSvc, articleSvc, articleJobSvc, projectSvc, seriesSvc, aiConfigSvc, cfg.CORSOrigin, cfg.Env, cfg.ArticleViewSalt, log, healthChecks, cfg.ArticleConfigServiceToken)
+	e := handler.NewRouter(authSvc, articleSvc, projectSvc, seriesSvc, cfg.CORSOrigin, cfg.Env, cfg.ArticleViewSalt, log, healthChecks)
 
 	// Start server in a goroutine so the main goroutine can listen for signals
 	addr := fmt.Sprintf(":%s", cfg.Port)

@@ -172,12 +172,6 @@ DB_PORT=5432
 DB_SSLMODE=disable
 
 ARTICLE_VIEW_SALT=replace-with-long-random-secret
-
-ARTICLE_GENERATOR_ENABLED=false
-NATS_URL=nats://replace-with-nats-host:4222
-NATS_STREAM=ARTICLE
-NATS_USER=blogx
-NATS_PASSWORD=replace-with-strong-nats-password
 ```
 
 GitHub Actions จะอัปเดต `BACKEND_IMAGE` เป็น tag ของ commit ล่าสุดให้เองตอน deploy

@@ -21,11 +21,9 @@ import type { User } from "@/lib/api.server";
 
 const secureTabs = [
   { href: "/secure/articles", label: "Articles", value: "articles", adminOnly: false },
-  { href: "/secure/article-jobs", label: "Generator", value: "generator", adminOnly: false },
   { href: "/secure/projects", label: "Projects", value: "projects", adminOnly: false },
   { href: "/secure/series", label: "Series", value: "series", adminOnly: false },
   { href: "/secure/users", label: "Users", value: "users", adminOnly: true },
-  { href: "/secure/ai-configuration", label: "AI Config", value: "ai-config", adminOnly: true },
 ] as const;
 
 type SecureTabValue = (typeof secureTabs)[number]["value"];

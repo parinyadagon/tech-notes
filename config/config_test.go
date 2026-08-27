@@ -2,7 +2,6 @@ package config
 
 import (
 	"testing"
-	"time"
 )
 
 func TestResolveDBDriverUsesExplicitDriver(t *testing.T) {
@@ -12,39 +11,6 @@ func TestResolveDBDriverUsesExplicitDriver(t *testing.T) {
 	}
 	if got != "postgres" {
 		t.Fatalf("expected postgres, got %q", got)
-	}
-}
-
-func TestParseDurationEnvUsesFallbackForInvalidValues(t *testing.T) {
-	t.Setenv("ARTICLE_JOB_STALE_AFTER", "not-a-duration")
-	if got := parseDurationEnv("ARTICLE_JOB_STALE_AFTER", 30); got != 30 {
-		t.Fatalf("expected fallback duration, got %v", got)
-	}
-}
-
-func TestParseDurationEnvUsesPositiveDuration(t *testing.T) {
-	t.Setenv("ARTICLE_JOB_STALE_AFTER", "45m")
-	if got := parseDurationEnv("ARTICLE_JOB_STALE_AFTER", 0); got.String() != "45m0s" {
-		t.Fatalf("expected parsed duration, got %v", got)
-	}
-}
-
-func TestLoadUsesArticleBriefSuggestionTimeoutEnv(t *testing.T) {
-	t.Setenv("DB_DRIVER", "postgres")
-	t.Setenv("DB_USER", "blog_user")
-	t.Setenv("DB_PASSWORD", "blog_password")
-	t.Setenv("DB_HOST", "127.0.0.1")
-	t.Setenv("DB_PORT", "5432")
-	t.Setenv("DB_NAME", "tech_notes")
-	t.Setenv("DB_SSLMODE", "disable")
-	t.Setenv("ARTICLE_BRIEF_SUGGESTION_TIMEOUT", "75s")
-
-	cfg, err := Load()
-	if err != nil {
-		t.Fatalf("Load returned error: %v", err)
-	}
-	if cfg.ArticleBriefSuggestionTimeout != 75*time.Second {
-		t.Fatalf("expected 75s suggestion timeout, got %v", cfg.ArticleBriefSuggestionTimeout)
 	}
 }
 

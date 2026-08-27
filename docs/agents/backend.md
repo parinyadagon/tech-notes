@@ -13,8 +13,8 @@
 - Seed helper: `cmd/seed`.
 
 `cmd/main.go` loads configuration, runs migrations, opens the database, chooses
-repository adapters, builds core services, configures optional NATS integration,
-and starts the Echo server with graceful shutdown.
+repository adapters, builds core services, and starts the Echo server with
+graceful shutdown.
 
 ## Layering Rules
 
@@ -35,10 +35,7 @@ HTTP handlers and middleware
   helpers, auth middleware, and HTTP-specific validation.
 - `internal/adapters/driven/postgres` and `internal/adapters/driven/mysql` own
   SQL and driver-specific persistence behavior.
-- `internal/adapters/driven/articlequeue` owns NATS queue integration.
-
-Do not import Echo, SQL driver packages, or NATS client details into
-`internal/core`.
+Do not import Echo or SQL driver packages into `internal/core`.
 
 ## Configuration
 
@@ -56,9 +53,6 @@ Important backend variables:
 - `CORS_ORIGIN`: frontend origin, default `http://localhost:3000`.
 - `NODE_ENV`: controls production/development behavior.
 - `ARTICLE_VIEW_SALT`: required in production.
-- `ARTICLE_GENERATOR_ENABLED`: false by default.
-- `NATS_URL`, `NATS_STREAM`, `NATS_USER`, `NATS_PASSWORD`: article generator
-  NATS settings.
 
 Never document or commit real `.env` secret values.
 
@@ -75,20 +69,16 @@ When adding a schema change for shared content functionality, update both
 drivers and keep repository behavior aligned. Add or update focused repository
 tests when persistence behavior changes.
 
-Article generator job tables are PostgreSQL-only. The backend refuses to run the
-article generator when `DB_DRIVER=mysql`.
-
 ## Routes And Auth Model
 
 Routes are wired in `internal/adapters/driving/http/router.go` under `/api`.
 
 Important route groups:
 
-- `/api/health`: service, database, and optional article generator health.
+- `/api/health`: service and database health.
 - `/api/auth`: login, logout, current user.
 - `/api/articles`: public article reads, secure article reads, writes, view
   recording, series assignment.
-- `/api/article-jobs`: authenticated article generator job dashboard endpoints.
 - `/api/series`: public and secure series operations.
 - `/api/projects`: public and secure project operations.
 - `/api/users`: admin-only user management.
@@ -117,25 +107,6 @@ The Echo router configures:
 When changing handlers, keep response shapes consistent with existing
 `httphelper` behavior and tests.
 
-## Article Generator
-
-The article generator is an optional integration between the Go backend and an
-external Python worker over NATS JetStream.
-
-- Go owns job lifecycle, dashboard state, SSE, database state, and the `ARTICLE`
-  stream.
-- Python owns article generation only.
-- Message schema version: `article-generator.v1`.
-- Go publishes commands to `article.generate`.
-- Python publishes progress to `article.progress.{job_id}`.
-- Python publishes completion/failure to `article.done.{job_id}`.
-
-Before changing message fields, subjects, job state transitions, or health
-behavior, read:
-
-- `docs/article-generator-contract.md`
-- `docs/article-generator-operations.md`
-
 ## Backend Verification
 
 Use these checks from the repository root:
@@ -152,4 +123,3 @@ For deployment-sensitive changes, also consider:
 ```powershell
 docker build -f Dockerfile.backend -t tech-notes-backend:local .
 ```
-

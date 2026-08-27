@@ -214,9 +214,6 @@ func (r *articleRepository) Update(ctx context.Context, article *domain.Article)
 		}
 		return fmt.Errorf("update article: %w", err)
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE article_jobs SET article_slug=$1 WHERE article_id=$2`, article.Slug, article.ID); err != nil {
-		return fmt.Errorf("sync article job slug: %w", err)
-	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit update article: %w", err)
 	}

@@ -20,14 +20,6 @@ Default CORS allows `http://localhost:3000`.
 Use `.env.example` as the safe reference for local backend variables. Do not
 copy values from a real `.env` into documentation or commits.
 
-## Local Services
-
-NATS for article generator testing:
-
-```powershell
-docker compose -f docker-compose.nats.yml --env-file .env up -d
-```
-
 PostgreSQL deployment compose files live under `deploy/postgres/`. The split
 compose services share the `tech-notes-net` Docker network in deployment-style
 setups:
@@ -35,10 +27,6 @@ setups:
 ```bash
 docker network create tech-notes-net
 ```
-
-For full article generator integration, the Go backend and Python worker must
-connect to the same NATS runtime. Do not start a second independent NATS server
-from the worker repository during integration testing.
 
 ## Environment Reference
 
@@ -48,10 +36,6 @@ Backend:
 - `DB_SSLMODE=disable` is acceptable for local or private Docker-network
   PostgreSQL; production must set it explicitly.
 - `ARTICLE_VIEW_SALT` is required in production.
-- `ARTICLE_GENERATOR_ENABLED=false` is safest until NATS and the worker are
-  ready.
-- `NATS_URL`, `NATS_STREAM`, `NATS_USER`, and `NATS_PASSWORD` must match the
-  NATS service and Python worker.
 
 Frontend:
 
@@ -105,7 +89,6 @@ Detailed runbooks:
 - `deploy/README.md`
 - `deploy/README.backend.md`
 - `docs/ci-cd-ghcr-vps.md`
-- `docs/article-generator-operations.md`
 
 ## Health Checks
 
@@ -115,17 +98,8 @@ Backend health:
 GET /api/health
 ```
 
-When the article generator is enabled, health should include database and
-article generator status. The article generator health check verifies NATS
-reachability and that the configured stream exists.
-
 ## Operational Safety
 
-- Keep databases and NATS on private networks.
-- Do not expose PostgreSQL, NATS client port `4222`, or NATS monitoring port
-  `8222` publicly.
-- Use non-default NATS credentials outside local development.
-- Do not log secrets, provider keys, or full generated markdown payloads.
-- Start with `ARTICLE_GENERATOR_ENABLED=false` for first backend deploys, then
-  enable after NATS and the worker are confirmed healthy.
-
+- Keep databases on private networks.
+- Do not expose PostgreSQL publicly.
+- Do not log secrets or session credentials.
