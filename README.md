@@ -1,194 +1,122 @@
 # Tech Notes
 
-Tech Notes is a full-stack personal blog and portfolio application. It combines
-a public Next.js site with a Go API for content management, authentication,
-projects, article series, and user administration.
+Tech Notes is my personal software blog and portfolio. I built it with Next.js,
+Go, and PostgreSQL to publish Markdown articles, organize them into series, and
+share my projects. A dashboard lets me manage drafts and publish content.
 
-## Stack
+[Visit Tech Notes](https://tech-notes.parinx.dev/)
 
-- Frontend: Next.js App Router, React, TypeScript, Tailwind CSS, shadcn-style UI
-  primitives, Vitest, and Testing Library.
-- Backend: Go, Echo, validator, zap logging, and clean/hexagonal-style package
-  boundaries.
-- Database: PostgreSQL by default, with MySQL repository and migration support.
-- Deployment: backend Docker image, GHCR, split Docker Compose services for
-  PostgreSQL and Caddy proxy.
+![Tech Notes homepage showing the article search and a published post](docs/tech-notes-home.png)
 
 ## Features
 
-- Public blog homepage with pagination and search.
-- Article detail pages with Markdown rendering, syntax highlighting, SEO
-  metadata, Open Graph images, and view tracking.
-- Series pages for grouped articles.
-- Project portfolio pages with published/draft visibility.
-- Secure dashboard for articles, series, projects, and users.
-- Role-based access control for `admin` and `author` users.
-- Session-based authentication with secure HTTP middleware and rate limits.
-- Automatic database migrations on backend startup.
+- Search published articles and read Markdown with syntax-highlighted code blocks.
+- Browse article series and portfolio projects.
+- Manage articles, series, and projects in the dashboard, with separate admin
+  and author roles.
 
-## Repository Layout
+## Quick start
 
-```text
-cmd/                    Go entrypoints: API server, seed CLI, user CLI
-config/                 Environment loading, database connections, migrations
-internal/core/          Domain models, ports, and application services
-internal/adapters/      HTTP handlers, middleware, and DB adapters
-migrations/             PostgreSQL and MySQL migration sets
-frontend/               Next.js application
-deploy/                 Docker Compose files and VPS deployment docs
-docs/                   CI/CD and project documentation
-utils/                  Shared backend helpers
-```
+You need Git, Go 1.26.3 or later, Node.js 24 with npm, and Docker with Docker
+Compose. If you already have a local PostgreSQL server, you can use it instead
+of Docker.
 
-For more backend details, see [BACKEND_STRUCTURE.md](BACKEND_STRUCTURE.md).
+### 1. Set up PostgreSQL
 
-## Prerequisites
+Clone the repository and copy the backend environment file.
 
-- Go 1.26.3 or the version declared in [go.mod](go.mod).
-- Node.js 24 and npm for the frontend.
-- PostgreSQL for the default local setup.
-- Docker, optional but useful for PostgreSQL.
-
-## Local Development
-
-### 1. Configure the backend
-
-Copy the example backend environment file:
-
-```bash
+```sh
+git clone https://github.com/parinyadagon/tech-notes.git
+cd tech-notes
 cp .env.example .env
 ```
 
-Edit `.env` so the `DB_*` values match your local database. PostgreSQL is the
-default:
+If you use an existing PostgreSQL server, create a database and set the `DB_*`
+values in the root `.env` to match it. Then continue to step 2.
 
-```env
-DB_DRIVER=postgres
-DB_USER=blog_user
-DB_PASSWORD=blog_password
-DB_HOST=127.0.0.1
-DB_PORT=5432
-DB_NAME=tech_notes
-DB_SSLMODE=disable
-PORT=8080
-CORS_ORIGIN=http://localhost:3000
+To use Docker, copy the PostgreSQL environment file.
+
+```sh
+cp deploy/postgres/.env.postgres.example deploy/postgres/.env
 ```
 
-If you use the provided PostgreSQL Compose file:
+Set `POSTGRES_PASSWORD` in `deploy/postgres/.env` to the same value as
+`DB_PASSWORD` in the root `.env`. The example passwords differ. If you change
+the database name or user, keep `POSTGRES_DB` and `POSTGRES_USER` in sync with
+`DB_NAME` and `DB_USER`.
 
-```bash
+Create the Docker network once. If `tech-notes-net` already exists, skip the
+first command.
+
+```sh
 docker network create tech-notes-net
-cd deploy/postgres
-cp .env.postgres.example .env
-docker compose --env-file .env -f docker-compose.postgres.yml up -d
-cd ../..
+docker compose --env-file deploy/postgres/.env -f deploy/postgres/docker-compose.postgres.yml up -d --wait
 ```
 
-Make sure `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in
-`deploy/postgres/.env` match `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in the root
-`.env`.
+### 2. Start the Go API
 
-### 2. Run the backend
+From the repository root, run the API and leave it running.
 
-```bash
+```sh
 go run ./cmd
 ```
 
-The backend runs pending migrations automatically, then starts the API server on
-`http://localhost:8080`.
+The API applies pending database migrations on startup. Open the
+[health endpoint](http://localhost:8080/api/health) and check that both
+`service` and `database` report `ok`.
 
-Health check:
+### 3. Start the Next.js frontend
 
-```bash
-curl http://localhost:8080/api/health
-```
+Open a second terminal at the repository root.
 
-Create an initial admin user:
-
-```bash
-go run ./cmd/seed -email admin@example.com -password "change-me" -username admin -role admin
-```
-
-### 3. Configure and run the frontend
-
-Create `frontend/.env.local`:
-
-```env
-API_URL=http://localhost:8080
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-```
-
-Start the Next.js app:
-
-```bash
+```sh
 cd frontend
+cp .env.example .env.local
 npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. The secure dashboard is available through the
-login flow and redirects to `/secure/articles` after authentication.
+Open the [local site](http://localhost:3000). Articles and projects appear
+after you publish them from the dashboard.
 
-## Useful Commands
+### 4. Create a local admin account
 
-Backend:
+To try the dashboard, open another terminal at the repository root and run the
+command below. Replace the sample password with a password for your local
+account.
 
-```bash
-go test ./cmd/... ./config/... ./internal/... ./mocks/... ./utils/...
-go vet ./cmd/... ./config/... ./internal/... ./mocks/... ./utils/...
-make test-backend
+```sh
+go run ./cmd/seed -email admin@example.com -password "replace-with-a-local-password" -username admin -role admin
 ```
 
-Frontend:
+Open the [local sign-in page](http://localhost:3000/login) and sign in with the
+email and password you used above.
 
-```bash
-cd frontend
+## Layout and checks
+
+- [`frontend/`](frontend/) contains the Next.js site and dashboard.
+- [`cmd/`](cmd/) contains the Go API and command-line tools.
+- [`internal/`](internal/) contains the application services, HTTP handlers, and
+  database adapters. See the [backend structure](BACKEND_STRUCTURE.md) for details.
+
+Run the backend tests and static checks from the repository root.
+
+```sh
+go test ./cmd/... ./config/... ./internal/... ./mocks/... ./utils/...
+go vet ./cmd/... ./config/... ./internal/... ./mocks/... ./utils/...
+```
+
+Run the frontend checks from `frontend/` after `npm ci`.
+
+```sh
 npm run lint
 npm run test:run
 npm run build
 ```
 
-User operations:
-
-```bash
-go run ./cmd/user reset-password -email admin@example.com
-```
-
-## API Overview
-
-Main backend routes are grouped under `/api`:
-
-- `GET /api/health`
-- `/api/auth` for login, logout, and current user.
-- `/api/articles` for public and secure article workflows.
-- `/api/series` for public and secure article series.
-- `/api/projects` for portfolio projects.
-- `/api/users` for admin-only user management.
-
 ## Deployment
 
-The backend is built with [Dockerfile.backend](Dockerfile.backend). GitHub
-Actions test, build, push the image to GHCR, and deploy to a VPS when changes
-land on `main`.
-
-Deployment docs:
-
-- [deploy/README.backend.md](deploy/README.backend.md)
-- [deploy/README.md](deploy/README.md)
-- [docs/ci-cd-ghcr-vps.md](docs/ci-cd-ghcr-vps.md)
-
-Production environment notes:
-
-- Set `NODE_ENV=production`.
-- Set `ARTICLE_VIEW_SALT` to a long random secret.
-- Set `DB_SSLMODE` explicitly for PostgreSQL.
-- Set `CORS_ORIGIN` to the public frontend origin.
-- Keep PostgreSQL private; expose the API through the reverse proxy.
-
-## CI
-
-Configured workflows:
-
-- Backend CI: tests, vet, and backend image build.
-- Backend deploy: GHCR build/push and VPS deployment.
-- Frontend CI: install, lint, test, and build from `frontend/`.
+The backend runs as a Docker container. See the [VPS setup guide](deploy/README.md)
+for PostgreSQL and Caddy, the [backend deployment guide](deploy/README.backend.md)
+for the API container, and the [CI/CD guide](docs/ci-cd-ghcr-vps.md) for GitHub
+Actions and GHCR.
